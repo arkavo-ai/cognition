@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arkavo.ai/schema/cognition/0.1/decision-request.schema.json",
+  "title": "Arkavo cognition: decision request (draft 0.1)",
+  "description": "One observation and the questions asked about it, with a deadline. Consumers send this to System One. See plan §9 and datasets/schema/README.md.",
+  "type": "object",
+  "required": ["schema", "request_id", "consumer", "subject", "clock", "deadline", "observation", "questions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "arkavo.cognition.decision-request/0.1" },
+    "request_id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "consumer": { "$ref": "common.schema.json#/$defs/consumer" },
+    "subject": { "$ref": "common.schema.json#/$defs/subject" },
+    "clock": { "$ref": "common.schema.json#/$defs/clock" },
+    "rules": { "$ref": "common.schema.json#/$defs/rules" },
+    "determinism": { "$ref": "common.schema.json#/$defs/determinism" },
+    "deadline": { "$ref": "#/$defs/deadline" },
+    "observation": { "$ref": "#/$defs/observation" },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": { "$ref": "#/$defs/question" }
+    }
+  },
+  "$defs": {
+    "deadline": {
+      "description": "At least one bound. Real-time consumers use ms; simulations may add ticks; replayed decisions use compute_units only, because wall clock is not deterministic. The caller names the fallback that runs on no answer.",
+      "type": "object",
+      "required": ["on_no_answer"],
+      "minProperties": 2,
+      "additionalProperties": false,
+      "properties": {
+        "ms": { "type": "integer", "minimum": 1 },
+        "ticks": { "type": "integer", "minimum": 1 },
+        "compute_units": { "type": "integer", "minimum": 1 },
+        "on_no_answer": {
+          "description": "The caller-defined fallback, for example 'greet' or 'first_legal_move'.",
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      }
+    },
+    "textSlot": {
+      "description": "A typed text slot. Every text field declares where it came from, so mod and user text is marked untrusted.",
+      "type": "object",
+      "required": ["slot", "text", "provenance", "locale"],
+      "additionalProperties": false,
+      "properties": {
+        "slot": { "enum": ["world", "persona", "journey", "memory", "context", "observation", "state", "goal", "offer", "other"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 16000 },
+        "provenance": { "enum": ["authored", "mod", "player_speech", "user_text", "system", "synthetic"] },
+        "mod": {
+          "type": "object",
+          "required": ["id", "version", "author"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "common.schema.json#/$defs/id" },
+            "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "author": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        },
+        "static": {
+          "description": "True when the slot rarely changes (persona, world), so its embedding may be cached.",
+          "type": "boolean"
+        },
+        "locale": { "$ref": "common.schema.json#/$defs/locale" }
+      },
+      "if": { "properties": { "provenance": { "const": "mod" } } },
+      "then": { "required": ["mod"] }
+    },
+    "spatial": {
+      "description": "Integer fixed-point pose in a named frame. units: 'mm' for metric frames; 'hex_axial' for (q, r) hex coordinates.",
+      "type": "object",
+      "required": ["frame", "units", "position"],
+      "additionalProperties": false,
+      "properties": {
+        "frame": { "$ref": "common.schema.json#/$defs/id" },
+        "units": { "enum": ["mm", "hex_axial"] },
+        "position": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "type": "integer" } },
+        "yaw_millideg": { "type": "integer", "minimum": 0, "maximum": 359999 },
+        "mirrored": { "type": "boolean" }
+      }
+    },
+    "scalar": {
+      "description": "Structured feature values: integers, strings, booleans, or integer arrays. No floats.",
+      "oneOf": [
+        { "type": "integer" },
+        { "type": "string", "maxLength": 1000 },
+        { "type": "boolean" },
+        { "type": "array", "maxItems": 256, "items": { "type": "integer" } }
+      ]
+    },
+    "entity": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "kind": { "$ref": "common.schema.json#/$defs/id" },
+        "spatial": { "$ref": "#/$defs/spatial" },
+        "attributes": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": { "$ref": "common.schema.json#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/scalar" }
+        }
+      }
+    },
+    "embeddingRef": {
+      "description": "A sensor or encoder embedding, referenced by digest; tensors never travel inline.",
+      "type": "object",
+      "required": ["modality", "encoder", "digest", "t_start_ms", "t_end_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "modality": { "enum": ["video", "audio", "motion", "depth", "text"] },
+        "encoder": { "$ref": "common.schema.json#/$defs/id" },
+        "digest": { "$ref": "common.schema.json#/$defs/digest" },
+        "t_start_ms": { "type": "integer", "minimum": 0 },
+        "t_end_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "historyItem": {
+      "description": "A recent (decision, action, outcome) tuple for the recurrent core.",
+      "type": "object",
+      "required": ["record_id", "action", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "record_id": { "$ref": "common.schema.json#/$defs/uuid" },
+        "action": { "$ref": "common.schema.json#/$defs/id" },
+        "outcome": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "slots": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/textSlot" } },
+        "entities": { "type": "array", "maxItems": 512, "items": { "$ref": "#/$defs/entity" } },
+        "witness": {
+          "description": "Entity ids the subject perceived, as distinct from ground truth.",
+          "type": "array",
+          "maxItems": 512,
+          "items": { "$ref": "common.schema.json#/$defs/id" }
+        },
+        "embeddings": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/embeddingRef" } },
+        "history": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/historyItem" } },
+        "features": {
+          "type": "object",
+          "maxProperties": 256,
+          "propertyNames": { "$ref": "common.schema.json#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/scalar" }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "params": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": { "$ref": "common.schema.json#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/scalar" }
+        },
+        "flags": { "type": "array", "maxItems": 16, "items": { "$ref": "common.schema.json#/$defs/id" } }
+      }
+    },
+    "question": {
+      "description": "One decision key. Choice lists options; Score lists ordered levels; Noul is an implicit yes/no and lists none. A model answers with an option id from this list, never a free value.",
+      "type": "object",
+      "required": ["key", "primitive", "decision_type"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/id" },
+        "primitive": { "$ref": "common.schema.json#/$defs/primitive" },
+        "decision_type": { "$ref": "common.schema.json#/$defs/decisionType" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "options": { "type": "array", "minItems": 2, "maxItems": 512, "items": { "$ref": "#/$defs/option" } },
+        "option_source": {
+          "description": "Who supplied the options. 'engine' means the consumer's own legal-move or legal-action list.",
+          "enum": ["authored", "mod", "engine"]
+        },
+        "abstain_option": {
+          "description": "The option the caller applies when the model abstains, for example a Score's no-change level. A question without one cannot be answered with abstain.",
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "value_head": {
+          "description": "Also ask for a calibrated value estimate (for example P(win)).",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "primitive": { "enum": ["choice", "score"] } } },
+          "then": { "required": ["options", "option_source"] }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "noul" } } },
+          "then": { "not": { "required": ["options"] } }
+        }
+      ]
+    }
+  }
+}

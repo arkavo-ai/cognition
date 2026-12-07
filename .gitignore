@@ -1,0 +1,24 @@
+# Internal and planning documents stay out of this public repository.
+docs/internal/
+architecture/plan.md
+architecture/review-*.md
+architecture/inputs/
+# Raw sensor media and recordings never enter git (plan §5).
+datasets/raw/
+*.mov
+*.mp4
+*.m4a
+*.wav
+*.caf
+# Model weights and checkpoints
+*.gguf
+*.safetensors
+*.npz
+checkpoints/
+# Copied E2B-S1 run data (gitignored upstream; copy with provenance)
+datasets/e2b-s1/
+# Large run outputs
+experiments/**/runs/
+__pycache__/
+.venv/
+.DS_Store

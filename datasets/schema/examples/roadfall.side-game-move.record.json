@@ -1,0 +1,58 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "9d8c7b6a-5f4e-4d3c-ab2a-1f0e9d8c7b04",
+  "consumer": {
+    "app": "roadfall",
+    "version": "1.3.0",
+    "device_class": "ipad"
+  },
+  "subject": {
+    "kind": "position",
+    "id": "gambit:side:game-0019"
+  },
+  "input_digest": "sha256:43ee01a1f34976e0fb614d4cdda9dd0bdf0cc4d8c45c35d77426eba33fce5373",
+  "clock": {
+    "wall_unix_s": 1796688300,
+    "ply": 14
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "choice",
+  "decision_type": {
+    "effect": "advisory_to_deterministic_code",
+    "consumer": "roadfall.GambitStore"
+  },
+  "rules": {
+    "ruleset_tag": "2026.11.2",
+    "ai_tag": "gambit-ai-v1",
+    "phase": "side_game"
+  },
+  "record_id": "a1b2c3d4-0004-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "next_move",
+  "distribution": [
+    {
+      "option": "m0",
+      "bp": 1100
+    },
+    {
+      "option": "m1",
+      "bp": 2400
+    },
+    {
+      "option": "m2",
+      "bp": 6500
+    }
+  ],
+  "value_bp": 5400,
+  "outcome": {
+    "kind": "answer",
+    "choice": "m2",
+    "reason": "attacks_relay"
+  },
+  "expected_ply": 14
+}

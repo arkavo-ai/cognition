@@ -1,0 +1,69 @@
+{
+  "schema": "arkavo.cognition.decision-request/0.1",
+  "request_id": "b1a2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c05",
+  "consumer": {
+    "app": "sensor-lab",
+    "version": "0.1.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "event",
+    "id": "evt:session-03:0041"
+  },
+  "clock": {
+    "wall_unix_s": 1796688400,
+    "session_id": "session-03",
+    "sequence": 41
+  },
+  "deadline": {
+    "ms": 200,
+    "on_no_answer": "ignore"
+  },
+  "observation": {
+    "embeddings": [
+      {
+        "modality": "video",
+        "encoder": "vjepa2.1-vitb16",
+        "digest": "sha256:d0163672d051865a3fe6c57d40a2ebf7c795f94e6d4246429eba10d1410281fc",
+        "t_start_ms": 40500,
+        "t_end_ms": 41033
+      },
+      {
+        "modality": "motion",
+        "encoder": "coremotion-raw",
+        "digest": "sha256:04eb6072964bd7e5c2aa181e0478fae9ad0253fd10cdac117ca9c80916871000",
+        "t_start_ms": 40500,
+        "t_end_ms": 41033
+      }
+    ],
+    "entities": [
+      {
+        "id": "obj:cup",
+        "kind": "object",
+        "spatial": {
+          "frame": "device",
+          "units": "mm",
+          "position": [
+            40,
+            -120,
+            610
+          ]
+        }
+      }
+    ],
+    "features": {
+      "prediction_error_bp": 8100,
+      "persistence_error_bp": 6200
+    }
+  },
+  "questions": [
+    {
+      "key": "attend",
+      "primitive": "noul",
+      "decision_type": {
+        "effect": "advisory_to_deterministic_code",
+        "consumer": "sensor-lab.attention"
+      }
+    }
+  ]
+}

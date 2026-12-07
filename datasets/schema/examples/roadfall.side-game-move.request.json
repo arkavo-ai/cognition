@@ -1,0 +1,118 @@
+{
+  "schema": "arkavo.cognition.decision-request/0.1",
+  "request_id": "9d8c7b6a-5f4e-4d3c-ab2a-1f0e9d8c7b04",
+  "consumer": {
+    "app": "roadfall",
+    "version": "1.3.0",
+    "device_class": "ipad"
+  },
+  "subject": {
+    "kind": "position",
+    "id": "gambit:side:game-0019"
+  },
+  "clock": {
+    "wall_unix_s": 1796688300,
+    "ply": 14
+  },
+  "rules": {
+    "ruleset_tag": "2026.11.2",
+    "ai_tag": "gambit-ai-v1",
+    "phase": "side_game"
+  },
+  "deadline": {
+    "compute_units": 6000,
+    "on_no_answer": "first_legal_move"
+  },
+  "observation": {
+    "entities": [
+      {
+        "id": "morrow-lancer-1",
+        "kind": "lancer",
+        "spatial": {
+          "frame": "board:west",
+          "units": "hex_axial",
+          "position": [
+            3,
+            4
+          ],
+          "mirrored": false
+        },
+        "attributes": {
+          "side": "east",
+          "has_moved": true
+        }
+      },
+      {
+        "id": "relay-west",
+        "kind": "relay",
+        "spatial": {
+          "frame": "board:west",
+          "units": "hex_axial",
+          "position": [
+            5,
+            6
+          ],
+          "mirrored": false
+        },
+        "attributes": {
+          "side": "west"
+        }
+      }
+    ],
+    "features": {
+      "material_west": 23,
+      "material_east": 21,
+      "in_check": false
+    }
+  },
+  "questions": [
+    {
+      "key": "next_move",
+      "primitive": "choice",
+      "option_source": "engine",
+      "value_head": true,
+      "options": [
+        {
+          "id": "m0",
+          "params": {
+            "piece": "morrow-lancer-1",
+            "from_q": 3,
+            "from_r": 4,
+            "to_q": 4,
+            "to_r": 4
+          }
+        },
+        {
+          "id": "m1",
+          "params": {
+            "piece": "morrow-lancer-1",
+            "from_q": 3,
+            "from_r": 4,
+            "to_q": 4,
+            "to_r": 5
+          },
+          "flags": [
+            "check"
+          ]
+        },
+        {
+          "id": "m2",
+          "params": {
+            "piece": "morrow-lancer-1",
+            "from_q": 3,
+            "from_r": 4,
+            "to_q": 5,
+            "to_r": 6
+          },
+          "flags": [
+            "capture"
+          ]
+        }
+      ],
+      "decision_type": {
+        "effect": "advisory_to_deterministic_code",
+        "consumer": "roadfall.GambitStore"
+      }
+    }
+  ]
+}

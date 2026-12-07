@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arkavo.ai/schema/cognition/0.1/common.schema.json",
+  "title": "Arkavo cognition: shared definitions (draft 0.1)",
+  "description": "Definitions shared by the decision request and the decision record. The contract carries no floating-point numbers: probabilities are integer basis points, money is integer minor units, positions are integer fixed-point, and embeddings are referenced by digest. Integers stay within ±(2^53 − 1) so RFC 8785 canonical JSON is exact in every language.",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@-]*$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "bp": {
+      "description": "A probability in integer basis points (0–10000).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "deviceClass": {
+      "enum": ["mac", "iphone", "ipad", "vision", "server"]
+    },
+    "consumer": {
+      "type": "object",
+      "required": ["app", "version", "device_class"],
+      "additionalProperties": false,
+      "properties": {
+        "app": { "$ref": "#/$defs/id" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "device_class": { "$ref": "#/$defs/deviceClass" }
+      }
+    },
+    "subject": {
+      "description": "What the decision is about. For a protected item, id is its Policy ID (a lowercase UUID).",
+      "type": "object",
+      "required": ["kind", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["entity", "protected_item", "offer", "recording", "utterance", "position", "event", "request"] },
+        "id": { "$ref": "#/$defs/id" }
+      },
+      "if": { "properties": { "kind": { "const": "protected_item" } } },
+      "then": { "properties": { "id": { "$ref": "#/$defs/uuid" } } }
+    },
+    "clock": {
+      "description": "Wall time plus whichever simulation clocks the consumer uses. Wall time never stands in for a simulation clock.",
+      "type": "object",
+      "required": ["wall_unix_s"],
+      "additionalProperties": false,
+      "properties": {
+        "wall_unix_s": { "type": "integer", "minimum": 0 },
+        "session_id": { "$ref": "#/$defs/id" },
+        "sequence": { "type": "integer", "minimum": 0 },
+        "tick": { "type": "integer", "minimum": 0 },
+        "tick_rate_hz": { "type": "integer", "minimum": 1 },
+        "ply": { "type": "integer", "minimum": 0 },
+        "game_minute": { "type": "integer", "minimum": 0 },
+        "decision_counter": {
+          "description": "Per-entity count of decisions, for replay keys.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "dependentRequired": { "tick": ["tick_rate_hz"] }
+    },
+    "rules": {
+      "description": "For deterministic games: the ruleset and AI the decision ran under.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "ruleset_tag": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ai_tag": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "phase": { "$ref": "#/$defs/id" },
+        "episode_key": {
+          "description": "For example Roadfall's (ticket seed, run number), rendered as a string.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "determinism": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rng_key": {
+          "description": "Key for any sampling, for example save seed + entity + decision counter. Never a draw from the consumer's own RNG streams.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sampling_version": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "decisionType": {
+      "description": "Declares what a decision is allowed to do. There is deliberately no value that grants authority (proposed; plan §9.3).",
+      "type": "object",
+      "required": ["effect", "consumer"],
+      "additionalProperties": false,
+      "properties": {
+        "effect": {
+          "enum": [
+            "deny_or_flag_only",
+            "propose_to_authority",
+            "advisory_to_deterministic_code",
+            "state_change_in_replayed_log"
+          ]
+        },
+        "consumer": {
+          "description": "The deterministic code or authority that consumes the decision.",
+          "$ref": "#/$defs/id"
+        },
+        "verification": {
+          "description": "How a host verifies a state change inside a replayed log.",
+          "enum": ["recomputed", "recorded_enveloped", "host_issued", "excluded_from_credited"]
+        },
+        "authority_ref": {
+          "description": "The signed authority a proposal points to; never the authority itself.",
+          "$ref": "#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "effect": { "const": "state_change_in_replayed_log" } } },
+          "then": { "required": ["verification"] }
+        },
+        {
+          "if": { "properties": { "effect": { "const": "propose_to_authority" } } },
+          "then": { "required": ["authority_ref"] }
+        }
+      ]
+    },
+    "primitive": {
+      "enum": ["choice", "noul", "score"]
+    }
+  }
+}

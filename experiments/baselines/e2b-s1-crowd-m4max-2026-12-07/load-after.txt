@@ -1,0 +1,12 @@
+ 21.4%  mDNSResponder
+ 20.5%  runningboardd
+ 15.1%  Arkavo
+ 13.7%  SimMetalHost
+ 10.6%  backboardd
+  9.7%  Terminal
+  8.3%  SimRenderServer
+  5.7%  claude
+  5.2%  diagnosticd
+  5.2%  sysmond
+  4.3%  diagnosticd
+  4.0%  usbaudiod

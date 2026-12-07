@@ -1,0 +1,10 @@
+arkavo_agent_commit=6746652909b6c4d23f4c381aea1e9d9fe6f61987
+branch=main
+dirty=0
+host=Mac16,9 Apple M4 Max mem=137438953472
+os=27.2.1
+started=2026-12-07T20:02:36Z
+pack=experiments/e2b-s1/runs/system-one-pack-v3
+binary=.build/release/arkavo-bench built 2026-12-06 11:41 (after #518 6530f0d2, before #520 67466529); rebuild failed: Metal Toolchain missing
+binary_sha256=22d226a28016c5165c9f5a0f0cf03c361984413a0ca99d777bc6f2eda0ddc186
+finished=2026-12-07T20:04:11Z

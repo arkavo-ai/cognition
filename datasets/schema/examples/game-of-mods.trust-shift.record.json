@@ -1,0 +1,68 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "d3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f07",
+  "consumer": {
+    "app": "game-of-mods",
+    "version": "0.39.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "entity",
+    "id": "npc:annie"
+  },
+  "input_digest": "sha256:36e39c27529ef02230a0ccaead4b95f6fd25634874789c19759be31830f47409",
+  "clock": {
+    "wall_unix_s": 1796688600,
+    "session_id": "sess-0001",
+    "tick": 46800,
+    "tick_rate_hz": 60,
+    "decision_counter": 13
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "score",
+  "decision_type": {
+    "effect": "advisory_to_deterministic_code",
+    "consumer": "gom.GossipEngine"
+  },
+  "determinism": {
+    "rng_key": "save:0001/npc:annie/13",
+    "sampling_version": "none-argmax-cutoff"
+  },
+  "locale": "en",
+  "record_id": "a1b2c3d4-0007-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "trust_shift",
+  "distribution": [
+    {
+      "option": "much_less",
+      "bp": 900
+    },
+    {
+      "option": "less",
+      "bp": 3400
+    },
+    {
+      "option": "same",
+      "bp": 3300
+    },
+    {
+      "option": "more",
+      "bp": 1800
+    },
+    {
+      "option": "much_more",
+      "bp": 600
+    }
+  ],
+  "threshold_bp": 4000,
+  "outcome": {
+    "kind": "abstain",
+    "reason": "below_threshold"
+  },
+  "latency_us": 7200
+}

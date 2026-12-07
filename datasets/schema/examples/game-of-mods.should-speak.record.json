@@ -1,0 +1,56 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "3f1c2a90-7b4e-4c1d-9a2e-5d6f7a8b9c01",
+  "consumer": {
+    "app": "game-of-mods",
+    "version": "0.39.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "entity",
+    "id": "npc:annie"
+  },
+  "input_digest": "sha256:be087316c7f08d83c8c766bbeb10246c86c9d52bf7984a45778be21102e2ae65",
+  "clock": {
+    "wall_unix_s": 1796688000,
+    "session_id": "sess-0001",
+    "tick": 43200,
+    "tick_rate_hz": 60,
+    "decision_counter": 12
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "noul",
+  "decision_type": {
+    "effect": "advisory_to_deterministic_code",
+    "consumer": "gom.NPCDialogueController"
+  },
+  "determinism": {
+    "rng_key": "save:0001/npc:annie/12",
+    "sampling_version": "none-argmax-cutoff"
+  },
+  "locale": "en",
+  "record_id": "a1b2c3d4-0001-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "should_speak",
+  "distribution": [
+    {
+      "option": "yes",
+      "bp": 7300
+    },
+    {
+      "option": "no",
+      "bp": 2700
+    }
+  ],
+  "threshold_bp": 4100,
+  "outcome": {
+    "kind": "answer",
+    "choice": "yes"
+  },
+  "latency_us": 8400
+}
