@@ -1,0 +1,54 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "e4f5a6b7-c8d9-4e0f-9a1b-2c3d4e5f6a08",
+  "consumer": {
+    "app": "roadfall",
+    "version": "1.3.0",
+    "device_class": "ipad"
+  },
+  "subject": {
+    "kind": "position",
+    "id": "gambit:practice:game-0003"
+  },
+  "input_digest": "sha256:2c6216ddf0a204e81332891bb4875cd1ed4f6afed1a0f1a4755df70d4b0e68d2",
+  "clock": {
+    "wall_unix_s": 1796688700,
+    "ply": 9
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "choice",
+  "decision_type": {
+    "effect": "state_change_in_replayed_log",
+    "consumer": "roadfall.MorrowReply",
+    "verification": "excluded_from_credited"
+  },
+  "rules": {
+    "ruleset_tag": "2026.11.2",
+    "ai_tag": "arkavo-s1-0.1.0",
+    "phase": "assault",
+    "episode_key": "practice/seed-0000002a/run-1"
+  },
+  "record_id": "a1b2c3d4-0008-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "morrow_move",
+  "distribution": [
+    {
+      "option": "m0",
+      "bp": 6100
+    },
+    {
+      "option": "m1",
+      "bp": 3900
+    }
+  ],
+  "outcome": {
+    "kind": "answer",
+    "choice": "m0"
+  },
+  "expected_ply": 9
+}

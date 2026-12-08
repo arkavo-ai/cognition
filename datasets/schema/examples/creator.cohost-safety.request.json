@@ -1,0 +1,54 @@
+{
+  "schema": "arkavo.cognition.decision-request/0.1",
+  "request_id": "5e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c02",
+  "consumer": {
+    "app": "creator",
+    "version": "2.4.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "utterance",
+    "id": "utt:live-0042:0187"
+  },
+  "clock": {
+    "wall_unix_s": 1796688100,
+    "session_id": "live-0042",
+    "sequence": 187
+  },
+  "deadline": {
+    "ms": 100,
+    "on_no_answer": "hold_for_publish_check"
+  },
+  "observation": {
+    "slots": [
+      {
+        "slot": "context",
+        "text": "Co-host draft line: 'Let's look at the next clip from the workshop.'",
+        "provenance": "synthetic",
+        "locale": "en"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "key": "safety_verdict",
+      "primitive": "choice",
+      "option_source": "authored",
+      "options": [
+        {
+          "id": "allow"
+        },
+        {
+          "id": "flag_sensitive"
+        },
+        {
+          "id": "block"
+        }
+      ],
+      "decision_type": {
+        "effect": "deny_or_flag_only",
+        "consumer": "creator.CohostModeration"
+      }
+    }
+  ]
+}

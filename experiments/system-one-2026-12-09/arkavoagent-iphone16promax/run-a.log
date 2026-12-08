@@ -1,0 +1,21 @@
+device availableMemoryAtStartBytes=3508222328
+device batteryLevelPct=100
+device batteryState=3
+device lowPowerMode=false
+device model=iPhone17,2
+device os=iOS 27.2.1
+device path=ArkavoAgent S1EncoderDecider, CPU (Accelerate)
+device physicalMemoryBytes=7992262656
+device started=2026-12-08T00:01:29Z
+device thermalAtStart=nominal
+footprint before load 30.8 MiB
+loaded pack in 118 ms; footprint 119.0 MiB
+PASS tokens: 1259/1259 texts identical (108228 tokens)
+PASS hidden: 7 texts, max |h - h_mlx| 0.0361, min token cosine 0.999996
+PASS parity over 206 held-out questions: max |p - p_ref| 0.1310, median 0.00058, top-1 agreement 206/206
+  above 0.01: 37e88c3d dialogue_intent swift=["0.383", "0.104", "0.030", "0.169", "0.286", "0.028"] ref=["0.445", "0.121", "0.034", "0.038", "0.329", "0.032"]
+pass 1: whole decision over 300 situations (3.8 questions each, dynamic slots encoded every time): p50 12.41 ms, p95 22.91 ms, max 51.96 ms | mean split: tokenize 0.33, encode 12.15, features 0.50, head 0.03 ms
+pass 2: whole decision over 300 situations (3.8 questions each, dynamic slots encoded every time): p50 11.98 ms, p95 19.49 ms, max 38.50 ms | mean split: tokenize 0.33, encode 11.57, features 0.54, head 0.03 ms
+pass 3: whole decision over 300 situations (3.8 questions each, dynamic slots encoded every time): p50 12.40 ms, p95 19.76 ms, max 39.39 ms | mean split: tokenize 0.33, encode 11.82, features 0.55, head 0.03 ms
+footprint after timing 147.2 MiB; static texts cached 232
+done

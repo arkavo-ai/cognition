@@ -1,0 +1,65 @@
+{
+  "schema": "arkavo.cognition.decision-request/0.1",
+  "request_id": "7c6b5a49-3e2d-4f1c-9b0a-8f7e6d5c4b03",
+  "consumer": {
+    "app": "commerce-agent",
+    "version": "0.1.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "offer",
+    "id": "offer:fixture-0007"
+  },
+  "clock": {
+    "wall_unix_s": 1796688200
+  },
+  "deadline": {
+    "ms": 1000,
+    "on_no_answer": "skip"
+  },
+  "observation": {
+    "slots": [
+      {
+        "slot": "offer",
+        "text": "Fixture offer: 12-month licence to a 3D scan pack for non-commercial games.",
+        "provenance": "authored",
+        "locale": "en"
+      },
+      {
+        "slot": "goal",
+        "text": "Find props for a garden scene under a 20 USD budget.",
+        "provenance": "synthetic",
+        "locale": "en"
+      }
+    ],
+    "features": {
+      "amount_minor": 1200,
+      "currency": "USD",
+      "term_months": 12,
+      "budget_remaining_minor": 2000
+    }
+  },
+  "questions": [
+    {
+      "key": "purchase",
+      "primitive": "choice",
+      "option_source": "authored",
+      "options": [
+        {
+          "id": "buy"
+        },
+        {
+          "id": "skip"
+        },
+        {
+          "id": "request_approval"
+        }
+      ],
+      "decision_type": {
+        "effect": "propose_to_authority",
+        "consumer": "market.purchase",
+        "authority_ref": "purchase-authority:fixture-0001"
+      }
+    }
+  ]
+}

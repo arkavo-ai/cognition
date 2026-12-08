@@ -1,0 +1,21 @@
+# Printed tables from the M6 session, verbatim.
+
+## Run 1: S1_CROWD_NPCS=0 S1_CROWD_GENERATE=1
+s1-crowd: synthetic pack, keys should_speak,trust_shift,ambient_topic,should_update_goals (7 probes), 12 ticks, store 4, 4 at once, level cache off, 1 dialogue stream(s)
+npcs  decide mean/p50/p95/max ms          tick p50/max ms    decisions/s  ttft p50/max ms  turn p50 ms  metal/pooled peak GiB  buffers
+   0  0.0 / 0.0 / 0.0 / 0.0                   0.0 / 0.0          0.0          37.7 / 40.4      174.0        4.02 / 0.96            3534
+
+## Run 2: S1_CROWD_NPCS=1,2,4,8 S1_CROWD_GENERATE=0
+s1-crowd: synthetic pack, keys should_speak,trust_shift,ambient_topic,should_update_goals (7 probes), 12 ticks, store 4, 4 at once, level cache off
+npcs  decide mean/p50/p95/max ms          tick p50/max ms    decisions/s  ttft p50/max ms  turn p50 ms  metal/pooled peak GiB  buffers
+   1  262.5 / 227.8 / 410.0 / 410.0           227.8 / 410.0      3.8          -                -            6.54 / 2.00            997
+   2  412.3 / 387.4 / 568.4 / 569.0           389.8 / 569.0      4.7          -                -            7.92 / 2.00            1422
+   4  791.2 / 758.9 / 970.3 / 1052.6          782.3 / 1052.6     4.8          -                -            10.89 / 2.00           2332
+   8  1245.7 / 1455.8 / 1762.8 / 2106.8       1674.8 / 2106.8    4.8          -                -            10.68 / 2.00           2332
+
+## Run 3: S1_CROWD_NPCS=1,2,4 S1_CROWD_GENERATE=1
+s1-crowd: synthetic pack, keys should_speak,trust_shift,ambient_topic,should_update_goals (7 probes), 12 ticks, store 4, 4 at once, level cache off, 1 dialogue stream(s)
+npcs  decide mean/p50/p95/max ms          tick p50/max ms    decisions/s  ttft p50/max ms  turn p50 ms  metal/pooled peak GiB  buffers
+   1  727.4 / 698.2 / 987.0 / 987.0           698.3 / 987.0      1.4          54.0 / 127.4     250.1        6.66 / 2.00            4121
+   2  849.8 / 813.8 / 1114.5 / 1120.6         817.4 / 1120.7     2.2          69.4 / 190.3     300.9        8.07 / 2.00            4564
+   4  1233.8 / 1185.5 / 1535.9 / 1618.5       1345.5 / 1618.5    3.0          105.8 / 316.2    380.6        11.03 / 2.00           5099

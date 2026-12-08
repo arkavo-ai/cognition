@@ -1,0 +1,7 @@
+ArkavoMetalRuntime.library: source=metallib files=1 bytes=2645884 wallMs=1.14
+s1-crowd: $ARKAVO_AGENT/experiments/e2b-s1/runs/system-one-pack-v3 pack, keys should_speak,trust_shift,ambient_topic,should_update_goals (7 probes), 12 ticks, store 4, 4 at once, level cache off
+npcs  decide mean/p50/p95/max ms          tick p50/max ms    decisions/s  ttft p50/max ms  turn p50 ms  metal/pooled peak GiB  buffers
+   1  328.7 / 312.5 / 422.9 / 422.9           312.5 / 423.0      3.0          -                -            6.58 / 2.00            982
+   2  531.5 / 531.6 / 634.3 / 647.4           534.8 / 647.4      3.7          -                -            7.99 / 2.00            1410
+   4  996.2 / 974.4 / 1202.4 / 1229.2         1044.6 / 1229.3    3.8          -                -            11.04 / 2.00           2252
+   8  1551.9 / 1865.1 / 2192.9 / 2349.0       2124.8 / 2349.1    3.8          -                -            10.92 / 2.00           2287

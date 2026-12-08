@@ -1,0 +1,48 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "b1a2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c05",
+  "consumer": {
+    "app": "sensor-lab",
+    "version": "0.1.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "event",
+    "id": "evt:session-03:0041"
+  },
+  "input_digest": "sha256:56305626258a700d30e80a02f8e349fe030c97915c78dca7199f6a61f5e85ee0",
+  "clock": {
+    "wall_unix_s": 1796688400,
+    "session_id": "session-03",
+    "sequence": 41
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "noul",
+  "decision_type": {
+    "effect": "advisory_to_deterministic_code",
+    "consumer": "sensor-lab.attention"
+  },
+  "record_id": "a1b2c3d4-0005-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "attend",
+  "distribution": [
+    {
+      "option": "yes",
+      "bp": 8800
+    },
+    {
+      "option": "no",
+      "bp": 1200
+    }
+  ],
+  "outcome": {
+    "kind": "answer",
+    "choice": "yes"
+  },
+  "latency_us": 3900
+}

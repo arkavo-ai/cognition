@@ -1,0 +1,19 @@
+device availableMemoryAtStartBytes=3507485048
+device battery=full
+device batteryLevelPct=100
+device entitlements=none
+device gpu=Apple A18 Pro GPU
+device lowPowerMode=false
+device model=iPhone17,2
+device os=iOS 27.2.1
+device physicalMemoryBytes=7992262656
+device recommendedMaxWorkingSetBytes=5726633984
+device started=2026-12-07T21:55:05Z
+device thermalAtStart=nominal
+device wiredGate=relaxed: 2 GiB minimum headroom on iOS (default 3 GiB)
+available memory before bind: 3.26 GiB
+bind 3932 ms; metal 2.99 GiB; available 3.09 GiB
+s1-crowd: real pack v3, keys should_speak,trust_shift,ambient_topic,should_update_goals (7 probes), 12 ticks, store 4, 4 at once, level cache off, 1 dialogue stream(s)
+npcs  decide mean/p50/p95/max ms          tick p50/max ms    decisions/s  ttft p50/max ms  turn p50 ms  metal/pooled peak GiB  buffers  avail min GiB
+   0  0.0 / 0.0 / 0.0 / 0.0                   0.0 / 0.0          0.0          268.9 / 272.8    682.5        3.72 / 0.50            3945     2.40
+done

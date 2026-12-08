@@ -1,0 +1,8 @@
+102.1 ~/Library/Developer/Xcode/DerivedData/ArkavoCreator-fflhrgngrhpyjfavxyanixpglapy/Build/Products/Debug/Arkavo Creator.app/Contents/MacOS/Arkavo Creator
+ 98.6 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend
+ 37.3 (proactiveeventtr)
+ 35.6 (mlhostd)
+ 18.8 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 11.6 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  9.2 claude
+  8.0 uv

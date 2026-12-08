@@ -1,0 +1,37 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e06",
+  "consumer": {
+    "app": "arkavo-viewer",
+    "version": "3.1.0",
+    "device_class": "iphone"
+  },
+  "subject": {
+    "kind": "protected_item",
+    "id": "0b7e1d2c-3f4a-4b5c-8d6e-7f8091a2b3c4"
+  },
+  "input_digest": "sha256:65a5ad4239ea831046487e6e4a2ff23f1d65222fbc09b40906ba5a484aa63583",
+  "clock": {
+    "wall_unix_s": 1796688500
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "noul",
+  "decision_type": {
+    "effect": "deny_or_flag_only",
+    "consumer": "viewer.PlaybackGate"
+  },
+  "record_id": "a1b2c3d4-0006-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "playback_safe",
+  "distribution": [],
+  "outcome": {
+    "kind": "no_answer",
+    "fallback": "defined_fail_state"
+  },
+  "latency_us": 400000
+}

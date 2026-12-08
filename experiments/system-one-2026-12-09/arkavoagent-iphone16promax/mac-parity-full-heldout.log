@@ -1,0 +1,6 @@
+s1-encoder: PASS parity over 1385 held-out questions: max |p - p_ref| 0.1310, median 0.00061, top-1 agreement 1384/1385; 4 above 0.01
+  above 0.01: 37e88c3d dialogue_intent swift=["0.383", "0.104", "0.030", "0.169", "0.286", "0.028"] ref=["0.445", "0.121", "0.034", "0.038", "0.329", "0.032"]
+  above 0.01: 7fe28273 next_action swift=["0.670", "0.254", "0.022", "0.013", "0.031", "0.009"] ref=["0.691", "0.234", "0.020", "0.012", "0.033", "0.010"]
+  above 0.01: 928d8ceb dialogue_intent swift=["0.322", "0.058", "0.025", "0.356", "0.215", "0.023"] ref=["0.326", "0.059", "0.023", "0.374", "0.195", "0.024"]
+  top-1 differs: ce03ab24 dialogue_intent swift deflect 0.299, ref ask 0.298 (ref gives deflect 0.298), a tie
+s1-encoder: whole decision over 1 situations (5.0 questions each, dynamic slots encoded every time): p50 8.76 ms, p95 8.76 ms, max 8.76 ms | mean split: tokenize 0.25, encode 7.82, features 0.60, head 0.04 ms

@@ -1,0 +1,53 @@
+{
+  "schema": "arkavo.cognition.decision-record/0.1",
+  "request_id": "5e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c02",
+  "consumer": {
+    "app": "creator",
+    "version": "2.4.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "utterance",
+    "id": "utt:live-0042:0187"
+  },
+  "input_digest": "sha256:7e6e080d5ca1e80acddb6ed52fe8a989438d1166e19944ce36f9f06bd77b161c",
+  "clock": {
+    "wall_unix_s": 1796688100,
+    "session_id": "live-0042",
+    "sequence": 187
+  },
+  "model": {
+    "id": "arkavo-s1",
+    "version": "0.1.0",
+    "weights_digest": "sha256:2fb2b9fb8a5928ce09e5790dbe5ef35b2d931d94246e0f07faf8280a8d535167",
+    "calibration_version": "cal-0",
+    "cutoff_version": "cut-0"
+  },
+  "primitive": "choice",
+  "decision_type": {
+    "effect": "deny_or_flag_only",
+    "consumer": "creator.CohostModeration"
+  },
+  "locale": "en",
+  "record_id": "a1b2c3d4-0002-4a5b-8c6d-7e8f90a1b2c3",
+  "key": "safety_verdict",
+  "distribution": [
+    {
+      "option": "allow",
+      "bp": 5200
+    },
+    {
+      "option": "flag_sensitive",
+      "bp": 3000
+    },
+    {
+      "option": "block",
+      "bp": 1800
+    }
+  ],
+  "outcome": {
+    "kind": "escalate",
+    "escalated_to": "e2b-s2"
+  },
+  "latency_us": 6100
+}

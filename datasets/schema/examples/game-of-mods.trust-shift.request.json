@@ -1,0 +1,83 @@
+{
+  "schema": "arkavo.cognition.decision-request/0.1",
+  "request_id": "d3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f07",
+  "consumer": {
+    "app": "game-of-mods",
+    "version": "0.39.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "entity",
+    "id": "npc:annie"
+  },
+  "clock": {
+    "wall_unix_s": 1796688600,
+    "session_id": "sess-0001",
+    "tick": 46800,
+    "tick_rate_hz": 60,
+    "decision_counter": 13
+  },
+  "determinism": {
+    "rng_key": "save:0001/npc:annie/13",
+    "sampling_version": "none-argmax-cutoff"
+  },
+  "deadline": {
+    "ms": 2000,
+    "ticks": 120,
+    "on_no_answer": "same"
+  },
+  "observation": {
+    "slots": [
+      {
+        "slot": "persona",
+        "text": "Annie, a sharp sentinel who guards the border and distrusts newcomers.",
+        "provenance": "authored",
+        "static": true,
+        "locale": "en"
+      },
+      {
+        "slot": "context",
+        "text": "The player asked Annie about the gate, then left without waiting for her answer.",
+        "provenance": "system",
+        "locale": "en"
+      }
+    ],
+    "history": [
+      {
+        "record_id": "a1b2c3d4-0001-4a5b-8c6d-7e8f90a1b2c3",
+        "action": "speak",
+        "outcome": "conversation ended early"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "key": "trust_shift",
+      "primitive": "score",
+      "option_source": "authored",
+      "abstain_option": "same",
+      "text": "After this exchange, how does the character's trust in the player change?",
+      "options": [
+        {
+          "id": "much_less"
+        },
+        {
+          "id": "less"
+        },
+        {
+          "id": "same"
+        },
+        {
+          "id": "more"
+        },
+        {
+          "id": "much_more"
+        }
+      ],
+      "decision_type": {
+        "effect": "advisory_to_deterministic_code",
+        "consumer": "gom.GossipEngine"
+      }
+    }
+  ]
+}

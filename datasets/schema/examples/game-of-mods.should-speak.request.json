@@ -1,0 +1,100 @@
+{
+  "schema": "arkavo.cognition.decision-request/0.1",
+  "request_id": "3f1c2a90-7b4e-4c1d-9a2e-5d6f7a8b9c01",
+  "consumer": {
+    "app": "game-of-mods",
+    "version": "0.39.0",
+    "device_class": "mac"
+  },
+  "subject": {
+    "kind": "entity",
+    "id": "npc:annie"
+  },
+  "clock": {
+    "wall_unix_s": 1796688000,
+    "session_id": "sess-0001",
+    "tick": 43200,
+    "tick_rate_hz": 60,
+    "decision_counter": 12
+  },
+  "determinism": {
+    "rng_key": "save:0001/npc:annie/12",
+    "sampling_version": "none-argmax-cutoff"
+  },
+  "deadline": {
+    "ms": 2000,
+    "ticks": 120,
+    "on_no_answer": "greet"
+  },
+  "observation": {
+    "slots": [
+      {
+        "slot": "world",
+        "text": "First Light: a guided opening arc in a walled garden.",
+        "provenance": "authored",
+        "static": true,
+        "locale": "en"
+      },
+      {
+        "slot": "persona",
+        "text": "Annie, a sharp sentinel who guards the border and distrusts newcomers.",
+        "provenance": "authored",
+        "static": true,
+        "locale": "en"
+      },
+      {
+        "slot": "context",
+        "text": "The player walks toward Annie while she prunes the outer hedge.",
+        "provenance": "system",
+        "locale": "en"
+      }
+    ],
+    "entities": [
+      {
+        "id": "npc:annie",
+        "kind": "npc",
+        "spatial": {
+          "frame": "zone:first-light",
+          "units": "mm",
+          "position": [
+            12000,
+            0,
+            -3400
+          ],
+          "yaw_millideg": 90000
+        },
+        "attributes": {
+          "activity": "pruning",
+          "trust_band": 1
+        }
+      },
+      {
+        "id": "player",
+        "kind": "player",
+        "spatial": {
+          "frame": "zone:first-light",
+          "units": "mm",
+          "position": [
+            9800,
+            0,
+            -3100
+          ]
+        }
+      }
+    ],
+    "witness": [
+      "player"
+    ]
+  },
+  "questions": [
+    {
+      "key": "should_speak",
+      "primitive": "noul",
+      "text": "Should the character start talking to the player now?",
+      "decision_type": {
+        "effect": "advisory_to_deterministic_code",
+        "consumer": "gom.NPCDialogueController"
+      }
+    }
+  ]
+}

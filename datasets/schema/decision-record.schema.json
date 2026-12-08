@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arkavo.ai/schema/cognition/0.1/decision-record.schema.json",
+  "title": "Arkavo cognition: decision record (draft 0.1)",
+  "description": "One record per answered question. Integers only, so it can travel as deterministic CBOR. It carries a digest of the input, never the input. See plan §9.2.",
+  "type": "object",
+  "required": [
+    "schema", "record_id", "request_id", "consumer", "subject", "key", "primitive",
+    "decision_type", "model", "distribution", "outcome", "input_digest", "clock"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "arkavo.cognition.decision-record/0.1" },
+    "record_id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "request_id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "consumer": { "$ref": "common.schema.json#/$defs/consumer" },
+    "subject": { "$ref": "common.schema.json#/$defs/subject" },
+    "key": { "$ref": "common.schema.json#/$defs/id" },
+    "primitive": { "$ref": "common.schema.json#/$defs/primitive" },
+    "decision_type": { "$ref": "common.schema.json#/$defs/decisionType" },
+    "model": {
+      "type": "object",
+      "required": ["id", "version", "weights_digest"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "weights_digest": { "$ref": "common.schema.json#/$defs/digest" },
+        "calibration_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "cutoff_version": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "distribution": {
+      "description": "The calibrated probability of every option (Noul: 'yes' and 'no'; Score: every level), in basis points summing to exactly 10000 (largest-remainder rounding). Empty only when the outcome is no_answer.",
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "required": ["option", "bp"],
+        "additionalProperties": false,
+        "properties": {
+          "option": { "$ref": "common.schema.json#/$defs/id" },
+          "bp": { "$ref": "common.schema.json#/$defs/bp" }
+        }
+      }
+    },
+    "value_bp": {
+      "description": "Optional calibrated value estimate, for example P(win), when the question asked for a value head.",
+      "$ref": "common.schema.json#/$defs/bp"
+    },
+    "threshold_bp": {
+      "description": "The cutoff applied, if any.",
+      "$ref": "common.schema.json#/$defs/bp"
+    },
+    "outcome": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["answer", "abstain", "escalate", "no_answer"] },
+        "choice": { "$ref": "common.schema.json#/$defs/id" },
+        "fallback": {
+          "description": "Which fallback ran (required for no_answer).",
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "escalated_to": {
+          "description": "The System Two model id the question went to.",
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "reason": {
+          "description": "An engine- or rule-checked explanation code, for audit and appeal.",
+          "$ref": "common.schema.json#/$defs/id"
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "answer" } } }, "then": { "required": ["choice"] } },
+        { "if": { "properties": { "kind": { "const": "no_answer" } } }, "then": { "required": ["fallback"], "not": { "required": ["choice"] } } },
+        { "if": { "properties": { "kind": { "const": "escalate" } } }, "then": { "required": ["escalated_to"] } }
+      ]
+    },
+    "proposal": {
+      "description": "A purchase proposal. It points to a signed authority and is never the authority.",
+      "type": "object",
+      "required": ["authority_ref", "offer_id", "term_months", "amount_minor", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "authority_ref": { "$ref": "common.schema.json#/$defs/id" },
+        "offer_id": { "$ref": "common.schema.json#/$defs/id" },
+        "term_months": { "type": "integer", "minimum": 1, "maximum": 1200 },
+        "amount_minor": { "type": "integer", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      }
+    },
+    "input_digest": {
+      "description": "sha256 over the RFC 8785 (JCS) canonical JSON of the decision request without its non-deterministic envelope: request_id and clock.wall_unix_s are removed first, so a host that recomputes a replayed decision reproduces the digest.",
+      "$ref": "common.schema.json#/$defs/digest"
+    },
+    "clock": { "$ref": "common.schema.json#/$defs/clock" },
+    "rules": { "$ref": "common.schema.json#/$defs/rules" },
+    "determinism": { "$ref": "common.schema.json#/$defs/determinism" },
+    "expected_ply": {
+      "description": "Stale-state guard for turn-based engines.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "locale": {
+      "description": "The locale the decision was made in (plan §9.3).",
+      "$ref": "common.schema.json#/$defs/locale"
+    },
+    "latency_us": { "type": "integer", "minimum": 0 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "properties": { "kind": { "enum": ["answer", "abstain", "escalate"] } } } } },
+      "then": { "properties": { "distribution": { "minItems": 2 } } }
+    },
+    {
+      "if": { "required": ["proposal"] },
+      "then": { "properties": { "decision_type": { "properties": { "effect": { "const": "propose_to_authority" } } } } }
+    }
+  ]
+}

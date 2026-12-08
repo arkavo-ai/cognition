@@ -1,0 +1,55 @@
+{
+  "bindMs" : 3932.084167,
+  "device" : {
+    "availableMemoryAtStartBytes" : "3507485048",
+    "battery" : "full",
+    "batteryLevelPct" : "100",
+    "entitlements" : "none",
+    "gpu" : "Apple A18 Pro GPU",
+    "lowPowerMode" : "false",
+    "model" : "iPhone17,2",
+    "os" : "iOS 27.2.1",
+    "physicalMemoryBytes" : "7992262656",
+    "recommendedMaxWorkingSetBytes" : "5726633984",
+    "started" : "2026-12-07T21:55:05Z",
+    "thermalAtStart" : "nominal",
+    "wiredGate" : "relaxed: 2 GiB minimum headroom on iOS (default 3 GiB)"
+  },
+  "keys" : [
+    "should_speak",
+    "trust_shift",
+    "ambient_topic",
+    "should_update_goals"
+  ],
+  "levelCache" : false,
+  "maxConcurrentDecisions" : 4,
+  "modelSHA256" : "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+  "pack" : "system-one-pack-v3",
+  "rows" : [
+    {
+      "availableMemoryMinBytes" : 2577019912,
+      "buffersPeak" : 3945,
+      "decideMaxMs" : 0,
+      "decideMeanMs" : 0,
+      "decideP50Ms" : 0,
+      "decideP95Ms" : 0,
+      "decisions" : 0,
+      "decisionsPerSecond" : 0,
+      "generateStreams" : 1,
+      "metalPeakBytes" : 3998793728,
+      "npcs" : 0,
+      "pooledPeakBytes" : 536827792,
+      "probesPerDecision" : 7,
+      "promptTokensP50" : 0,
+      "tickMaxMs" : 0,
+      "tickP50Ms" : 0,
+      "ttftMaxMs" : 272.823583,
+      "ttftP50Ms" : 268.89475,
+      "turnP50Ms" : 682.510583,
+      "turns" : 7
+    }
+  ],
+  "schema" : "e2b-s1\/crowd-bench\/v1+ios",
+  "storeEntries" : 4,
+  "ticks" : 12
+}
