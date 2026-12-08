@@ -133,6 +133,8 @@ def main() -> int:
     ap.add_argument("--ref", type=pathlib.Path, help="reference predictions JSONL from train_nli.py")
     ap.add_argument("--bench", type=pathlib.Path, help="requests JSONL to time whole-decision latency")
     ap.add_argument("--limit", type=int, default=150)
+    ap.add_argument("--loop", type=pathlib.Path, help="run --bench requests continuously until this stop-file exists")
+    ap.add_argument("--json", type=pathlib.Path, help="write benchmark latency stats as JSON")
     args = ap.parse_args()
 
     rt = NLIRuntime(args.pack)
@@ -166,15 +168,37 @@ def main() -> int:
         for r in reqs[:10]:
             rt.decide(r)
         times, q_counts = [], []
-        for r in reqs:
-            t0 = time.perf_counter()
-            res = rt.decide(r)
-            times.append((time.perf_counter() - t0) * 1000)
-            q_counts.append(len(res))
+        if args.loop:
+            print("ready", flush=True)
+            idx = 0
+            while not args.loop.exists():
+                r = reqs[idx % len(reqs)]
+                t0 = time.perf_counter()
+                res = rt.decide(r)
+                times.append((time.perf_counter() - t0) * 1000)
+                q_counts.append(len(res))
+                idx += 1
+        else:
+            for r in reqs:
+                t0 = time.perf_counter()
+                res = rt.decide(r)
+                times.append((time.perf_counter() - t0) * 1000)
+                q_counts.append(len(res))
         times.sort()
         n = len(times)
-        print(f"BENCH {n} decisions (avg {np.mean(q_counts):.2f} q/dec, pack {rt.manifest['model_size_mib']} MiB): "
-              f"p50 {times[n//2]:.2f} ms | p95 {times[int(0.95*n)]:.2f} ms | max {times[-1]:.2f} ms")
+        stats = {
+            "n": n,
+            "avg_q_per_dec": round(float(np.mean(q_counts)), 2),
+            "model_size_mib": rt.manifest["model_size_mib"],
+            "p50_ms": round(times[n // 2], 2),
+            "p95_ms": round(times[int(0.95 * n)], 2),
+            "p99_ms": round(times[min(n - 1, int(0.99 * n))], 2),
+            "max_ms": round(times[-1], 2),
+        }
+        if args.json:
+            args.json.write_text(json.dumps(stats, indent=2) + "\n")
+        print(f"BENCH {n} decisions (avg {stats['avg_q_per_dec']:.2f} q/dec, pack {stats['model_size_mib']} MiB): "
+              f"p50 {stats['p50_ms']:.2f} ms | p95 {stats['p95_ms']:.2f} ms | max {stats['max_ms']:.2f} ms")
     return 0
 
 

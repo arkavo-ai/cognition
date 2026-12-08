@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (auto-negotiates SHA-1/SHA-256)
+        # Note: actions/checkout@v4 fails on SHA-256 repos with exit 128 ("couldn't find remote ref").
+        # `git clone --no-checkout` negotiates the remote's object format (SHA-1 or SHA-256) automatically.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 | tr -d '\n')
+          git -c "http.${GITHUB_SERVER_URL}/.extraheader=AUTHORIZATION: basic ${AUTH}" \
+            clone --no-checkout --depth=1 --no-tags "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" .
+          git -c "http.${GITHUB_SERVER_URL}/.extraheader=AUTHORIZATION: basic ${AUTH}" \
+            fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Decision-contract schema & negative cases
+        run: uv run --with 'jsonschema>=4.23,<5' python datasets/schema/validate.py
+      - name: Decision evaluation self-tests
+        run: uv run python evaluation/decision_eval/selftest.py
+      - name: Perception codec & session self-tests
+        run: uv run --with numpy python perception/selftest.py
+      - name: Policy gate red-team suite (16 adversarial + 4 benign)
+        run: uv run --with 'jsonschema>=4.23,<5' python evaluation/redteam_policy_gate.py
+      - name: Friday demos + Z3 SMT-LIB 2 verification (fixture mode)
+        run: uv run --with 'jsonschema>=4.23,<5' --with numpy --with z3-solver python runtime/friday_demos.py --ci-fixture
+
+  mlx-tests:
+    name: MLX System One tests (macOS arm64)
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository (auto-negotiates SHA-1/SHA-256)
+        # Note: actions/checkout@v4 fails on SHA-256 repos with exit 128 ("couldn't find remote ref").
+        # `git clone --no-checkout` negotiates the remote's object format (SHA-1 or SHA-256) automatically.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AUTH=$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 | tr -d '\n')
+          git -c "http.${GITHUB_SERVER_URL}/.extraheader=AUTHORIZATION: basic ${AUTH}" \
+            clone --no-checkout --depth=1 --no-tags "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" .
+          git -c "http.${GITHUB_SERVER_URL}/.extraheader=AUTHORIZATION: basic ${AUTH}" \
+            fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: System One MLX self-tests
+        run: uv run --with mlx --with numpy --with tokenizers python system-one/selftest.py
+      - name: Perception + world-model self-tests (with MLX)
+        run: uv run --with mlx --with numpy python perception/selftest.py

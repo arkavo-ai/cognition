@@ -186,6 +186,52 @@ def main() -> int:
     check("PairwiseNLISystemOne (BertNLI) is permutation-equivariant over options",
           bool(np.allclose(p2, p1[[2, 0, 1]], atol=1e-5)))
 
+    # 5b. Unprefixed base BertModel checkpoint (no bert. prefix, no classifier.*) + INT8 quantization
+    with tempfile.TemporaryDirectory() as td:
+        snap = pathlib.Path(td)
+        (snap / "config.json").write_text(json.dumps({
+            "hidden_size": 64, "num_hidden_layers": 1, "num_attention_heads": 4,
+            "intermediate_size": 128, "vocab_size": 64, "max_position_embeddings": 32,
+        }))
+        ref_b = B_NLI.BertNLI(json.loads((snap / "config.json").read_text()))
+        mx.eval(ref_b.parameters())
+        # Export unprefixed HF BertModel weights (without classifier.*)
+        flat = dict(M.nn.utils.tree_flatten(ref_b.parameters()))
+        inv = {
+            "word.weight": "embeddings.word_embeddings.weight",
+            "position.weight": "embeddings.position_embeddings.weight",
+            "token_type.weight": "embeddings.token_type_embeddings.weight",
+            "emb_norm.weight": "embeddings.LayerNorm.weight",
+            "emb_norm.bias": "embeddings.LayerNorm.bias",
+            "pooler.weight": "pooler.dense.weight",
+            "pooler.bias": "pooler.dense.bias",
+            "layers.0.query.weight": "encoder.layer.0.attention.self.query.weight",
+            "layers.0.query.bias": "encoder.layer.0.attention.self.query.bias",
+            "layers.0.key.weight": "encoder.layer.0.attention.self.key.weight",
+            "layers.0.key.bias": "encoder.layer.0.attention.self.key.bias",
+            "layers.0.value.weight": "encoder.layer.0.attention.self.value.weight",
+            "layers.0.value.bias": "encoder.layer.0.attention.self.value.bias",
+            "layers.0.attn_out.weight": "encoder.layer.0.attention.output.dense.weight",
+            "layers.0.attn_out.bias": "encoder.layer.0.attention.output.dense.bias",
+            "layers.0.attn_norm.weight": "encoder.layer.0.attention.output.LayerNorm.weight",
+            "layers.0.attn_norm.bias": "encoder.layer.0.attention.output.LayerNorm.bias",
+            "layers.0.ff_in.weight": "encoder.layer.0.intermediate.dense.weight",
+            "layers.0.ff_in.bias": "encoder.layer.0.intermediate.dense.bias",
+            "layers.0.ff_out.weight": "encoder.layer.0.output.dense.weight",
+            "layers.0.ff_out.bias": "encoder.layer.0.output.dense.bias",
+            "layers.0.ff_norm.weight": "encoder.layer.0.output.LayerNorm.weight",
+            "layers.0.ff_norm.bias": "encoder.layer.0.output.LayerNorm.bias",
+        }
+        mx.save_safetensors(str(snap / "model.safetensors"), {hf_k: flat[mlx_k] for mlx_k, hf_k in inv.items()})
+        loaded_b, _, _ = B_NLI.load_from_dir(snap)
+        loaded_b.eval()
+        loaded_b.set_dtype(mx.float16)
+        B_NLI.quantize(loaded_b, 8)
+        lb_q, _ = TN.forward_questions(TN.PairwiseNLISystemOne(loaded_b, dropout=0.0), TN.collate_questions([row_a]))
+        mx.eval(lb_q)
+        check("BertNLI loads unprefixed base BERT (no classifier.*) and INT8 logits finite",
+              bool(np.isfinite(np.array(lb_q[0, :3])).all()))
+
     tiny_mb_cfg = {"hidden_size": 64, "num_hidden_layers": 3, "num_attention_heads": 4,
                    "intermediate_size": 128, "vocab_size": 256, "global_attn_every_n_layers": 3,
                    "local_attention": 16, "global_rope_theta": 160000.0, "norm_eps": 1e-5,

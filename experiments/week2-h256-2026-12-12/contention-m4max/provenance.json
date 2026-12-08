@@ -1,0 +1,8 @@
+{
+  "run": "experiments/week2-h256-2026-12-12/packs/h256-base-int8",
+  "bench_sha256": "22d226a28016c5165c9f5a0f0cf03c361984413a0ca99d777bc6f2eda0ddc186",
+  "arkavo_agent_commit": "6746652909b6c4d23f4c381aea1e9d9fe6f61987",
+  "host": "Mac16,9",
+  "os": "27.2.1",
+  "finished": "2026-12-08T15:57:03"
+}

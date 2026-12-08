@@ -65,7 +65,12 @@ def export_pack(run_dir: pathlib.Path, out_dir: pathlib.Path, quant_bits: int | 
     out_dir.mkdir(parents=True, exist_ok=True)
     weights = dict(nn.utils.tree_flatten(model.parameters()))
     mx.save_safetensors(str(out_dir / "model.safetensors"), weights)
-    shutil.copy2(snap / "tokenizer.json", out_dir / "tokenizer.json")
+    tok_src = snap / "tokenizer.json"
+    if tok_src.exists():
+        shutil.copy2(tok_src, out_dir / "tokenizer.json")
+    else:
+        inner = getattr(tok, "_tokenizer", tok)
+        inner.save(str(out_dir / "tokenizer.json"))
 
     model_mib = (out_dir / "model.safetensors").stat().st_size / 2**20
     tok_mib = (out_dir / "tokenizer.json").stat().st_size / 2**20
