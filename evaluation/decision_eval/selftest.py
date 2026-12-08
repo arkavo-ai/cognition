@@ -144,11 +144,11 @@ def main() -> int:
           and sent_payloads[0][1]["logprobs"] is True)
     check("hf-router records logprobs_count in usage", rows[0]["usage"].get("logprobs_count") == 1)
 
-    # Rights guard: Bedrock and Reka must be rejected unless --eval-only is passed.
+    # Rights guard: Bedrock, Reka, and Relace must be rejected unless --eval-only is passed (even with --provider-tos-verified).
     for blocked in ("amazon-bedrock", "reka", "relace"):
         threw = False
         try:
-            run.hf_router_rights(blocked, eval_only=False, provider_tos_verified=False)
+            run.hf_router_rights(blocked, eval_only=False, provider_tos_verified=True)
         except ValueError:
             threw = True
         check(f"hf-router rejects {blocked} without --eval-only", threw)
@@ -156,6 +156,16 @@ def main() -> int:
           "evaluation-only" in run.hf_router_rights("amazon-bedrock", eval_only=True, provider_tos_verified=False))
     check("hf-router allows akashml for training",
           "training-permitted" in run.hf_router_rights("akashml", eval_only=False, provider_tos_verified=False))
+
+    # Local teacher rights guard: requires --eval-only or explicit licence attestation.
+    threw = False
+    try:
+        run.local_rights("some-model", eval_only=False, licence_verified=False)
+    except ValueError:
+        threw = True
+    check("local rejects unattested model without --eval-only", threw)
+    check("local allows --eval-only", "evaluation-only" in run.local_rights("some-model", eval_only=True, licence_verified=False))
+    check("local allows attested model", "training-permitted" in run.local_rights("Qwen4-35B-A3B", eval_only=False, licence_verified=True))
 
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0

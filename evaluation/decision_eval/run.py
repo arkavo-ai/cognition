@@ -52,12 +52,11 @@ RIGHTS = {
     "uniform": "baseline; no model output",
     "oracle": "scorer self-test only; never a result",
     "bedrock": "evaluation-only: AWS Service Terms §50.5 restricts training on Bedrock outputs (no permission requested)",
-    "local": "training-permitted: local open-weights teacher (verify model Apache-2.0/MIT licence in datasets/licences.md)",
 }
 
 # HF Router providers verified 2026-12-07 from primary-source ToS (datasets/licences.md).
 HF_TRAINING_PERMITTED_PROVIDERS = {"akashml"}
-HF_EVAL_ONLY_PROVIDERS = {"amazon-bedrock", "bedrock", "reka", "morph"}
+HF_EVAL_ONLY_PROVIDERS = {"amazon-bedrock", "bedrock", "reka", "morph", "relace"}
 
 
 def largest_remainder_bp(counts: dict[str, int], options: list[str]) -> dict[str, int]:
@@ -261,6 +260,17 @@ def hf_router_rights(provider: str, eval_only: bool, provider_tos_verified: bool
     return f"training-permitted (caller verified ToS): HF Router pinned to {p}"
 
 
+def local_rights(model_id: str, eval_only: bool, licence_verified: bool) -> str:
+    if eval_only:
+        return f"evaluation-only: local model {model_id}"
+    if not licence_verified:
+        raise ValueError(
+            f"local model {model_id!r} licence is not attested; pass --eval-only, "
+            "or verify its open-weights licence in datasets/licences.md and pass --provider-tos-verified"
+        )
+    return f"training-permitted (caller verified licence): local model {model_id}"
+
+
 def parse_reply(reply, request: dict) -> dict | None:
     """Accept {"answers": {...}}, the same as a JSON string, or a flat {key: option} map.
 
@@ -349,6 +359,10 @@ def main() -> int:
         )
     else:  # local
         model_id = args.model_id or "Qwen4-35B-A3B"
+        try:
+            use_rights = local_rights(model_id, args.eval_only, args.provider_tos_verified)
+        except ValueError as e:
+            ap.error(str(e))
         teacher = OpenAIChat(
             base_url=args.base_url,
             model=model_id,
@@ -356,7 +370,7 @@ def main() -> int:
             temperature=args.temperature,
             max_tokens=args.max_tokens,
             name=f"local:{model_id}",
-            use_rights=RIGHTS["local"],
+            use_rights=use_rights,
             reasoning_effort=args.reasoning_effort,
             logprobs=args.logprobs,
             use_tools=args.use_tools,
