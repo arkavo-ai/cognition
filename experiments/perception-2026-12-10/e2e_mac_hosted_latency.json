@@ -1,0 +1,34 @@
+{
+  "label": "Mac-hosted perception (local wire decode + JPEG + V-JEPA 2.1 ViT-B/16 T=2 384x384 MLX fp32 + predictor)",
+  "budget_ms": 200.0,
+  "iters": 30,
+  "avg_jpeg_bytes": 13339.2,
+  "caveat": "Excludes physical iPhone camera capture/JPEG (~5-12 ms) and Wi-Fi LAN RTT (~3-15 ms); System One decision adds <= 12-20 ms.",
+  "stages": {
+    "wire_decode_ms": {
+      "p50_ms": 0.07,
+      "p95_ms": 0.27,
+      "p99_ms": 0.65
+    },
+    "jpeg_preprocess_ms": {
+      "p50_ms": 4.41,
+      "p95_ms": 8.0,
+      "p99_ms": 10.69
+    },
+    "vjepa_encode_ms": {
+      "p50_ms": 24.0,
+      "p95_ms": 30.93,
+      "p99_ms": 32.73
+    },
+    "predictor_and_surprise_ms": {
+      "p50_ms": 0.92,
+      "p95_ms": 3.2,
+      "p99_ms": 5.79
+    },
+    "total_mac_pipeline_ms": {
+      "p50_ms": 32.27,
+      "p95_ms": 38.37,
+      "p99_ms": 38.41
+    }
+  }
+}

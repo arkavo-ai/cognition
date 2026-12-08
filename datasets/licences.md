@@ -45,3 +45,11 @@ Queried live from `https://router.huggingface.co/v1/models` and checked against 
 | `relace` (Relace) | $0.80 / $2.50 / $0.03 (`mxfp4`) | Yes / Yes / Yes | `relace.ai/legal/terms-of-use`: broad *"competitive with the Company or for other commercial purposes, is expressly prohibited"* clause (likely web-content boilerplate, but unclarified) | **Evaluation-only** until clarified |
 | `reka` (Reka) | $1.00 / $3.00 / $0.10 | Yes / Yes / Yes | Reka Terms of Use explicitly prohibit using outputs for model distillation or competing models | **Blocked** for training (`--eval-only` only) |
 | `amazon-bedrock` (Bedrock) | $1.00 / $3.00 / $0.03 | Yes / No / Yes | AWS Service Terms §50.5 restricts training on outputs without AWS permission | **Blocked** for training (`--eval-only` only) |
+
+## Perception & World-Model Reference (V-JEPA 2 / 2.1), checked 2026-12-08
+
+| Artefact | Revision | Parameters | Licence (primary source) | Caveat | Status |
+| --- | --- | --- | --- | --- | --- |
+| [`facebookresearch/vjepa2`](https://github.com/facebookresearch/vjepa2) | `204698b45b37` | Code (ViT-B 80M / ViT-L 300M / ViT-g 1B / ViT-G 2B) | MIT (`LICENSE` file; 3 video-aug helpers under Apache-2.0) | V-JEPA 2.1 `.pt` checkpoints (`vjepa2_1_vitb_dist_vitG_384.pt`, `vjepa2_1_vitl_dist_vitG_384.pt`) are hosted on `dl.fbaipublicfiles.com` without an explicit checkpoint-weights licence statement (unlike V-JEPA 2.0 HF cards such as `facebook/vjepa2-vitl-fpc64-256` `b3c1679b`, which carry `license: mit`) | **Research-only** reference pending Meta checkpoint-licence confirmation |
+| [`dgrauet/vjepa2-mlx`](https://github.com/dgrauet/vjepa2-mlx) | `5c7e5bca8e49` | MLX port (2.1 & 2.0) | MIT (`LICENSE` file; GitHub reports `NOASSERTION` due to custom preamble before MIT text) | Third-party port; parity against `facebookresearch/vjepa2` must be verified locally before relying on it | **Research-only** MLX reference after local parity verification |
+| [`dgrauet/vjepa-2.1-vitl-mlx`](https://huggingface.co/dgrauet/vjepa-2.1-vitl-mlx) | `b0674736` | ~300M (+ predictor) | Card YAML `mit` (third-party conversion of Meta's 2.1 ViT-L checkpoint) | Inherits Meta V-JEPA 2.1 checkpoint licence caveat above | **Research-only** |
