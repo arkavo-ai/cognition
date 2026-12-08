@@ -1,6 +1,6 @@
 # System One, first candidates (started 2026-12-07, ahead of Wednesday)
 
-**Status (2026-12-08):** `multi-simattn-bal-s1` beats the label prior on the development set on Choice (`+2.1 pp`, 95% CI `[-0.4, +4.8]`) and Noul (`+1.8 pp`, 95% CI `[-0.5, +3.8]`; Noul Brier `-0.018` `[-0.033, -0.002]`), **but fails the plan's acceptance gate on every count** and **does not run on ArkavoAgent yet** (an ArkavoAgent port of `SimAttn` and packed 4/8-bit v1 packs is owed; no iPhone latency or memory number exists for it). The earlier `sim` candidate runs on ArkavoAgent on the iPhone 16 Pro Max at about 12 ms per whole decision (p50), against E2B-S1's 1,566 ms on the same phone (see [ArkavoAgent measurements](#on-arkavoagent-mac-and-iphone-16-pro-max-2026-12-07-evening)). Latencies quoted from the MLX runtime (including C++ MLX's 3.53 ms p50 for `SimAttn`) are reference numbers only: MLX is the training framework, not the shipping engine. There are 11 logged reads in [`dev-looks.jsonl`](dev-looks.jsonl) (7 model evaluations, 1 label-distribution read, 2 paired bootstrap comparisons, and 1 retroactive `eval-new-roles-v0` read). `eval-new-roles-v0` is now development-informed for System One; future new-role claims require a fresh, sealed `eval-new-roles-v1`.
+**Status (2026-12-08, pairwise NLI + sealed `eval-new-roles-v1`):** Pairwise NLI (`nli-minilm-final-s0`, 22.7M `MiniLM-L6-mnli-binary`, `17.57 MiB` INT48 model / `18.01 MiB` v2 pack) cuts 5-role held-out select NLL to **`0.694`** (down from `SimAttn`'s `0.717` best-of-14), is the **first candidate to move `trust_shift` Score MAE below the prior on dev** (`0.545–0.553` vs `0.586`; debiased arm matches E2B-S1's `0.144` Noul Brier, `-0.034 [-0.059, -0.006]` vs prior), and cuts new-role Score MAE in half on the fresh sealed [`datasets/eval-new-roles-v1/`](../../datasets/eval-new-roles-v1/) (`0.710` vs `SimAttn`'s `1.444` on `v0`; NLL `0.924` vs `2.502`; Choice `0.537` vs `0.410`). **However, no `<= 50M` candidate passes the plan's `character` dev acceptance gate yet** (`Choice +5 pp`, `Noul +5 pp`, `Score MAE -0.15`, `Choice vs E2B-S1 95% LB > -3 pp`), `MiniLM-L6-mnli-binary` lacks an explicit YAML licence tag on the fine-tuned repo (see [`datasets/licences.md`](../../datasets/licences.md)), and the `v2` pairwise NLI pack is not yet ported to `ArkavoAgent` (only the earlier `sim` v0 candidate runs on `ArkavoAgent` on iPhone 16 Pro Max at ~12 ms p50; the unused `runtime/cpp-mlx/` C++ MLX wrapper has been removed). There are 18 logged reads in [`dev-looks.jsonl`](dev-looks.jsonl), including the first logged read on sealed `eval-new-roles-v1`. Cumulative HF spend is **$9.87** of the $250 budget.
 
 **Setup.**
 - **Encoder.** The text encoder is `granite-embedding-30m-english` at revision `9b5b0964`, frozen. Its outputs for
@@ -423,11 +423,10 @@ Three upgrades were built and tested together:
    - Synthetic rebalanced Game of Mods single-question scenarios (124 eligible targets targeting `dialogue_intent`, `should_speak`, `goal_status`, `commit_flag`, `trust_shift`, `should_update_goals`) + 4-new-role synthetic splits across 48 fictional worlds disjoint in principals, worlds, and dynamic slot sentences from `datasets/eval-new-roles-v0/` (the one sentence overlap found in review on `chime_night_intrusion` was rewritten and an automated sentence-overlap check was added to `synth_gen.py`; `companion` 333/67, `guardian` 333/67, `business` 148/67, `guide` 113/50 train/held-out), labelled by `Amazon-FMR/Ergo:akashml` (`K=3`, `--reasoning-effort low`).
    - Training mixes Qwen stage-2 (Apache-2.0) + Ergo AkashML (ToS-verified in `datasets/licences.md`); `teacher_to_targets.py` refuses any `evaluation-only` header.
    - **Spend against the $250 plan budget:** **$6.58** on this labelling run + **$0.56** on PR #3 = **$7.14 cumulative** ($242.86 remaining of the $250 budget; ~$24.92 remaining in prepaid HF credits). No self-hosted SageMaker run is needed while AkashML serves Ergo at ~$4–$5 per 1k scenarios.
-3. **Packed 4/8-bit pack (`schema: cognition/system-one-pack/v1`) & C++ MLX reference runtime (`export_pack.py --packed`, `runtime/cpp-mlx/`):**
+3. **Packed 4/8-bit pack (`schema: cognition/system-one-pack/v1`) & C++ MLX reference runtime (since removed):**
    - Pack size drops from **57.5 MiB** (fp16 v0 pack) to **23.16 MiB** (`encoder.safetensors` packed 4-bit word embedding + 8-bit layers, group 64; **21.37 MiB** loaded in C++ MLX, `1.000000` token cosine vs. Python MLX).
    - Bumped `manifest.json` `schema` to **`cognition/system-one-pack/v1`** whenever `--packed`, `model != "sim"`, `multi_role`, or `soft_focus` is used, so ArkavoAgent cannot load an incompatible packed v1 pack as v0.
-   - Full C++ MLX parity on `multi-simattn-bal-s1` over all **1,385** stage-2 held-out questions: `max |p - p_ref| 0.00259`, `median 0.00015`, **1,385/1,385** top-1 agreement (zero tie-flip outliers). Whole-float feature parity (`100.0`, `0.1 + 0.2`) verified at `max |p - p_ref| 0.00002`.
-   - C++ MLX reference latency on M4 Max (150 dev situations, 3.9 q/sit, steady state): **3.53 ms p50, 5.18 ms p95, 5.72 ms max**. **Note:** this is MLX on Mac, not the shipping engine. **Owed work:** port `SimAttn`, soft focus, and packed 4/8-bit unpacking to `ArkavoAgent` (`S1EncoderDecider`) and benchmark on the iPhone 16 Pro Max (no iPhone latency or memory figure exists for `SimAttn` yet).
+   - `runtime/cpp-mlx/` was subsequently removed to avoid maintaining a third Mac-only MLX wrapper alongside Python MLX (`system-one/`) and the shipping engine (`ArkavoAgent`).
 
 ### Held-out selection (all 5 roles, unseen worlds, before any dev look)
 
@@ -477,3 +476,63 @@ Per-key breakdown on the development set:
 - **Diagnosis of the synthetic-heldout (`0.829`) vs. `eval-new-roles-v0` (`0.41–0.54`) gap:**
   1. `synth_roles.py` used a small pool of fixed narrative templates per family, so `SimAttn` overfit template wording on synthetic held-out worlds instead of generalising to diverse hand-authored prose. Generating LLM-authored diverse scenarios per role will eliminate template memorisation.
   2. A frozen 30M text embedding encoder cannot perform numeric comparisons (`char_count > limit_chars`, `amount_minor > budget_remaining_minor`, `local_hour in quiet_hours`). Adding explicit structured numeric-comparison features (`observation.features` relational cues) directly to System One's input is required without enlarging the encoder.
+
+## Pairwise NLI cross-encoders, LLM-diversified data & sealed `eval-new-roles-v1` (2026-12-08)
+
+To diagnose why frozen-encoder `SimAttn` collapsed `trust_shift` to constant `same` (227/229 held-out items) and overfit template prose on new roles, we built fine-tuned cross-encoders ([`train_cross.py`](../../system-one/train_cross.py), [`bert_nli_mlx.py`](../../system-one/bert_nli_mlx.py), [`modernbert_nli_mlx.py`](../../system-one/modernbert_nli_mlx.py), [`train_nli.py`](../../system-one/train_nli.py)) with domain-general numeric comparison cues (`format_numeric_cues`), lexical question-focused line surfacing (`extract_focus_lines`), and portable packed `cognition/system-one-pack/v2` export ([`export_nli_pack.py`](../../system-one/export_nli_pack.py), [`runtime_nli_mlx.py`](../../system-one/runtime_nli_mlx.py)).
+
+### 1. Controlled backbone ablation on `stage2-heldout` (zero dev looks)
+
+| Backbone (`<= 50M` params) | Params / Packed Size | License status | Held select NLL | Choice agree (all / unanimous `n=544`) | `next_action` | `commit_flag` | `dialogue_intent` | `trust_shift` NLL / Pearson `r` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Label prior (per key) | — | — | `0.774` | `0.603` / `0.675` | `0.606` | `0.725` | `0.377` | `1.12` / `0.00` |
+| `SimAttn` (PR #4 best of 14) | 30.4M / 23.2 MiB | Apache-2.0 | `0.717` | `0.640` / `0.740`* | `0.673` | `0.735` | `0.447` | `1.11` / `~0` |
+| `Granite-30M` single-pass cross (`L6`) | 30.4M / ~22 MiB | Apache-2.0 | `0.719` | `0.682` / — | `0.753` | `0.746` | `0.415` | `1.116` / `~0` |
+| `Granite-30M` pairwise cross | 30.3M / 21.8 MiB | Apache-2.0 | `0.716` (`0.717` q48) | `0.669` / — | `0.745` | `0.762` | `0.358` | `1.092` / `~0` |
+| `XtremeDistil-L6-H256` NLI (`int8`) | 12.8M / **13.0 MiB** | MIT base + 4 NLI | `0.681` | `0.682` / — | `0.753` | `0.751` | `0.403` | **`0.987` / `0.576`** |
+| `EttinX-nli-xs` (2025 ModernBERT, `int48`) | 32.0M / 23.3 MiB | MIT (AllNLI; see `licences.md`) | `0.689` (`0.693` q48) | `0.699` / — | `0.761` | `0.762` | `0.440` | `1.038` / — |
+| **`MiniLM-L6-mnli-binary` (`int48`)** | **22.7M / 17.6 MiB** | MIT base + MNLI (no YAML tag) | **`0.682`** (`0.682` q48) | `0.695` / — | `0.773` | **`0.778`** | `0.396` | `1.015` / `0.494` |
+| `MiniLM-L6-DocNLI` (`int48`, diagnostic) | 22.7M / 17.6 MiB | Non-shipping (ANLI NC) | **`0.676`** (`0.679` q48) | **`0.713` / `0.811`** | **`0.781`** | `0.772` | **`0.472`** | `1.009` / `0.540` |
+
+*\*`0.740` unanimous Choice is `sim+focus` above.*
+
+**Key finding:** NLI pretraining—not just pairwise cross-encoding—drives the gain (`Granite-30M` pairwise stays at `0.716` select and `1.092` `trust_shift` NLL, whereas NLI-pretrained models drop to `0.676–0.689` select and break `trust_shift` off the constant prior with Pearson `r = 0.49–0.58`).
+
+### 2. LLM-diversified training data & sealed `eval-new-roles-v1`
+
+- **GoM balanced authoring + Ergo labelling ([`datasets/llm_synth_gen.py`](../../datasets/llm_synth_gen.py)):** Authored 1,205 diverse GoM scenes across 29 balanced flavor buckets and labelled **918 eligible targets** with `Amazon-FMR/Ergo:akashml` (`K=3`, `--reasoning-effort low`; 21.8% split votes; `should_speak`: 86 yes / 82 no; `trust_shift`: 89 more / 50 less / 44 much_less / 39 same / 3 much_more). Filtered out the buggy `goal_status` rows (where `(active)` was hardcoded) and skewed `dialogue_intent` rows, retaining 621 clean Ergo GoM targets.
+- **4-role LLM-diversified training ([`datasets/llm_roles_gen.py`](../../datasets/llm_roles_gen.py)):** Rewrote 320 scenarios (80/role across `synth_roles.py` training worlds) with Apache-2.0 `Qwen/Qwen4-35B-A3B:akashml` (0 failures, `$0.033`) and labelled **543 eligible targets** with `Amazon-FMR/Ergo:akashml` `K=3`.
+- **Fresh sealed [`datasets/eval-new-roles-v1/`](../../datasets/eval-new-roles-v1/):** 119 scenarios / 190 questions across **24 brand-new disjoint worlds & principals**, authored by `Qwen/Qwen4-35B-A3B:akashml` (`$0.012`), validated `119/119` against `decision-request.schema.json` with automated zero-overlap checks, and independently labelled by `Amazon-FMR/Ergo:akashml` `K=3` into gitignored `*.key.jsonl`.
+- **Spend:** **$2.73** on this round (`$2.61` Ergo `K=3` labelling + `$0.12` authoring) + **$7.14** from PRs #3–#4 = **$9.87 cumulative** of the $250 budget.
+
+### 3. Multi-role held-out, logged dev gate check, and sealed `eval-new-roles-v1`
+
+Selected on 5-role held-out (`n=1,816`, zero dev or `eval-v1` reads): **`nli-minilm-final-s0`** (`MiniLM-L6-mnli-binary` INT48, `17.57 MiB` model / `18.01 MiB` v2 pack, `Focus:` lines, `--role-max-mult 3`, `deflect` capped 98→45 in `stage2-train`):
+- **5-role held-out (INT48):** select NLL **`0.694`** (zero quantization drop vs `0.697` FP32; beats `SimAttn`'s `0.717` best-of-14), macro accuracy **`0.814`** (`companion 0.940`, `guardian 0.978`, `business 0.727`, `guide 0.713`, `character 0.712`), Score MAE `0.546`.
+- **Escalation & calibration (`heads_eval.py`, 1,816 held-out questions):** Choice raw ECE **`0.035`** (AUROC `0.750`, `0.697 -> 0.795` at 70% cov), Noul raw ECE **`0.017`** (AUROC `0.856`, `0.913 -> 0.976` at 70% cov), Score ECE `0.101 -> 0.046` (entropy AUROC **`0.664`**, learned-esc split AUROC **`0.678`**).
+- **Portable `v2` pack parity & reference MLX latency (M4 Max, 150 dev decisions, 3.87 q/dec):** **1,385/1,385** top-1 parity (`max |p - p_ref| 0.00800`, median `0.00040`); `MiniLM-L6` INT48 `p50 16.62 ms / p95 23.92 ms`; `XtremeDistil-12.8M` INT8 (`13.02 MiB`) `p50 8.92 ms / p95 11.30 ms`. *(MLX Mac reference only; not yet ported to `ArkavoAgent`.)*
+
+**Development set (`character`, logged in `dev-looks.jsonl` #12–#17, paired 95% CIs by situation):**
+
+| Arm (INT48) | Choice vs prior | Noul vs prior | Noul Brier vs prior | Score MAE (median) vs prior | Choice vs E2B-S1 |
+| --- | --- | --- | --- | --- | --- |
+| `nli-minilm-mnli-full5-s0` | `0.739` (`-3.2 pp [-6.3, +0.0]`) | `0.776` (`-0.2 pp`) | `0.185` (`+0.007`) | **`0.545`** (`-0.041 [-0.102, +0.019]`) | `-9.6 pp` |
+| `nli-minilm-focus-debiased-s0` | **`0.785`** (`+1.4 pp [-1.1, +3.9]`) | `0.758` (`-2.0 pp`) | **`0.144`** (**`-0.034 [-0.059, -0.006]`**, ties E2B-S1) | `0.575` (`-0.011 [-0.098, +0.071]`) | `-5.0 pp [-8.0, -2.0]` |
+| `nli-minilm-final-s0` (`held 0.694`) | `0.776` (`+0.6 pp [-1.8, +2.9]`) | `0.774` (`-0.5 pp`) | `0.178` (`0.000`) | `0.553` (`-0.034 [-0.098, +0.034]`) | `-5.8 pp [-8.7, -3.0]` |
+| *Plan gate* | *`+5.0 pp` (`>= 0.821`)* | *`+5.0 pp` (`>= 0.828`)* | *—* | *`-0.150` (`<= 0.436`)* | *`95% LB > -3.0 pp`* |
+
+**Fresh sealed `datasets/eval-new-roles-v1/` (119 scenarios, 190 questions, 24 disjoint worlds — logged as look #18, never inspected during training):**
+
+| Split / Role | `Choice` | `Noul` | `Noul Brier` | `Score MAE (median)` | `NLL` |
+| --- | --- | --- | --- | --- | --- |
+| **All 4 roles (`nli-minilm-final-s0` INT48)** | **`0.537`** `[0.419, 0.667]` | **`0.576`** `[0.472, 0.674]` | **`0.266`** | **`0.710`** `[0.333, 1.143]` | **`0.924`** |
+| `companion` | **`1.000`** | `0.600` | `0.277` | **`0.167`** | `0.577` |
+| `guardian` | **`0.737`** | **`0.741`** | **`0.130`** | `1.875` | `0.814` |
+| `business` | `0.545` | `0.655` | `0.245` | **`0.250`** | `0.723` |
+| `guide` | `0.158` | `0.238` | `0.464` | `0.600` | `1.551` |
+| *Reference: `SimAttn` on `eval-new-roles-v0` (PR #4)* | *`0.410`* | *`0.544`* | *`0.368`* | *`1.444`* | *`2.502`* |
+
+**Honest takeaway & open decisions before porting to `ArkavoAgent`:**
+1. Pairwise NLI + LLM-diversified training + numeric/focus cues broke `trust_shift` off the constant prior on dev (`0.586 -> 0.545–0.553`), matched E2B-S1's Noul Brier (`0.144`) when debiased, and dramatically improved unseen-world multi-role generalisation on sealed `eval-new-roles-v1` (Score MAE cut in half `1.444 -> 0.710`, NLL `2.502 -> 0.924`, `companion`/`guardian`/`business` strong; `guide` remains the weak outlier).
+2. Still, **no `<= 50M` model passes the `character` acceptance gate yet** (and note even the 2B `E2B-S1` baseline misses the `+5 pp` Noul and `-0.150` Score MAE gates at `0.799` and `0.459`).
+3. Before porting `v2` pairwise NLI to `ArkavoAgent`, two items are owed: (a) train from a cleanly licensed MIT base (`nreimers/MiniLM-L6-H384-uncased` or `jhu-clsp/ettin-encoder-32m`) in-house so there is no missing-YAML licence gap, and (b) decide whether to accept a tiered/escalation gate for `<= 30M` System One (escalating uncertain items to E2B-S1, where 70% coverage reaches `0.795` Choice / `0.976` Noul on held-out) or invest in a larger stage-1 synthetic distillation corpus first.

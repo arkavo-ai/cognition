@@ -19,8 +19,10 @@ checkpoints/
 datasets/e2b-s1/
 # Large run outputs
 experiments/**/runs/
+experiments/**/packs/
 __pycache__/
 .venv/
 .DS_Store
 # Evaluation answer keys stay private so they cannot leak into anyone's training data.
 datasets/**/*.key.jsonl
+datasets/**/*.meta.jsonl
