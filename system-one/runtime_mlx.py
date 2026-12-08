@@ -27,28 +27,39 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "evaluation" / "decision_eval"))
 import encoder_mlx as E  # noqa: E402
-from data import FOCUS_SLOTS, MAX_OPTIONS, PRIMITIVES, SLOTS, catalog_key, line_ids  # noqa: E402
+from data import (  # noqa: E402
+    FOCUS_SLOTS, FOCUS_SLOTS_V2, MAX_OPTIONS, PRIMITIVES, SLOTS, SLOTS_V2, SOFT_FOCUS_BETA,
+    canonical_slots, catalog_key, line_ids,
+)
 from models import build  # noqa: E402
 from render import options_of  # noqa: E402
 
-DYNAMIC = {"journey", "memory", "context"}
+DYNAMIC = {"journey", "memory", "context", "observation", "facts"}
 
 
 class SystemOne:
     def __init__(self, run: pathlib.Path, bits: int = 48):
         summary = json.loads((run / "summary.json").read_text())
         self.keys = summary["keys"]
+        self.model_name = summary["model"]
+        self.multi_role = bool(summary.get("multi_role", False))
+        self.soft_focus = bool(summary.get("soft_focus", False))
+        self.slot_names = SLOTS_V2 if self.multi_role else SLOTS
+        self.focus_slots = FOCUS_SLOTS_V2 if self.multi_role else FOCUS_SLOTS
         self.encoder = E.load(mx.float16)
         E.quantize(self.encoder, bits)
         self.tok = E.tokenizer()
         n = np.load(run / "norm.npz")
-        self.head = build(summary["model"], dim=384, hidden=256, keys=len(self.keys) + 8, dropout=0.0,
-                          f_opt=n["fm"].shape[-1], f_q=n["qm"].shape[-1])
+        extra = {"f_opt": n["fm"].shape[-1], "f_q": n["qm"].shape[-1]}
+        if self.model_name == "simattn":
+            extra.update(sem_dim=int(summary.get("sem_dim") or 64),
+                         n_slots=len(self.slot_names), n_focus=len(self.focus_slots))
+        self.head = build(self.model_name, dim=384, hidden=256, keys=len(self.keys) + 8, dropout=0.0, **extra)
         self.head.load_weights(str(run / "best.safetensors"))
         self.head.eval()
         self.mu, self.sd, self.fm, self.fs, self.qm, self.qs = (mx.array(n[k]) for k in ("mu", "sd", "fm", "fs", "qm", "qs"))
         self.static: dict[str, tuple[mx.array, mx.array]] = {}
-        self.focus = self.fm.shape[-1] > len(SLOTS) * 3 + 1  # the head was trained with --focus
+        self.focus = self.fm.shape[-1] > len(self.slot_names) * 3 + 1
         mx.eval(self.head.parameters(), self.encoder.parameters())
 
     def _encode(self, texts: list[str]) -> list[tuple[mx.array, mx.array]]:
@@ -70,14 +81,16 @@ class SystemOne:
         return [self.static[t] for t in texts]
 
     def decide(self, request: dict) -> dict:
-        by_slot = {s["slot"]: s["text"] for s in request["observation"]["slots"]}
-        dyn = [n for n in SLOTS if n in by_slot and n in DYNAMIC]
+        by_slot = canonical_slots(request, multi_role=self.multi_role)
+        dyn = [n for n in self.slot_names if n in by_slot and n in DYNAMIC]
         enc = dict(zip(dyn, self._encode([by_slot[n] for n in dyn]))) if dyn else {}
-        enc.update({n: v for n, v in zip([n for n in SLOTS if n in by_slot and n not in DYNAMIC],
-                                          self._static([by_slot[n] for n in SLOTS if n in by_slot and n not in DYNAMIC]))})
+        stat = [n for n in self.slot_names if n in by_slot and n not in DYNAMIC]
+        if stat:
+            enc.update({n: v for n, v in zip(stat, self._static([by_slot[n] for n in stat]))})
         qs = request["questions"]
         Q, K, D = len(qs), MAX_OPTIONS, 384
-        qvec = mx.stack([c for c, _ in self._static([q["text"] for q in qs])])                    # [Q, D]
+        qtexts = [q.get("text") or q["key"].replace("_", " ") for q in qs]
+        qvec = mx.stack([c for c, _ in self._static(qtexts)])                                     # [Q, D]
         opts = [options_of(q) for q in qs]
         ovec, omask = [], np.zeros((Q, K), np.float32)
         for i, (q, o) in enumerate(zip(qs, opts)):
@@ -87,31 +100,42 @@ class SystemOne:
             ovec.append(mx.stack(vs))
         ovec = mx.stack(ovec)                                                                     # [Q, K, D]
         real = mx.array(omask * np.array([[q["primitive"] != "noul"] for q in qs], np.float32))   # [Q, K]
-        f_opt = mx.zeros((Q, K, len(SLOTS) * 3 + 1))
-        f_q = mx.zeros((Q, len(SLOTS) * 3))
         cols_o, cols_q = [], []
-        for j, name in enumerate(SLOTS):
+        slot_vecs, slot_mask = [], []
+        for j, name in enumerate(self.slot_names):
             if name in enc:
                 c, T = enc[name]
                 so = ovec @ T.T                                                                   # [Q, K, T]
                 sq = qvec @ T.T                                                                   # [Q, T]
                 cols_o += [ovec @ c, so.max(-1), so.mean(-1)]
                 cols_q += [qvec @ c, sq.max(-1), sq.mean(-1)]
+                slot_vecs.append(mx.broadcast_to(c[None], (Q, D)))
+                slot_mask.append(mx.ones((Q,)))
             else:
                 cols_o += [mx.zeros((Q, K))] * 3
                 cols_q += [mx.zeros((Q,))] * 3
-        f_opt = mx.concatenate([mx.stack(cols_o, axis=-1), (ovec @ qvec[:, :, None])], axis=-1)    # [Q, K, 16]
-        f_q = mx.stack(cols_q, axis=-1)                                                           # [Q, 15]
+                slot_vecs.append(mx.zeros((Q, D)))
+                slot_mask.append(mx.zeros((Q,)))
+        f_opt = mx.concatenate([mx.stack(cols_o, axis=-1), (ovec @ qvec[:, :, None])], axis=-1)
+        f_q = mx.stack(cols_q, axis=-1)
+        fvecs = fmask = None
         if self.focus:
-            fo, fq = self._focus(request, by_slot, enc, qs, opts, ovec)
+            fo, fq, fvecs, fmask = self._focus(request, by_slot, enc, qs, qtexts, opts, ovec)
             f_opt = mx.concatenate([f_opt, fo], axis=-1)
             f_q = mx.concatenate([f_q, fq], axis=-1)
         f_opt = mx.where(real[..., None] > 0, mx.clip((f_opt - self.fm) / self.fs, -8, 8), 0.0)
         f_q = mx.clip((f_q - self.qm) / self.qs, -8, 8)
+        slots_t = mx.stack(slot_vecs, axis=1)                                                     # [Q, S, D]
+        smask_t = mx.stack(slot_mask, axis=1)                                                     # [Q, S]
         x = {"options": mx.where(real[..., None] > 0, (ovec - self.mu) / self.sd, 0.0),
              "question": (qvec - self.mu) / self.sd, "f_opt": f_opt, "f_q": f_q,
              "option_mask": mx.array(omask), "primitive": mx.array([PRIMITIVES[q["primitive"]] for q in qs]),
-             "key": mx.array([self.keys.get(catalog_key(q["key"]), 0) for q in qs]), "slots": None}
+             "key": mx.array([self.keys.get(catalog_key(q["key"]), 0) for q in qs]),
+             "slots": mx.where(smask_t[..., None] > 0, (slots_t - self.mu) / self.sd, 0.0),
+             "slot_mask": smask_t}
+        if fvecs is not None:
+            x["focus_vecs"] = mx.where(fmask[..., None] > 0, (fvecs - self.mu) / self.sd, 0.0)
+            x["focus_mask"] = fmask
         logits = self.head(x)
         logits = mx.where(x["option_mask"] > 0, logits, -1e9)
         p = mx.softmax(logits, axis=-1)
@@ -120,35 +144,72 @@ class SystemOne:
         return {q["key"]: dict(zip([oid for oid, _ in o], p[i, : len(o)].tolist())) for i, (q, o) in enumerate(zip(qs, opts))}
 
 
-def _focus_impl(self, request, by_slot, enc, qs, opts, ovec):
-    """Same features as data.add_focus: per dynamic slot, the line that best matches the question by late
-    interaction; options scored against it (max, mean token cosine, exact id match, exact text match)."""
-    Q, K = len(qs), MAX_OPTIONS
-    fo = np.zeros((Q, K, len(FOCUS_SLOTS) * 4), np.float32)
-    fq = np.zeros((Q, len(FOCUS_SLOTS)), np.float32)
-    qtoks = [np.array(t)[1:-1] for _, t in self._static([q["text"] for q in qs])]
+def _focus_impl(self, request, by_slot, enc, qs, qtexts, opts, ovec):
+    """Focus line features matching data.add_focus (hard argmax or soft softmax)."""
+    Q, K, D = len(qs), MAX_OPTIONS, 384
+    fo = np.zeros((Q, K, len(self.focus_slots) * 4), np.float32)
+    fq = np.zeros((Q, len(self.focus_slots)), np.float32)
+    fvecs = np.zeros((Q, len(self.focus_slots), D), np.float32) if self.soft_focus else None
+    fmask = np.zeros((Q, len(self.focus_slots)), np.float32) if self.soft_focus else None
+    qtoks = [np.array(t)[1:-1] if t.shape[0] > 2 else np.array(t) for _, t in self._static(qtexts)]
     ov = np.array(ovec)
-    for j, name in enumerate(FOCUS_SLOTS):
+    for j, name in enumerate(self.focus_slots):
         if name not in enc:
             continue
         T = np.array(enc[name][1])
         lid = line_ids(by_slot[name])
-        lines = [l for l in np.unique(lid) if l >= 0]
-        text_lines = by_slot[name].split("\n")
+        lines = [int(l) for l in np.unique(lid) if l >= 0]
+        if not lines:
+            continue
+        raw_lines = by_slot[name].split("\n")
+        line_idx = [np.flatnonzero(lid == l) for l in lines]
+        line_means = np.stack([T[idx].mean(axis=0) for idx in line_idx], axis=0)  # [L, D]
+        line_strs = [raw_lines[l].lower() if l < len(raw_lines) else "" for l in lines]
+        line_strs_sp = [s.replace("_", " ") for s in line_strs]
         for i in range(Q):
             S = qtoks[i] @ T.T
-            scores = [S[:, lid == l].max(axis=1).mean() for l in lines]
-            best = lines[int(np.argmax(scores))]
-            fq[i, j] = max(scores)
-            if qs[i]["primitive"] == "noul":
-                continue
-            L = T[lid == best]
-            line = text_lines[best].lower()
-            for k, (oid, otext) in enumerate(opts[i]):
-                so = L @ ov[i, k]
-                fo[i, k, j * 4: j * 4 + 4] = (so.max(), so.mean(), float(oid.lower().replace("_", " ") in line.replace("_", " ")),
-                                              float(otext.lower() in line))
-    return mx.array(fo), mx.array(fq)
+            scores = np.array([S[:, idx].max(axis=1).mean() for idx in line_idx], dtype=np.float32)
+            if not self.soft_focus:
+                best_idx = int(np.argmax(scores))
+                fq[i, j] = float(scores[best_idx])
+                if qs[i]["primitive"] == "noul":
+                    continue
+                idx = line_idx[best_idx]
+                L = T[idx]
+                line, line_sp = line_strs[best_idx], line_strs_sp[best_idx]
+                so_all = ov[i, : len(opts[i])] @ L.T
+                for k, (oid, otext) in enumerate(opts[i]):
+                    so = so_all[k]
+                    fo[i, k, j * 4: j * 4 + 4] = (
+                        so.max(), so.mean(), float(oid.lower().replace("_", " ") in line_sp), float(otext.lower() in line),
+                    )
+            else:
+                z = SOFT_FOCUS_BETA * (scores - scores.max())
+                w = np.exp(z)
+                w /= w.sum() + 1e-12
+                fq[i, j] = float((w * scores).sum())
+                v = w @ line_means
+                fvecs[i, j] = v / (np.linalg.norm(v) + 1e-6)
+                fmask[i, j] = 1.0
+                if qs[i]["primitive"] == "noul":
+                    continue
+                so_all = ov[i, : len(opts[i])] @ T.T
+                active = [(float(w[m]), line_idx[m], line_strs[m], line_strs_sp[m]) for m in range(len(lines)) if w[m] >= 1e-4]
+                for k, (oid, otext) in enumerate(opts[i]):
+                    oid_sp = oid.lower().replace("_", " ")
+                    ot = otext.lower()
+                    sk = so_all[k]
+                    f_max = f_mean = f_id = f_txt = 0.0
+                    for wl, idx, ls, lssp in active:
+                        sub = sk[idx]
+                        f_max += wl * float(sub.max())
+                        f_mean += wl * float(sub.mean())
+                        if oid_sp in lssp:
+                            f_id += wl
+                        if ot in ls:
+                            f_txt += wl
+                    fo[i, k, j * 4: j * 4 + 4] = (f_max, f_mean, f_id, f_txt)
+    return mx.array(fo), mx.array(fq), (mx.array(fvecs) if fvecs is not None else None), (mx.array(fmask) if fmask is not None else None)
 
 
 SystemOne._focus = _focus_impl

@@ -164,20 +164,29 @@ class OpenAIChat:
         headers = {"Content-Type": "application/json", "User-Agent": "arkavo-cognition/0.1"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        for attempt in range(5):
+        for attempt in range(4):
             req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
+            t0 = time.monotonic()
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                    return json.loads(resp.read().decode("utf-8"))
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    chunks = []
+                    while True:
+                        if time.monotonic() - t0 > 65.0:
+                            raise TimeoutError("wall-clock deadline exceeded (keepalive stall)")
+                        chunk = resp.read(8192)
+                        if not chunk:
+                            break
+                        chunks.append(chunk)
+                    return json.loads(b"".join(chunks).decode("utf-8"))
             except urllib.error.HTTPError as e:
-                if e.code in (429, 500, 502, 503, 504) and attempt < 4:
-                    time.sleep(min(2.0 ** attempt + random.random() * 0.25, 16.0))
+                if e.code in (429, 500, 502, 503, 504) and attempt < 3:
+                    time.sleep(min(2.0 ** attempt + random.random() * 0.25, 10.0))
                     continue
                 detail = e.read().decode("utf-8", errors="replace")[:200]
                 raise RuntimeError(f"HTTP {e.code}: {detail}") from e
-            except urllib.error.URLError as e:
-                if attempt < 4:
-                    time.sleep(min(2.0 ** attempt, 8.0))
+            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+                if attempt < 3:
+                    time.sleep(min(2.0 ** attempt, 6.0))
                     continue
                 raise
         raise RuntimeError("exhausted retries")
@@ -314,6 +323,7 @@ def main() -> int:
     ap.add_argument("--tool-choice", choices=["tool", "any", "auto"], default="tool")
     ap.add_argument("--workers", type=int, default=1, help="requests in flight at once")
     ap.add_argument("--limit", type=int, help="first N requests per file (smoke runs)")
+    ap.add_argument("--resume", action="store_true", help="skip requests already validly answered in --out")
     args = ap.parse_args()
     if args.samples > 1 and args.temperature == 0:
         ap.error("--samples > 1 needs --temperature > 0, or every sample is identical")
@@ -418,27 +428,55 @@ def answer_request(teacher, request: dict, samples: int) -> list[dict]:
 def run(teacher, requests: list[dict], args) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     invalid, errors = 0, collections.Counter()
+    use_rights = getattr(teacher, "use_rights", RIGHTS.get(args.teacher, "unspecified"))
+    header = {"teacher": teacher.name, "use": use_rights,
+              "samples": args.samples, "temperature": args.temperature,
+              "requests": [str(p) for p in args.requests],
+              "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if getattr(args, "reasoning_effort", None):
+        header["reasoning_effort"] = args.reasoning_effort
+    if getattr(args, "logprobs", False):
+        header["logprobs"] = True
+
+    kept_rows: list[dict] = []
+    todo = requests
+    if getattr(args, "resume", False) and args.out.exists():
+        by_req: dict[str, list[dict]] = collections.defaultdict(list)
+        for line in args.out.read_text().splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if "header" in row:
+                continue
+            by_req[row["request_id"]].append(row)
+        expected_keys = {r["request_id"]: {q["key"] for q in r["questions"]} for r in requests}
+        done_ids = set()
+        for rid, rows in by_req.items():
+            valid_by_key = {r["key"]: r for r in rows if r.get("valid")}
+            if rid in expected_keys and set(valid_by_key) == expected_keys[rid]:
+                done_ids.add(rid)
+                kept_rows.extend(valid_by_key.values())
+        todo = [r for r in requests if r["request_id"] not in done_ids]
+        print(f"resume: keeping {len(done_ids)}/{len(requests)} complete valid requests, running {len(todo)}", file=sys.stderr)
+
     with args.out.open("w") as out:
-        use_rights = getattr(teacher, "use_rights", RIGHTS.get(args.teacher, "unspecified"))
-        header = {"teacher": teacher.name, "use": use_rights,
-                  "samples": args.samples, "temperature": args.temperature,
-                  "requests": [str(p) for p in args.requests],
-                  "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        if getattr(args, "reasoning_effort", None):
-            header["reasoning_effort"] = args.reasoning_effort
-        if getattr(args, "logprobs", False):
-            header["logprobs"] = True
         out.write(json.dumps({"header": header}) + "\n")
+        for row in kept_rows:
+            out.write(json.dumps(row) + "\n")
+        out.flush()
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            # map keeps input order, so output files are comparable line by line across runs
-            for n, rows in enumerate(pool.map(lambda r: answer_request(teacher, r, args.samples), requests), 1):
+            futs = [pool.submit(answer_request, teacher, r, args.samples) for r in todo]
+            for n, fut in enumerate(concurrent.futures.as_completed(futs), 1):
+                rows = fut.result()
                 for row in rows:
                     out.write(json.dumps(row) + "\n")
                     invalid += not row["valid"]
                     if row["usage"].get("error"):
                         errors[row["usage"]["error"][:60]] += 1
-                if n % 100 == 0:
-                    print(f"{n}/{len(requests)}", file=sys.stderr)
+                if n % 5 == 0:
+                    out.flush()
+                if n % 25 == 0:
+                    print(f"{n}/{len(todo)}", file=sys.stderr, flush=True)
     if invalid:
         print(f"invalid answers: {invalid}; most common errors: {errors.most_common(3)}", file=sys.stderr)
     print(f"wrote {args.out}")

@@ -410,3 +410,46 @@ first 10 warm the static cache, and the dynamic slots are encoded on every decis
 
 Raw logs are in [`arkavoagent-iphone16promax/`](arkavoagent-iphone16promax/): `run-a.log`, `run-b-stockgate.log`, the
 per-decision latencies (`*-ms.json`) and `mac-m4max.log`.
+
+## Multi-role `SimAttn`, soft focus, packed 4/8-bit weights, and Ergo rebalancing (2026-12-08)
+
+Three upgrades were built and tested together:
+1. **Architecture (`SimAttn`, 124,436 trainable params in [`system-one/models.py`](../../system-one/models.py)):**
+   - Canonical 7-slot multi-role layout (`world`, `persona`, `journey`/`goal`, `memory`, `context`/`state`, `observation`/`offer`, `facts` rendering `observation.features`, `entities`, `witness`, and `history` line-by-line with sorted keys).
+   - **Soft-attention focus (`beta = 25.0`):** replaces hard argmax line selection with smooth softmax weights over line late-interaction scores, eliminating the 0.13 tie-flip discontinuity.
+   - **Compact cross-attention semantic reader (`sem_dim = 64`):** attends over pooled slot vectors + soft-focused line embeddings so Noul and ordinal Score heads can read semantic situation content directly, zero-shot over question keys (no key-id embedding table).
+   - **Learned escalation head:** predicts `K=3` teacher split votes from `[norm_entropy, max_prob, top1_minus_top2, z, q_proj]`.
+2. **Training data (`datasets/synth_gen.py`, `datasets/synth_roles.py`, `datasets/teacher_to_targets.py`):**
+   - Synthetic rebalanced Game of Mods single-question scenarios (124 eligible targets targeting `dialogue_intent`, `should_speak`, `goal_status`, `commit_flag`, `trust_shift`, `should_update_goals`) + 4-new-role synthetic splits across 48 fictional worlds strictly disjoint from `datasets/eval-new-roles-v0/` (`companion` 333/67, `guardian` 333/67, `business` 148/67, `guide` 113/50 train/held-out), labelled by `Amazon-FMR/Ergo:akashml` (`K=3`, `--reasoning-effort low`, total spend $6.58 of HF credits).
+   - Training mixes Qwen stage-2 (Apache-2.0) + Ergo AkashML (ToS-verified); `teacher_to_targets.py` refuses any `evaluation-only` header.
+3. **Packed 4/8-bit pack & C++ MLX runtime (`export_pack.py --packed`, `runtime/cpp-mlx/`):**
+   - Pack size drops from **57.5 MiB → 24.3 MB** (`encoder.safetensors` packed 4-bit word embedding + 8-bit layers, group 64; **21.37 MiB** loaded in C++ MLX, `1.000000` token cosine vs. Python MLX).
+   - C++ MLX parity on `multi-simattn-bal-s1` (206 stage-2 held-out questions): `max |p - p_ref| 0.00259`, `median 0.00016`, **206/206** top-1 agreement.
+   - C++ MLX whole-decision latency on M4 Max (150 dev situations, 3.9 q/sit, steady state): **3.53 ms p50, 5.18 ms p95, 5.72 ms max**.
+
+### Held-out comparison (all 5 roles, unseen worlds, before any dev look)
+
+| Arm | Held-out select NLL | Macro acc (5 roles) | `character` | `companion` | `business` | `guardian` | `guide` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `multi-simq-s0` (geometry + soft focus only, 31.5k params) | 0.791 | 0.654 | 0.674 | 0.836 | 0.538 | 0.843 | 0.379 |
+| `multi-simattn-bal-s1` (selected shipping candidate, 124k params) | **0.717** | **0.829** | **0.716** | **0.910** | **0.811** | **0.970** | **0.736** |
+
+Escalation & uncertainty on all 1,816 held-out questions (`multi-simattn-bal-s1`, cross-fitted temperatures):
+- **Choice (`n=915`):** ECE `0.059 -> 0.040`, entropy escalation AUROC **0.770** (AUPRC 0.542 vs. base 0.294), learned-esc err AUROC 0.717; selective agreement **0.706 -> 0.820** at 70% coverage.
+- **Noul (`n=588`):** ECE `0.029 -> 0.018`, entropy escalation AUROC **0.872** (AUPRC 0.364 vs. base 0.077), learned-esc split AUROC **0.810**; selective agreement **0.923 -> 0.983** at 70% coverage.
+- **Score (`n=313`):** ECE `0.071 -> 0.051`, learned-esc split AUROC **0.648** (beats entropy 0.567).
+
+### Single logged development look (`dev-looks.jsonl` entry #8) & `eval-new-roles-v0`
+
+| Arm | Dev Choice | Dev Noul | Dev Noul Brier | Dev Score MAE | `goal_status` | `dialogue_intent` | `commit_flag` | `next_action` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Label prior (per key) | 0.771 | 0.778 | 0.179 | 0.586 | 0.510 | 0.781 | 0.667 | 0.932 |
+| `sim-int48-s0` (previous candidate) | 0.743 | 0.781 | 0.185 | 0.586 | 0.531 | 0.619 | 0.739 | 0.915 |
+| **`multi-simattn-bal-s1`** | **0.792** | **0.796** | **0.161** | 0.586 | **0.714** | **0.744** | **0.739** | **0.928** |
+| *E2B-S1 (2B LLM, 1,566 ms on iPhone)* | *0.835* | *0.799* | *0.144* | *0.459* | *0.796* | *0.794* | *0.794* | *0.949* |
+
+- **Character (`datasets/e2b-s1/character`):** First System One candidate to beat the label prior on both Choice (**+2.1 pp** over prior, **+4.9 pp** over `sim-int48-s0`) and Noul (**+1.8 pp** over prior, within **0.3 pp** of E2B-S1's `0.799`, Noul Brier `0.161`). `goal_status` jumped **+18.3 pp** (`0.531 -> 0.714`) and `dialogue_intent` jumped **+12.5 pp** (`0.619 -> 0.744`).
+- **Four new roles (`datasets/eval-new-roles-v0`, 120 hand-authored scenarios, 204 questions):** Choice `0.410` `[0.306, 0.526]`, Noul `0.544` `[0.437, 0.640]` (`companion` Noul `0.714`, `guardian` `verdict` `0.833`, `business` `counterparty_intent` `0.667`, `walk_away` `0.667`), Score MAE `1.444`.
+- **Diagnosis of the synthetic-heldout (`0.829`) vs. `eval-new-roles-v0` (`0.41–0.54`) gap:**
+  1. `synth_roles.py` used a small pool of fixed narrative templates per family, so `SimAttn` overfit template wording on synthetic held-out worlds instead of generalising to diverse hand-authored prose. Generating LLM-authored (Ergo-authored) diverse scenarios per role will eliminate template memorisation.
+  2. A frozen 30M text embedding encoder cannot perform numeric comparisons (`char_count > limit_chars`, `amount_minor > budget_remaining_minor`, `local_hour in quiet_hours`). Adding explicit structured numeric-comparison features (`observation.features` relational cues) directly to System One's input will close this gap without enlarging the encoder.
