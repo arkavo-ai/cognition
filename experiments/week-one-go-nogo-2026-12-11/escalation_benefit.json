@@ -262,6 +262,67 @@
           "n": 266
         }
       }
+    },
+    "e2b_s1_probes": {
+      "arm": "e2b_s1_probes",
+      "source": "experiments/baselines/e2b-s1-dev-rescored-2026-12-07/runs/e2b-s1-dev.jsonl",
+      "runtime": "E2B-S1 probes (on-disk dev predictions; ~41 ms p50 per probe on M4 Max)",
+      "questions_escalated": 214,
+      "valid_count": 214,
+      "valid_rate": 1.0,
+      "escalated_unanimous_benefit": {
+        "all_top1_with_s1_fallback": {
+          "s1_mean": 0.5467,
+          "s2_mean": 0.6682,
+          "delta": 0.1215,
+          "ci95_lo": 0.0421,
+          "ci95_hi": 0.2009,
+          "n": 214
+        },
+        "choice_top1": {
+          "s1_mean": 0.7117,
+          "s2_mean": 0.8018,
+          "delta": 0.0901,
+          "ci95_lo": -0.009,
+          "ci95_hi": 0.1892,
+          "n": 111
+        },
+        "noul_acc": null,
+        "score_mae": {
+          "s1_mean": 0.6311,
+          "s2_mean": 0.5049,
+          "delta": -0.1262,
+          "ci95_lo": -0.2718,
+          "ci95_hi": 0.0194,
+          "n": 103
+        }
+      },
+      "tiered_full_dev_1428": {
+        "choice_top1": {
+          "s1_mean": 0.7917,
+          "s2_mean": 0.8056,
+          "delta": 0.0139,
+          "ci95_lo": -0.0028,
+          "ci95_hi": 0.0292,
+          "n": 720
+        },
+        "noul_acc": {
+          "s1_mean": 0.7964,
+          "s2_mean": 0.7964,
+          "delta": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.0,
+          "n": 442
+        },
+        "score_mae": {
+          "s1_mean": 0.5865,
+          "s2_mean": 0.5376,
+          "delta": -0.0489,
+          "ci95_lo": -0.109,
+          "ci95_hi": 0.0076,
+          "n": 266
+        }
+      }
     }
   }
 }

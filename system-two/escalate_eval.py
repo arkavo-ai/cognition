@@ -388,16 +388,105 @@ def eval_arkavo_agent_s2(
     }
 
 
+def eval_pred_file_s2(
+    arm_name: str,
+    pred_path: pathlib.Path,
+    all_items: list[dict[str, Any]],
+    escalated_items: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Score an existing on-disk predictions.jsonl (e.g. E2B-S1 probes) as an escalation target."""
+    s2_answers: dict[tuple[str, str], str] = {}
+    for line in pred_path.read_text().splitlines():
+        if not line.strip():
+            continue
+        obj = json.loads(line)
+        if "header" in obj:
+            continue
+        dist_bp = obj.get("distribution_bp", {})
+        if dist_bp:
+            top_opt = max(dist_bp.items(), key=lambda kv: (kv[1], kv[0]))[0]
+            s2_answers[(obj["request_id"], obj["key"])] = top_opt
+
+    esc_s1_acc, esc_s2_acc = [], []
+    choice_s1, choice_s2 = [], []
+    noul_s1, noul_s2 = [], []
+    score_s1_mae, score_s2_mae = [], []
+    valid_count = 0
+
+    for it in escalated_items:
+        k = (it["request_id"], it["key"])
+        if k in s2_answers:
+            valid_count += 1
+        s2_ch = s2_answers.get(k, it["s1_choice"])
+        s1_ok = 1.0 if it["s1_correct"] else 0.0
+        s2_is_ok = (s2_ch in it["acceptable"]) if it["primitive"] == "choice" else (s2_ch == it["best"])
+        s2_ok = 1.0 if s2_is_ok else 0.0
+        esc_s1_acc.append(s1_ok)
+        esc_s2_acc.append(s2_ok)
+        if it["primitive"] == "choice":
+            choice_s1.append(s1_ok)
+            choice_s2.append(s2_ok)
+        elif it["primitive"] == "noul":
+            noul_s1.append(s1_ok)
+            noul_s2.append(s2_ok)
+        elif it["primitive"] == "score":
+            score_s1_mae.append(float(it["s1_mae"]))
+            score_s2_mae.append(float(abs(SCORE_LEVELS.get(s2_ch, 0) - SCORE_LEVELS[it["best"]])))
+
+    esc_set = {(it["request_id"], it["key"]) for it in escalated_items}
+    unanimous = [it for it in all_items if not it["is_split"]]
+    tier_choice_s1, tier_choice_comb = [], []
+    tier_noul_s1, tier_noul_comb = [], []
+    tier_score_s1, tier_score_comb = [], []
+    for it in unanimous:
+        k = (it["request_id"], it["key"])
+        ch = s2_answers.get(k, it["s1_choice"]) if k in esc_set else it["s1_choice"]
+        s1_ok = 1.0 if it["s1_correct"] else 0.0
+        c_is_ok = (ch in it["acceptable"]) if it["primitive"] == "choice" else (ch == it["best"])
+        c_ok = 1.0 if c_is_ok else 0.0
+        if it["primitive"] == "choice":
+            tier_choice_s1.append(s1_ok)
+            tier_choice_comb.append(c_ok)
+        elif it["primitive"] == "noul":
+            tier_noul_s1.append(s1_ok)
+            tier_noul_comb.append(c_ok)
+        elif it["primitive"] == "score":
+            tier_score_s1.append(float(it["s1_mae"]))
+            tier_score_comb.append(float(abs(SCORE_LEVELS.get(ch, 0) - SCORE_LEVELS[it["best"]])))
+
+    return {
+        "arm": arm_name,
+        "source": str(pred_path),
+        "runtime": "E2B-S1 probes (on-disk dev predictions; ~41 ms p50 per probe on M4 Max)",
+        "questions_escalated": len(escalated_items),
+        "valid_count": valid_count,
+        "valid_rate": round(valid_count / max(1, len(escalated_items)), 4),
+        "escalated_unanimous_benefit": {
+            "all_top1_with_s1_fallback": paired_diff_ci(np.array(esc_s1_acc), np.array(esc_s2_acc)),
+            "choice_top1": paired_diff_ci(np.array(choice_s1), np.array(choice_s2)) if choice_s1 else None,
+            "noul_acc": paired_diff_ci(np.array(noul_s1), np.array(noul_s2)) if noul_s1 else None,
+            "score_mae": paired_diff_ci(np.array(score_s1_mae), np.array(score_s2_mae)) if score_s1_mae else None,
+        },
+        "tiered_full_dev_1428": {
+            "choice_top1": paired_diff_ci(np.array(tier_choice_s1), np.array(tier_choice_comb)),
+            "noul_acc": paired_diff_ci(np.array(tier_noul_s1), np.array(tier_noul_comb)),
+            "score_mae": paired_diff_ci(np.array(tier_score_s1), np.array(tier_score_comb)),
+        },
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--requests", default="datasets/e2b-s1/character.requests.jsonl")
     ap.add_argument("--key", default="datasets/e2b-s1/character.key.jsonl")
     ap.add_argument("--s1-preds", default="experiments/system-one-2026-12-09/runs/multi-simattn-bal-s1/dev-predictions.jsonl")
+    ap.add_argument("--e2b-s1-preds", default="experiments/baselines/e2b-s1-dev-rescored-2026-12-07/runs/e2b-s1-dev.jsonl")
     ap.add_argument("--arkavo-agent", default="/Users/arkavo/Projects/intelligence/arkavo-agent/.build/release/arkavo-agent")
     ap.add_argument("--e2b-gguf", default="/Users/arkavo/Library/Application Support/com.arkavo.GameOfMods/Models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf")
     ap.add_argument("--qwen4-gguf", default=str(pathlib.Path.home() / ".cache/huggingface/hub/models--ggml-org--Qwen4-35B-A3B-GGUF/snapshots/139730111990ae9f6dee8c4660d15a3b7a127c95/Qwen4-35B-A3B-Q4_K_M.gguf"))
     ap.add_argument("--escalate-frac", type=float, default=0.15)
     ap.add_argument("--max-s2-large", type=int, default=35, help="Cap situations for large 35B comparison arm")
+    ap.add_argument("--only-e2b-s1-merge", action="store_true", help="Only score on-disk E2B-S1 and merge into existing --out JSON")
     ap.add_argument("--out", default="experiments/week-one-go-nogo-2026-12-11/escalation_benefit.json")
     args = ap.parse_args()
 
@@ -452,19 +541,28 @@ def main() -> None:
             f"@95%rec esc_rate={op['escalation_rate']*100:.1f}% ({op['ratio_to_base_rate']:.2f}x base, cap<=1.3x: {op['meets_1_3x_cap']})"
         )
 
-    agent_bin = pathlib.Path(args.arkavo_agent)
-    s2_results = {}
-    for arm_name, gguf_str, cap in [
-        ("e2b_s2", args.e2b_gguf, None),
-        ("qwen4_35b_a3b", args.qwen4_gguf, args.max_s2_large),
-    ]:
-        gp = pathlib.Path(gguf_str)
-        if gp.exists():
-            s2_results[arm_name] = eval_arkavo_agent_s2(
-                arm_name, agent_bin, gp, reqs, items, escalated_items, max_situations=cap
-            )
-        else:
-            s2_results[arm_name] = {"available": False, "path": str(gp)}
+    out = pathlib.Path(args.out)
+    s2_results: dict[str, Any] = {}
+    if args.only_e2b_s1_merge and out.exists():
+        prev = json.loads(out.read_text())
+        s2_results.update(prev.get("system_two_arms", {}))
+    else:
+        agent_bin = pathlib.Path(args.arkavo_agent)
+        for arm_name, gguf_str, cap in [
+            ("e2b_s2", args.e2b_gguf, None),
+            ("qwen4_35b_a3b", args.qwen4_gguf, args.max_s2_large),
+        ]:
+            gp = pathlib.Path(gguf_str)
+            if gp.exists():
+                s2_results[arm_name] = eval_arkavo_agent_s2(
+                    arm_name, agent_bin, gp, reqs, items, escalated_items, max_situations=cap
+                )
+            else:
+                s2_results[arm_name] = {"available": False, "path": str(gp)}
+
+    e2b_s1_path = pathlib.Path(args.e2b_s1_preds)
+    if e2b_s1_path.exists():
+        s2_results["e2b_s1_probes"] = eval_pred_file_s2("e2b_s1_probes", e2b_s1_path, items, escalated_items)
 
     report = {
         "s1_model": "multi-simattn-bal-s1",
@@ -481,7 +579,6 @@ def main() -> None:
         "system_two_arms": s2_results,
     }
 
-    out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
 
@@ -491,8 +588,10 @@ def main() -> None:
             continue
         b = r["escalated_unanimous_benefit"]
         t = r["tiered_full_dev_1428"]
+        ttft = r.get("ttft_ms", {}).get("p50")
+        turn = r.get("turn_ms", {}).get("p50")
         print(
-            f"  {arm_name:14s} (ttft p50={r['ttft_ms']['p50']} ms, turn p50={r['turn_ms']['p50']} ms, valid={r['valid_rate']*100:.1f}%):"
+            f"  {arm_name:14s} (ttft p50={ttft} ms, turn p50={turn} ms, valid={r['valid_rate']*100:.1f}%):"
         )
         a = b["all_top1_with_s1_fallback"]
         print(f"    Escalated All:    S1={a['s1_mean']:.4f} -> S2={a['s2_mean']:.4f} (delta={a['delta']:+.4f} [{a['ci95_lo']:+.4f}, {a['ci95_hi']:+.4f}])")
