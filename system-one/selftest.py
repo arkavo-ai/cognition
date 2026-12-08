@@ -59,6 +59,25 @@ def main() -> int:
           and "Entity: visitor (person)" in facts and "Perceived: door_open" in facts
           and "History: warn -> ignored" in facts)
 
+    # 1b. Float edge-case serialisation matches Python json.dumps (aligned with C++ compact_json_to)
+    float_req = {
+        "schema": "arkavo.cognition.decision-request/0.1",
+        "request_id": "test-floats",
+        "observation": {
+            "slots": [],
+            "features": {
+                "a": 100000.0, "b": 1000000.0, "c": 0.0001, "d": 1e-5,
+                "e": 1e16, "f": -0.0, "g": 0.1 + 0.2,
+            },
+        },
+        "questions": [],
+    }
+    ffacts = D.canonical_slots(float_req, multi_role=True)["facts"]
+    check("canonical_slots float repr edge cases",
+          "a = 100000.0" in ffacts and "b = 1000000.0" in ffacts and "c = 0.0001" in ffacts
+          and "d = 1e-05" in ffacts and "e = 1e+16" in ffacts and "f = -0.0" in ffacts
+          and "g = 0.30000000000000004" in ffacts)
+
     # 2. Split-vote detector handles dict, list, and explicit flag
     check("is_split_vote dict unanimous -> False", not D.is_split_vote({"votes": {"yes": 0, "no": 3}}))
     check("is_split_vote dict split -> True", D.is_split_vote({"votes": {"yes": 1, "no": 2}}))

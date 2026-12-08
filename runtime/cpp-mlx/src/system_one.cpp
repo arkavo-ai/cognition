@@ -82,10 +82,40 @@ void compact_json_to(std::string& out, const Json& v) {
     double d = v.as_double();
     if (!std::isfinite(d)) d = 0.0;
     char buf[64];
-    auto res = std::to_chars(buf, buf + sizeof(buf), d);
-    std::string s(buf, res.ptr);
-    if (s.find_first_of(".eEn") == std::string::npos) s += ".0";
-    out += s;
+    auto res = std::to_chars(buf, buf + sizeof(buf), d, std::chars_format::scientific);
+    std::string sci(buf, res.ptr);
+    bool neg = !sci.empty() && sci[0] == '-';
+    if (neg) sci.erase(0, 1);
+    size_t epos = sci.find('e');
+    if (epos == std::string::npos) {
+      out += neg ? "-" + sci : sci;
+    } else {
+      int e10 = std::stoi(sci.substr(epos + 1));
+      std::string digits;
+      digits.reserve(epos);
+      for (size_t i = 0; i < epos; ++i) {
+        if (sci[i] != '.') digits.push_back(sci[i]);
+      }
+      while (digits.size() > 1 && digits.back() == '0') digits.pop_back();
+      std::string s;
+      if (e10 < -4 || e10 >= 16) {
+        s = digits.substr(0, 1);
+        if (digits.size() > 1) {
+          s.push_back('.');
+          s += digits.substr(1);
+        }
+        char eb[16];
+        std::snprintf(eb, sizeof(eb), "e%+03d", e10);
+        s += eb;
+      } else if (e10 < 0) {
+        s = "0." + std::string(static_cast<size_t>(-e10 - 1), '0') + digits;
+      } else if (static_cast<int>(digits.size()) <= e10 + 1) {
+        s = digits + std::string(static_cast<size_t>(e10 + 1 - static_cast<int>(digits.size())), '0') + ".0";
+      } else {
+        s = digits.substr(0, static_cast<size_t>(e10 + 1)) + "." + digits.substr(static_cast<size_t>(e10 + 1));
+      }
+      out += neg ? "-" + s : s;
+    }
   } else if (v.is_string()) {
     out += v.dump();
   } else if (v.is_array()) {
