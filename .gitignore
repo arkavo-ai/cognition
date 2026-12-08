@@ -10,16 +10,22 @@ datasets/raw/
 *.m4a
 *.wav
 *.caf
+*.cam1
+*.imu1
+*.aud1
 # Model weights and checkpoints
 *.gguf
 *.safetensors
 *.npz
+*.pt
+*.pth
 checkpoints/
 # Copied E2B-S1 run data (gitignored upstream; copy with provenance)
 datasets/e2b-s1/
 # Large run outputs
 experiments/**/runs/
 experiments/**/packs/
+experiments/**/cache/
 __pycache__/
 .venv/
 .DS_Store
