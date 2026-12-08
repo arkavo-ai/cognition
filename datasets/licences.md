@@ -24,4 +24,16 @@ shipped binary.
 | --- | --- | --- | --- |
 | `Qwen/Qwen4-35B-A3B` | Apache-2.0 | ~35B MoE core (~3–3.8B active), natively multimodal; run locally for rebalanced character situations | **Approved** for training labels |
 | `Qwen/Qwen3.8-27B` | Apache-2.0 | Produced existing E2B-S1 stage-2 training targets (818 situations) | **Approved** (existing split) |
-| `Amazon-FMR/Ergo` (open weights) | Amazon Ergo Open-Weights License | No output/training restriction (MaaS >$20M revenue clause only); self-hosted on SageMaker | **Approved** for training labels (self-hosted only; Bedrock stays eval-only under §50.5) |
+| `Amazon-FMR/Ergo` (open weights) | Amazon Ergo Open-Weights License | No output/training restriction (MaaS >$20M revenue clause only); self-hosted on SageMaker or via a ToS-verified open-weights provider below | **Approved** for training labels (Bedrock stays eval-only under §50.5) |
+
+## Hugging Face Router providers for `Amazon-FMR/Ergo`, checked 2026-12-07
+
+Queried live from `https://router.huggingface.co/v1/models` and checked against each provider's primary-source Terms of Service. Always pin `--provider` explicitly in `evaluation/decision_eval/run.py` so requests never silently fall back to Bedrock.
+
+| Provider (`--provider`) | Pricing (in / out / cache per 1M) | Structured / logprobs / reasoning | Primary-source ToS check (2026-12-07) | Status |
+| --- | --- | --- | --- | --- |
+| `akashml` (AkashML) | $1.00 / $3.00 / $0.03 (`fp4`) | Yes / Yes / Yes | `akashml.com/terms` §4.1–§4.3: no prohibition on using outputs to train or distill models; host nodes prohibited from training on user inputs/outputs | **Approved** default for Ergo training labels |
+| `wafer` (Wafer) | $1.00 / $3.00 / $0.03 (`mxfp4`) | Yes / Yes / Yes | `wafer.ai/terms`: *"You may not use outputs from the Service to train, fine-tune, or develop a competing inference or model-hosting service."* Narrower than Bedrock, but narrower-scope caveat than AkashML | **Fallback** (confirm non-competing scope before training) |
+| `relace` (Relace) | $0.80 / $2.50 / $0.03 (`mxfp4`) | Yes / Yes / Yes | `relace.ai/legal/terms-of-use`: broad *"competitive with the Company or for other commercial purposes, is expressly prohibited"* clause (likely web-content boilerplate, but unclarified) | **Evaluation-only** until clarified |
+| `reka` (Reka) | $1.00 / $3.00 / $0.10 | Yes / Yes / Yes | Reka Terms of Use explicitly prohibit using outputs for model distillation or competing models | **Blocked** for training (`--eval-only` only) |
+| `amazon-bedrock` (Bedrock) | $1.00 / $3.00 / $0.03 | Yes / No / Yes | AWS Service Terms §50.5 restricts training on outputs without AWS permission | **Blocked** for training (`--eval-only` only) |
