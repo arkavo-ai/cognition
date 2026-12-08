@@ -1,0 +1,330 @@
+{
+  "caveat": "Evaluated on synthetic physics-coupled handheld camera+IMU sessions encoded through real frozen V-JEPA 2.1 ViT-B/16; physical iPhone recordings pending.",
+  "split": {
+    "train": [
+      "synth-01",
+      "synth-02",
+      "synth-03",
+      "synth-04",
+      "synth-05"
+    ],
+    "val": [
+      "synth-06"
+    ],
+    "test": [
+      "synth-07",
+      "synth-08"
+    ]
+  },
+  "raw_jepa_surprise_baseline": {
+    "auroc": 0.6779,
+    "auprc": 0.1696,
+    "pos_rate": 0.1161
+  },
+  "arms": {
+    "snapshot_mlp": {
+      "params": 86113,
+      "fp16_kb": 168.2,
+      "latency_ms": {
+        "p50": 0.169,
+        "p95": 0.173
+      },
+      "multi_seed_mean_std": {
+        "auroc": [
+          0.8222,
+          0.0163
+        ],
+        "auprc": [
+          0.4961,
+          0.0311
+        ],
+        "brier": [
+          0.07823,
+          0.00186
+        ],
+        "ece": [
+          0.03043,
+          0.00273
+        ],
+        "nll": [
+          0.2705,
+          0.00062
+        ]
+      },
+      "runs": [
+        {
+          "arm": "snapshot_mlp",
+          "params": 86113,
+          "fp16_kb": 168.2,
+          "val_auroc": 0.8358,
+          "calibration": {
+            "scale_a": 0.2298,
+            "bias_b": -1.7764
+          },
+          "latency_ms": {
+            "p50": 0.169,
+            "p95": 0.173
+          },
+          "pooled_test": {
+            "auroc": 0.8438,
+            "auprc": 0.463,
+            "brier": 0.08052,
+            "nll": 0.2697,
+            "ece": 0.02739,
+            "acc_at_0.5": 0.9
+          },
+          "per_session_test": {
+            "synth-07": {
+              "auroc": 0.8033,
+              "auprc": 0.4164,
+              "brier": 0.08344,
+              "nll": 0.2888,
+              "ece": 0.04136,
+              "acc_at_0.5": 0.8968
+            },
+            "synth-08": {
+              "auroc": 0.8909,
+              "auprc": 0.547,
+              "brier": 0.07761,
+              "nll": 0.25061,
+              "ece": 0.04835,
+              "acc_at_0.5": 0.9032
+            }
+          }
+        },
+        {
+          "arm": "snapshot_mlp",
+          "params": 86113,
+          "fp16_kb": 168.2,
+          "val_auroc": 0.7887,
+          "calibration": {
+            "scale_a": 0.1919,
+            "bias_b": -1.8348
+          },
+          "latency_ms": {
+            "p50": 0.171,
+            "p95": 0.198
+          },
+          "pooled_test": {
+            "auroc": 0.8043,
+            "auprc": 0.5377,
+            "brier": 0.07821,
+            "nll": 0.27121,
+            "ece": 0.03401,
+            "acc_at_0.5": 0.8839
+          },
+          "per_session_test": {
+            "synth-07": {
+              "auroc": 0.719,
+              "auprc": 0.4576,
+              "brier": 0.08774,
+              "nll": 0.31344,
+              "ece": 0.06347,
+              "acc_at_0.5": 0.8839
+            },
+            "synth-08": {
+              "auroc": 0.9019,
+              "auprc": 0.6176,
+              "brier": 0.06869,
+              "nll": 0.22897,
+              "ece": 0.04571,
+              "acc_at_0.5": 0.8839
+            }
+          }
+        },
+        {
+          "arm": "snapshot_mlp",
+          "params": 86113,
+          "fp16_kb": 168.2,
+          "val_auroc": 0.8698,
+          "calibration": {
+            "scale_a": 0.2489,
+            "bias_b": -1.8628
+          },
+          "latency_ms": {
+            "p50": 0.174,
+            "p95": 0.18
+          },
+          "pooled_test": {
+            "auroc": 0.8184,
+            "auprc": 0.4877,
+            "brier": 0.07597,
+            "nll": 0.2706,
+            "ece": 0.02988,
+            "acc_at_0.5": 0.9
+          },
+          "per_session_test": {
+            "synth-07": {
+              "auroc": 0.7372,
+              "auprc": 0.4485,
+              "brier": 0.08457,
+              "nll": 0.31681,
+              "ece": 0.0641,
+              "acc_at_0.5": 0.9032
+            },
+            "synth-08": {
+              "auroc": 0.9088,
+              "auprc": 0.5511,
+              "brier": 0.06737,
+              "nll": 0.2244,
+              "ece": 0.04183,
+              "acc_at_0.5": 0.8968
+            }
+          }
+        }
+      ]
+    },
+    "recurrent_gru": {
+      "params": 132481,
+      "fp16_kb": 258.8,
+      "latency_ms": {
+        "p50": 0.168,
+        "p95": 0.197
+      },
+      "multi_seed_mean_std": {
+        "auroc": [
+          0.9696,
+          0.0038
+        ],
+        "auprc": [
+          0.855,
+          0.0083
+        ],
+        "brier": [
+          0.04445,
+          0.00086
+        ],
+        "ece": [
+          0.0413,
+          0.00328
+        ],
+        "nll": [
+          0.15418,
+          0.0037
+        ]
+      },
+      "runs": [
+        {
+          "arm": "recurrent_gru",
+          "params": 132481,
+          "fp16_kb": 258.8,
+          "val_auroc": 0.9542,
+          "calibration": {
+            "scale_a": 1.0029,
+            "bias_b": -3.2324
+          },
+          "latency_ms": {
+            "p50": 0.168,
+            "p95": 0.197
+          },
+          "pooled_test": {
+            "auroc": 0.9723,
+            "auprc": 0.8667,
+            "brier": 0.04325,
+            "nll": 0.15091,
+            "ece": 0.04407,
+            "acc_at_0.5": 0.9355
+          },
+          "per_session_test": {
+            "synth-07": {
+              "auroc": 0.9878,
+              "auprc": 0.9397,
+              "brier": 0.05066,
+              "nll": 0.18482,
+              "ece": 0.07044,
+              "acc_at_0.5": 0.929
+            },
+            "synth-08": {
+              "auroc": 0.9809,
+              "auprc": 0.8913,
+              "brier": 0.03583,
+              "nll": 0.11701,
+              "ece": 0.04314,
+              "acc_at_0.5": 0.9419
+            }
+          }
+        },
+        {
+          "arm": "recurrent_gru",
+          "params": 132481,
+          "fp16_kb": 258.8,
+          "val_auroc": 0.9213,
+          "calibration": {
+            "scale_a": 0.5605,
+            "bias_b": -1.5872
+          },
+          "latency_ms": {
+            "p50": 0.179,
+            "p95": 0.197
+          },
+          "pooled_test": {
+            "auroc": 0.9643,
+            "auprc": 0.85,
+            "brier": 0.0452,
+            "nll": 0.15936,
+            "ece": 0.03669,
+            "acc_at_0.5": 0.9387
+          },
+          "per_session_test": {
+            "synth-07": {
+              "auroc": 0.9692,
+              "auprc": 0.9079,
+              "brier": 0.05377,
+              "nll": 0.19869,
+              "ece": 0.06338,
+              "acc_at_0.5": 0.9355
+            },
+            "synth-08": {
+              "auroc": 0.9842,
+              "auprc": 0.9004,
+              "brier": 0.03663,
+              "nll": 0.12003,
+              "ece": 0.04697,
+              "acc_at_0.5": 0.9419
+            }
+          }
+        },
+        {
+          "arm": "recurrent_gru",
+          "params": 132481,
+          "fp16_kb": 258.8,
+          "val_auroc": 0.9436,
+          "calibration": {
+            "scale_a": 0.5312,
+            "bias_b": -3.1861
+          },
+          "latency_ms": {
+            "p50": 0.162,
+            "p95": 0.173
+          },
+          "pooled_test": {
+            "auroc": 0.9723,
+            "auprc": 0.8483,
+            "brier": 0.04489,
+            "nll": 0.15227,
+            "ece": 0.04315,
+            "acc_at_0.5": 0.9452
+          },
+          "per_session_test": {
+            "synth-07": {
+              "auroc": 0.9903,
+              "auprc": 0.9549,
+              "brier": 0.04984,
+              "nll": 0.17876,
+              "ece": 0.06834,
+              "acc_at_0.5": 0.9355
+            },
+            "synth-08": {
+              "auroc": 0.9813,
+              "auprc": 0.8834,
+              "brier": 0.03994,
+              "nll": 0.12578,
+              "ece": 0.03902,
+              "acc_at_0.5": 0.9548
+            }
+          }
+        }
+      ]
+    }
+  }
+}
