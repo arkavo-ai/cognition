@@ -1,0 +1,41 @@
+{
+  "host" : "pauls-mac-studio-128.local",
+  "keys" : [
+    "should_speak",
+    "trust_shift",
+    "ambient_topic",
+    "should_update_goals"
+  ],
+  "levelCache" : false,
+  "maxConcurrentDecisions" : 4,
+  "modelSHA256" : "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
+  "pack" : "\/Users\/arkavo\/Projects\/intelligence\/arkavo-agent\/experiments\/e2b-s1\/runs\/system-one-pack-v3",
+  "rows" : [
+    {
+      "buffersPeak" : 3519,
+      "decideMaxMs" : 0,
+      "decideMeanMs" : 0,
+      "decideP50Ms" : 0,
+      "decideP95Ms" : 0,
+      "decisions" : 0,
+      "decisionsPerSecond" : 0,
+      "generateStreams" : 1,
+      "metalPeakBytes" : 4972167168,
+      "npcs" : 0,
+      "pooledPeakBytes" : 1597807852,
+      "probesPerDecision" : 7,
+      "probesPerSecond" : 0,
+      "promptTokensP50" : 0,
+      "serial" : false,
+      "tickMaxMs" : 0,
+      "tickP50Ms" : 0,
+      "ttftMaxMs" : 61.843334,
+      "ttftP50Ms" : 58.0175,
+      "turnP50Ms" : 211.697917,
+      "turns" : 27
+    }
+  ],
+  "schema" : "e2b-s1\/crowd-bench\/v1",
+  "storeEntries" : 4,
+  "ticks" : 12
+}

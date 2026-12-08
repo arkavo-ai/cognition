@@ -13,6 +13,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("run", type=pathlib.Path)
 ap.add_argument("--arkavo-agent", type=pathlib.Path, required=True)
 ap.add_argument("--out", type=pathlib.Path, required=True)
+ap.add_argument("--nli-pack", action="store_true", help="run runtime_nli_mlx.py on a v2 pack instead of runtime_mlx.py")
+ap.add_argument("--bench-requests", type=pathlib.Path, default=pathlib.Path("datasets/e2b-s1/character.requests.jsonl"))
 args = ap.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 here = pathlib.Path(__file__).resolve().parent
@@ -27,8 +29,14 @@ def top():
 def s1_loop(name, during=None, seconds=20.0):
     stop = args.out / f".stop-{name}"
     stop.unlink(missing_ok=True)
-    p = subprocess.Popen([sys.executable, str(here / "runtime_mlx.py"), str(args.run), "--loop", str(stop),
-                          "--json", str(args.out / f"{name}.json")], stdout=subprocess.PIPE, text=True)
+    if args.nli_pack:
+        cmd = [sys.executable, str(here / "runtime_nli_mlx.py"), "--pack", str(args.run),
+               "--bench", str(args.bench_requests), "--limit", "150",
+               "--loop", str(stop), "--json", str(args.out / f"{name}.json")]
+    else:
+        cmd = [sys.executable, str(here / "runtime_mlx.py"), str(args.run), "--loop", str(stop),
+               "--json", str(args.out / f"{name}.json")]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "ready"
     if during:
         during()

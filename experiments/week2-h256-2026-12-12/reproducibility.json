@@ -1,0 +1,28 @@
+{
+  "arm": "h256_base",
+  "seed": 0,
+  "epochs": 6,
+  "best_epoch_a": 2,
+  "best_epoch_b": 2,
+  "best_safetensors_sha256_a": "5f42c98e54a4dc491bcf0869adc6e69004248ef53c61d78e47d89dc7c49b59ec",
+  "best_safetensors_sha256_b": "5f42c98e54a4dc491bcf0869adc6e69004248ef53c61d78e47d89dc7c49b59ec",
+  "bit_identical_checkpoint": true,
+  "heldout_fp32_select_nll_a": 0.7182690102556265,
+  "heldout_fp32_select_nll_b": 0.7182690102556265,
+  "heldout_fp32_select_nll_abs_diff": 0.0,
+  "heldout_int8_select_nll_a": 0.7180658667729345,
+  "heldout_int8_select_nll_b": 0.7180658667729345,
+  "heldout_int8_select_nll_abs_diff": 0.0,
+  "heldout_int8_predictions": {
+    "n": 1816,
+    "exact_bp_match": 1816,
+    "top1_agree": 1816,
+    "max_diff_bp": 0
+  },
+  "dev_int8_predictions": {
+    "n": 1931,
+    "exact_bp_match": 1931,
+    "top1_agree": 1931,
+    "max_diff_bp": 0
+  }
+}

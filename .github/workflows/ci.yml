@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-tests:
+    name: Python tests (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Decision-contract schema & negative cases
+        run: uv run --with 'jsonschema>=4.23,<5' python datasets/schema/validate.py
+      - name: Decision evaluation self-tests
+        run: uv run python evaluation/decision_eval/selftest.py
+      - name: Perception codec & session self-tests
+        run: uv run --with numpy python perception/selftest.py
+      - name: Policy gate red-team suite (16 adversarial + 4 benign)
+        run: uv run --with 'jsonschema>=4.23,<5' python evaluation/redteam_policy_gate.py
+      - name: Friday demos + Z3 SMT-LIB 2 verification (fixture mode)
+        run: uv run --with 'jsonschema>=4.23,<5' --with numpy --with z3-solver python runtime/friday_demos.py --ci-fixture
+
+  mlx-tests:
+    name: MLX System One tests (macOS arm64)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: System One MLX self-tests
+        run: uv run --with mlx --with numpy --with tokenizers python system-one/selftest.py
+      - name: Perception + world-model self-tests (with MLX)
+        run: uv run --with mlx --with numpy python perception/selftest.py

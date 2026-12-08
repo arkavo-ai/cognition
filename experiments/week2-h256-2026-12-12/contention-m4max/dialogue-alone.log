@@ -1,0 +1,4 @@
+ArkavoMetalRuntime.library: source=metallib files=1 bytes=2645884 wallMs=2.59
+s1-crowd: /Users/arkavo/Projects/intelligence/arkavo-agent/experiments/e2b-s1/runs/system-one-pack-v3 pack, keys should_speak,trust_shift,ambient_topic,should_update_goals (7 probes), 12 ticks, store 4, 4 at once, level cache off, 1 dialogue stream(s)
+npcs  decide mean/p50/p95/max ms          tick p50/max ms    decisions/s  ttft p50/max ms  turn p50 ms  metal/pooled peak GiB  buffers
+   0  0.0 / 0.0 / 0.0 / 0.0                   0.0 / 0.0          0.0          37.2 / 42.0      119.3        4.63 / 1.54            3519

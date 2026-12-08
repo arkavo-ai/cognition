@@ -1,0 +1,410 @@
+{
+  "base_vs_all33_s0": {
+    "time": "2026-12-08T15:58:40",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s0/dev-predictions-int8.jsonl vs experiments/week2-h256-2026-12-12/runs/h256_all33_diag-s0/dev-predictions-int8.jsonl)",
+    "why": "Week2 H256 same-backbone control (heldout-selected seed 0): clean MIT h256_base vs non-shipping h256_all33_diag (INT8, 13.0 MiB)",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7916666666666666,
+        "b": 0.7625,
+        "diff": 0.029166666666666674,
+        "ci95": [
+          0.006702412868632708,
+          0.05337078651685393
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7760180995475113,
+        "b": 0.7782805429864253,
+        "diff": -0.002262443438914019,
+        "ci95": [
+          -0.01809954751131222,
+          0.013574660633484163
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17189449176470586,
+        "b": 0.15129768002262445,
+        "diff": 0.020596811742081417,
+        "ci95": [
+          0.009412552262443455,
+          0.03234821891402706
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5037593984962406,
+        "b": 0.575187969924812,
+        "diff": -0.0714285714285714,
+        "ci95": [
+          -0.12781954887218044,
+          -0.007518796992481203
+        ]
+      }
+    }
+  },
+  "base_vs_all33_s1": {
+    "time": "2026-12-08T15:58:54",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s1/dev-predictions-int8.jsonl vs experiments/week2-h256-2026-12-12/runs/h256_all33_diag-s1/dev-predictions-int8.jsonl)",
+    "why": "Week2 H256 same-backbone control (seed 1): clean MIT h256_base vs non-shipping h256_all33_diag",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7763888888888889,
+        "b": 0.7861111111111111,
+        "diff": -0.009722222222222188,
+        "ci95": [
+          -0.028315946348733235,
+          0.009776536312849162
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7760180995475113,
+        "b": 0.7782805429864253,
+        "diff": -0.002262443438914019,
+        "ci95": [
+          -0.01809954751131222,
+          0.013574660633484163
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.16357087036199094,
+        "b": 0.15903154733031674,
+        "diff": 0.004539323031674203,
+        "ci95": [
+          -0.00804087169683254,
+          0.016490930678733088
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5939849624060151,
+        "b": 0.5714285714285714,
+        "diff": 0.022556390977443663,
+        "ci95": [
+          -0.03007518796992481,
+          0.07894736842105263
+        ]
+      }
+    }
+  },
+  "base_vs_all33_s2": {
+    "time": "2026-12-08T15:58:54",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s2/dev-predictions-int8.jsonl vs experiments/week2-h256-2026-12-12/runs/h256_all33_diag-s2/dev-predictions-int8.jsonl)",
+    "why": "Week2 H256 same-backbone control (seed 2): clean MIT h256_base vs non-shipping h256_all33_diag",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7805555555555556,
+        "b": 0.7916666666666666,
+        "diff": -0.011111111111111072,
+        "ci95": [
+          -0.03244005641748942,
+          0.009485094850948509
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7737556561085973,
+        "b": 0.7782805429864253,
+        "diff": -0.004524886877828038,
+        "ci95": [
+          -0.011312217194570135,
+          0.0
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17930489373303166,
+        "b": 0.18240489081447964,
+        "diff": -0.0030999970814479805,
+        "ci95": [
+          -0.010278774321266861,
+          0.003976652601810233
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5902255639097744,
+        "b": 0.5413533834586466,
+        "diff": 0.048872180451127845,
+        "ci95": [
+          -0.011278195488721804,
+          0.10902255639097744
+        ]
+      }
+    }
+  },
+  "base_vs_synthnli_s0": {
+    "time": "2026-12-08T15:58:41",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s0/dev-predictions-int8.jsonl vs experiments/week2-h256-2026-12-12/runs/h256_synthnli-s0/dev-predictions-int8.jsonl)",
+    "why": "Week2 H256 same-backbone control (seed 0): clean MIT h256_base vs h256_synthnli (INT8, 13.0 MiB)",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7916666666666666,
+        "b": 0.75,
+        "diff": 0.04166666666666663,
+        "ci95": [
+          0.01639344262295082,
+          0.06906077348066299
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7760180995475113,
+        "b": 0.7692307692307693,
+        "diff": 0.006787330316742057,
+        "ci95": [
+          -0.00904977375565611,
+          0.024886877828054297
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17189449176470586,
+        "b": 0.15883616997737557,
+        "diff": 0.013058321787330296,
+        "ci95": [
+          0.001237536334841492,
+          0.024354514185520468
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5037593984962406,
+        "b": 0.6879699248120301,
+        "diff": -0.1842105263157895,
+        "ci95": [
+          -0.2593984962406015,
+          -0.10902255639097744
+        ]
+      }
+    }
+  },
+  "base_vs_simattn_s0": {
+    "time": "2026-12-08T15:58:41",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s0/dev-predictions-int8.jsonl vs experiments/system-one-2026-12-09/runs/multi-simattn-bal-s1/dev-predictions.jsonl)",
+    "why": "Week2 H256 clean MIT h256_base-s0 (heldout-selected, INT8 13.0 MiB) vs PR#4 SimAttn (multi-simattn-bal-s1, 23.16 MiB)",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7916666666666666,
+        "b": 0.7916666666666666,
+        "diff": 0.0,
+        "ci95": [
+          -0.028368794326241134,
+          0.027548209366391185
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7760180995475113,
+        "b": 0.7963800904977375,
+        "diff": -0.020361990950226172,
+        "ci95": [
+          -0.04751131221719457,
+          0.004524886877828055
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17189449176470586,
+        "b": 0.1607525499321267,
+        "diff": 0.01114194183257916,
+        "ci95": [
+          -0.00754856604072423,
+          0.029269996674207995
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5037593984962406,
+        "b": 0.5864661654135338,
+        "diff": -0.08270676691729317,
+        "ci95": [
+          -0.16541353383458646,
+          0.0037593984962406013
+        ]
+      }
+    }
+  },
+  "base_vs_simattn_s2": {
+    "time": "2026-12-08T15:58:55",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s2/dev-predictions-int8.jsonl vs experiments/system-one-2026-12-09/runs/multi-simattn-bal-s1/dev-predictions.jsonl)",
+    "why": "Week2 H256 clean MIT h256_base-s2 (median seed) vs PR#4 SimAttn",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7805555555555556,
+        "b": 0.7916666666666666,
+        "diff": -0.011111111111111072,
+        "ci95": [
+          -0.04,
+          0.015299026425591099
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7737556561085973,
+        "b": 0.7963800904977375,
+        "diff": -0.02262443438914019,
+        "ci95": [
+          -0.04524886877828054,
+          0.0
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17930489373303166,
+        "b": 0.1607525499321267,
+        "diff": 0.018552343800904952,
+        "ci95": [
+          0.001787365135746624,
+          0.034338790045248826
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5902255639097744,
+        "b": 0.5864661654135338,
+        "diff": 0.003759398496240629,
+        "ci95": [
+          -0.08270676691729323,
+          0.08646616541353383
+        ]
+      }
+    }
+  },
+  "base_vs_prior_s0": {
+    "time": "2026-12-08T15:58:42",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s0/dev-predictions-int8.jsonl vs experiments/system-one-2026-12-09/runs/label-prior-dev.jsonl)",
+    "why": "Week2 H256 clean MIT h256_base-s0 (heldout-selected, INT8 13.0 MiB) vs per-key label prior",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7916666666666666,
+        "b": 0.7708333333333334,
+        "diff": 0.02083333333333326,
+        "ci95": [
+          -0.005420054200542005,
+          0.04888268156424581
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7760180995475113,
+        "b": 0.7782805429864253,
+        "diff": -0.002262443438914019,
+        "ci95": [
+          -0.01809954751131222,
+          0.013574660633484163
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17189449176470586,
+        "b": 0.17833381203619908,
+        "diff": -0.006439320271493215,
+        "ci95": [
+          -0.017346603371040836,
+          0.003902751900451644
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5037593984962406,
+        "b": 0.5864661654135338,
+        "diff": -0.08270676691729317,
+        "ci95": [
+          -0.16541353383458646,
+          0.0037593984962406013
+        ]
+      }
+    }
+  },
+  "base_vs_e2bs1_s0": {
+    "time": "2026-12-08T15:58:42",
+    "run": "paired(experiments/week2-h256-2026-12-12/runs/h256_base-s0/dev-predictions-int8.jsonl vs experiments/baselines/e2b-s1-dev-rescored-2026-12-07/runs/e2b-s1-dev.jsonl)",
+    "why": "Week2 H256 clean MIT h256_base-s0 (heldout-selected, INT8 13.0 MiB) vs E2B-S1",
+    "paired": {
+      "choice_top1": {
+        "n": 720,
+        "situations": 414,
+        "a": 0.7916666666666666,
+        "b": 0.8347222222222223,
+        "diff": -0.043055555555555625,
+        "ci95": [
+          -0.07262569832402235,
+          -0.01456953642384106
+        ]
+      },
+      "noul_acc": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.7760180995475113,
+        "b": 0.7986425339366516,
+        "diff": -0.022624434389140302,
+        "ci95": [
+          -0.04751131221719457,
+          0.0
+        ]
+      },
+      "noul_brier": {
+        "n": 442,
+        "situations": 442,
+        "a": 0.17189449176470586,
+        "b": 0.1444222676923077,
+        "diff": 0.02747222407239816,
+        "ci95": [
+          0.009584348846153775,
+          0.04551991576923087
+        ]
+      },
+      "score_mae_median": {
+        "n": 266,
+        "situations": 266,
+        "a": 0.5037593984962406,
+        "b": 0.45864661654135336,
+        "diff": 0.04511278195488727,
+        "ci95": [
+          -0.03759398496240601,
+          0.13533834586466165
+        ]
+      }
+    }
+  }
+}

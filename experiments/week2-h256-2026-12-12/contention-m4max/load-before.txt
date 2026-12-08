@@ -1,0 +1,8 @@
+194.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+169.4 /usr/libexec/PerfPowerServices
+ 99.0 /Applications/Xcode.app/Contents/Developer/usr/bin/xctest
+  6.9 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  6.7 agy
+  5.5 uv
+  4.4 /System/Library/Audio/Plug-Ins/usbaudio.bundle/Contents/MacOS/usbaudiod
+  3.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds

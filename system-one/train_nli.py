@@ -417,6 +417,8 @@ def main() -> int:
     ap.add_argument("--bf16", action="store_true", help="train backbone in bfloat16 for faster Apple Silicon matmuls")
     ap.add_argument("--quant-bits", type=int, choices=[0, 8, 48], default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--init-nli-weights", type=pathlib.Path, default=None,
+                    help="Optional in-house pretrained BertNLI safetensors to load onto the base BERT repo")
     ap.add_argument("--bench", action="store_true")
     args = ap.parse_args()
 
@@ -439,7 +441,11 @@ def main() -> int:
         nli, cfg, snap = MB.load(args.repo, dtype=mx.bfloat16 if args.bf16 else mx.float32)
         tok = MB.tokenizer(snap)
     else:
-        nli, cfg, snap = B.load(args.repo, dtype=mx.bfloat16 if args.bf16 else mx.float32)
+        nli, cfg, snap = B.load(
+            args.repo,
+            dtype=mx.bfloat16 if args.bf16 else mx.float32,
+            init_weights=args.init_nli_weights,
+        )
         tok = B.tokenizer(snap)
 
     tr_reqs = args.train_requests or [E2B / "stage2-train.requests.jsonl"]

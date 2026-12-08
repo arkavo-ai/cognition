@@ -103,19 +103,22 @@ def _load_raw_weights(snap: pathlib.Path) -> dict[str, mx.array]:
     return arrs
 
 
-def load(repo_id: str, dtype=mx.float32) -> tuple[BertNLI, dict, pathlib.Path]:
-    snap = snapshot_dir(repo_id)
+def load_from_dir(snap: pathlib.Path, dtype=mx.float32, init_weights: pathlib.Path | None = None) -> tuple[BertNLI, dict, pathlib.Path]:
     cfg = json.loads((snap / "config.json").read_text())
     w = _load_raw_weights(snap)
 
+    # Support both BertForSequenceClassification ("bert.*") and base BertModel (unprefixed)
+    def _strip_bert(k: str) -> str:
+        return k[5:] if k.startswith("bert.") else k
+
     names = {
-        "bert.embeddings.word_embeddings.weight": "word.weight",
-        "bert.embeddings.position_embeddings.weight": "position.weight",
-        "bert.embeddings.token_type_embeddings.weight": "token_type.weight",
-        "bert.embeddings.LayerNorm.weight": "emb_norm.weight",
-        "bert.embeddings.LayerNorm.bias": "emb_norm.bias",
-        "bert.pooler.dense.weight": "pooler.weight",
-        "bert.pooler.dense.bias": "pooler.bias",
+        "embeddings.word_embeddings.weight": "word.weight",
+        "embeddings.position_embeddings.weight": "position.weight",
+        "embeddings.token_type_embeddings.weight": "token_type.weight",
+        "embeddings.LayerNorm.weight": "emb_norm.weight",
+        "embeddings.LayerNorm.bias": "emb_norm.bias",
+        "pooler.dense.weight": "pooler.weight",
+        "pooler.dense.bias": "pooler.bias",
         "classifier.weight": "classifier.weight",
         "classifier.bias": "classifier.bias",
     }
@@ -132,18 +135,50 @@ def load(repo_id: str, dtype=mx.float32) -> tuple[BertNLI, dict, pathlib.Path]:
     for i in range(int(cfg["num_hidden_layers"])):
         for src, dst in parts.items():
             for p in ("weight", "bias"):
-                names[f"bert.encoder.layer.{i}.{src}.{p}"] = f"layers.{i}.{dst}.{p}"
+                names[f"encoder.layer.{i}.{src}.{p}"] = f"layers.{i}.{dst}.{p}"
 
     model = BertNLI(cfg)
-    loaded = [(names[k], v.astype(dtype)) for k, v in w.items() if k in names]
-    model.load_weights(loaded, strict=True)
+    loaded = []
+    loaded_dsts = set()
+    for k, v in w.items():
+        nk = _strip_bert(k)
+        if nk in names:
+            dst = names[nk]
+            loaded.append((dst, v.astype(dtype)))
+            loaded_dsts.add(dst)
+
+    # Every encoder & pooler weight must load; only classifier.* may be absent on a base BERT checkpoint
+    required = {dst for dst in names.values() if not dst.startswith("classifier.")}
+    missing = required - loaded_dsts
+    if missing:
+        raise ValueError(f"Missing required BERT weights from {snap}: {sorted(missing)[:5]}")
+
+    model.load_weights(loaded, strict=False)
+    if "classifier.weight" not in loaded_dsts:
+        model.classifier.set_dtype(dtype)
+
+    if init_weights is not None:
+        iw = mx.load(str(init_weights))
+        model.load_weights([(k, v.astype(dtype)) for k, v in iw.items()], strict=True)
+
     mx.eval(model.parameters())
     return model, cfg, snap
 
 
+def load(repo_id: str, dtype=mx.float32, init_weights: pathlib.Path | None = None) -> tuple[BertNLI, dict, pathlib.Path]:
+    return load_from_dir(snapshot_dir(repo_id), dtype=dtype, init_weights=init_weights)
+
+
 def tokenizer(snap: pathlib.Path):
     from tokenizers import Tokenizer
-    return Tokenizer.from_file(str(snap / "tokenizer.json"))
+    tok_json = snap / "tokenizer.json"
+    if tok_json.exists():
+        return Tokenizer.from_file(str(tok_json))
+    vocab = snap / "vocab.txt"
+    if vocab.exists():
+        from tokenizers.implementations import BertWordPieceTokenizer
+        return BertWordPieceTokenizer(str(vocab), lowercase=True)
+    raise FileNotFoundError(f"Neither tokenizer.json nor vocab.txt found in {snap}")
 
 
 def quantize(model: BertNLI, bits: int) -> None:

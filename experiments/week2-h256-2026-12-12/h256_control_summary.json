@@ -1,0 +1,583 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "epochs": 6,
+  "arms": {
+    "h256_base": {
+      "repo": "microsoft/xtremedistil-l6-h256-uncased",
+      "licence": "MIT (no NLI pretraining \u2014 control)",
+      "size_mib_int8": 13.0,
+      "mean_std_3seeds": {
+        "heldout_int8_select_nll": [
+          0.7383,
+          0.0146
+        ],
+        "heldout_int8_macro_acc": [
+          0.7681,
+          0.0135
+        ],
+        "dev_choice": [
+          0.7829,
+          0.0065
+        ],
+        "dev_noul": [
+          0.7753,
+          0.001
+        ],
+        "dev_noul_brier": [
+          0.1716,
+          0.0064
+        ],
+        "dev_score_mae": [
+          0.5664,
+          0.0578
+        ],
+        "v0_choice": [
+          0.4445,
+          0.0263
+        ],
+        "v0_nll": [
+          1.4285,
+          0.0432
+        ],
+        "v1_choice": [
+          0.592,
+          0.0307
+        ],
+        "v1_noul": [
+          0.7536,
+          0.0223
+        ],
+        "v1_nll": [
+          0.8325,
+          0.0301
+        ],
+        "tiered_15pct_choice": [
+          0.8018,
+          0.0067
+        ],
+        "tiered_15pct_score_mae": [
+          0.5451,
+          0.0463
+        ],
+        "esc_auroc": [
+          0.6112,
+          0.0086
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 2,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7183,
+          "heldout_int8_select_nll": 0.7181,
+          "heldout_int8_macro_acc": 0.7829,
+          "heldout_int8_by_role": {
+            "business": 0.7273,
+            "character": 0.7097,
+            "companion": 0.9403,
+            "guardian": 0.9627,
+            "guide": 0.5747
+          },
+          "dev_int8": {
+            "choice": 0.7917,
+            "noul": 0.776,
+            "noul_brier": 0.1719,
+            "score_mae": 0.485,
+            "nll": 0.9742,
+            "ece_top1": 0.1346
+          },
+          "eval_v0_int8": {
+            "choice": 0.4744,
+            "noul": 0.5111,
+            "score_mae": 1.5833,
+            "nll": 1.4502
+          },
+          "eval_v1_int8": {
+            "choice": 0.5522,
+            "noul": 0.75,
+            "score_mae": 0.4194,
+            "nll": 0.8743
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6162,
+            "esc_auprc": 0.3414,
+            "tiered_15pct_choice": 0.8111,
+            "tiered_15pct_score_mae": 0.485,
+            "escalated_gain_all": 0.0701
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7436,
+          "heldout_int8_select_nll": 0.7447,
+          "heldout_int8_macro_acc": 0.7502,
+          "heldout_int8_by_role": {
+            "business": 0.6573,
+            "character": 0.7004,
+            "companion": 0.9254,
+            "guardian": 0.9851,
+            "guide": 0.4828
+          },
+          "dev_int8": {
+            "choice": 0.7764,
+            "noul": 0.776,
+            "noul_brier": 0.1636,
+            "score_mae": 0.6128,
+            "nll": 0.954,
+            "ece_top1": 0.0719
+          },
+          "eval_v0_int8": {
+            "choice": 0.4103,
+            "noul": 0.5444,
+            "score_mae": 1.5,
+            "nll": 1.3682
+          },
+          "eval_v1_int8": {
+            "choice": 0.6269,
+            "noul": 0.7283,
+            "score_mae": 0.4839,
+            "nll": 0.8049
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.5991,
+            "esc_auprc": 0.3248,
+            "tiered_15pct_choice": 0.7986,
+            "tiered_15pct_score_mae": 0.5526,
+            "escalated_gain_all": 0.1308
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7508,
+          "heldout_int8_select_nll": 0.752,
+          "heldout_int8_macro_acc": 0.7712,
+          "heldout_int8_by_role": {
+            "business": 0.7133,
+            "character": 0.7148,
+            "companion": 0.9552,
+            "guardian": 0.9552,
+            "guide": 0.5172
+          },
+          "dev_int8": {
+            "choice": 0.7806,
+            "noul": 0.7738,
+            "noul_brier": 0.1793,
+            "score_mae": 0.6015,
+            "nll": 0.9778,
+            "ece_top1": 0.1468
+          },
+          "eval_v0_int8": {
+            "choice": 0.4487,
+            "noul": 0.5778,
+            "score_mae": 1.5556,
+            "nll": 1.4672
+          },
+          "eval_v1_int8": {
+            "choice": 0.597,
+            "noul": 0.7826,
+            "score_mae": 0.5161,
+            "nll": 0.8183
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6182,
+            "esc_auprc": 0.3288,
+            "tiered_15pct_choice": 0.7958,
+            "tiered_15pct_score_mae": 0.5977,
+            "escalated_gain_all": 0.0514
+          }
+        }
+      ]
+    },
+    "h256_synthnli": {
+      "repo": "microsoft/xtremedistil-l6-h256-uncased",
+      "licence": "MIT (in-house synthetic-only NLI)",
+      "size_mib_int8": 13.0,
+      "mean_std_3seeds": {
+        "heldout_int8_select_nll": [
+          0.761,
+          0.0077
+        ],
+        "heldout_int8_macro_acc": [
+          0.7527,
+          0.013
+        ],
+        "dev_choice": [
+          0.7509,
+          0.0079
+        ],
+        "dev_noul": [
+          0.77,
+          0.0011
+        ],
+        "dev_noul_brier": [
+          0.1675,
+          0.0067
+        ],
+        "dev_score_mae": [
+          0.6491,
+          0.0568
+        ],
+        "v0_choice": [
+          0.3718,
+          0.0456
+        ],
+        "v0_nll": [
+          1.806,
+          0.0466
+        ],
+        "v1_choice": [
+          0.4328,
+          0.0322
+        ],
+        "v1_noul": [
+          0.6957,
+          0.0235
+        ],
+        "v1_nll": [
+          1.0626,
+          0.062
+        ],
+        "tiered_15pct_choice": [
+          0.7884,
+          0.0037
+        ],
+        "tiered_15pct_score_mae": [
+          0.5815,
+          0.0396
+        ],
+        "esc_auroc": [
+          0.606,
+          0.0046
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7549,
+          "heldout_int8_select_nll": 0.7563,
+          "heldout_int8_macro_acc": 0.7343,
+          "heldout_int8_by_role": {
+            "business": 0.6573,
+            "character": 0.7018,
+            "companion": 0.6567,
+            "guardian": 0.9776,
+            "guide": 0.6782
+          },
+          "dev_int8": {
+            "choice": 0.75,
+            "noul": 0.7692,
+            "noul_brier": 0.1588,
+            "score_mae": 0.7293,
+            "nll": 0.9584,
+            "ece_top1": 0.1013
+          },
+          "eval_v0_int8": {
+            "choice": 0.3462,
+            "noul": 0.5556,
+            "score_mae": 1.5278,
+            "nll": 1.7403
+          },
+          "eval_v1_int8": {
+            "choice": 0.4776,
+            "noul": 0.7283,
+            "score_mae": 0.7742,
+            "nll": 0.9818
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6078,
+            "esc_auprc": 0.3329,
+            "tiered_15pct_choice": 0.7903,
+            "tiered_15pct_score_mae": 0.6353,
+            "escalated_gain_all": 0.2196
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7698,
+          "heldout_int8_select_nll": 0.7719,
+          "heldout_int8_macro_acc": 0.7619,
+          "heldout_int8_by_role": {
+            "business": 0.6853,
+            "character": 0.7004,
+            "companion": 0.7761,
+            "guardian": 0.9925,
+            "guide": 0.6552
+          },
+          "dev_int8": {
+            "choice": 0.7611,
+            "noul": 0.7715,
+            "noul_brier": 0.1685,
+            "score_mae": 0.6128,
+            "nll": 0.9956,
+            "ece_top1": 0.1466
+          },
+          "eval_v0_int8": {
+            "choice": 0.4359,
+            "noul": 0.5778,
+            "score_mae": 1.2778,
+            "nll": 1.8424
+          },
+          "eval_v1_int8": {
+            "choice": 0.403,
+            "noul": 0.6739,
+            "score_mae": 0.8387,
+            "nll": 1.0735
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.5997,
+            "esc_auprc": 0.3281,
+            "tiered_15pct_choice": 0.7833,
+            "tiered_15pct_score_mae": 0.5677,
+            "escalated_gain_all": 0.1168
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 2,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.754,
+          "heldout_int8_select_nll": 0.7548,
+          "heldout_int8_macro_acc": 0.7618,
+          "heldout_int8_by_role": {
+            "business": 0.6573,
+            "character": 0.7004,
+            "companion": 0.7612,
+            "guardian": 0.9776,
+            "guide": 0.7126
+          },
+          "dev_int8": {
+            "choice": 0.7417,
+            "noul": 0.7692,
+            "noul_brier": 0.1751,
+            "score_mae": 0.6053,
+            "nll": 0.9731,
+            "ece_top1": 0.1015
+          },
+          "eval_v0_int8": {
+            "choice": 0.3333,
+            "noul": 0.5444,
+            "score_mae": 1.3611,
+            "nll": 1.8354
+          },
+          "eval_v1_int8": {
+            "choice": 0.4179,
+            "noul": 0.6848,
+            "score_mae": 1.0645,
+            "nll": 1.1324
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6104,
+            "esc_auprc": 0.3404,
+            "tiered_15pct_choice": 0.7917,
+            "tiered_15pct_score_mae": 0.5414,
+            "escalated_gain_all": 0.2103
+          }
+        }
+      ]
+    },
+    "h256_all33_diag": {
+      "repo": "MoritzLaurer/xtremedistil-l6-h256-zeroshot-v1.1-all-33",
+      "licence": "NON-SHIPPING diagnostic (ANLI NC + SNLI SA)",
+      "size_mib_int8": 13.0,
+      "mean_std_3seeds": {
+        "heldout_int8_select_nll": [
+          0.7406,
+          0.0073
+        ],
+        "heldout_int8_macro_acc": [
+          0.7668,
+          0.0061
+        ],
+        "dev_choice": [
+          0.7801,
+          0.0127
+        ],
+        "dev_noul": [
+          0.7783,
+          0.0
+        ],
+        "dev_noul_brier": [
+          0.1642,
+          0.0132
+        ],
+        "dev_score_mae": [
+          0.5589,
+          0.0145
+        ],
+        "v0_choice": [
+          0.4316,
+          0.006
+        ],
+        "v0_nll": [
+          1.6753,
+          0.0183
+        ],
+        "v1_choice": [
+          0.5821,
+          0.0
+        ],
+        "v1_noul": [
+          0.6703,
+          0.0136
+        ],
+        "v1_nll": [
+          0.8645,
+          0.0372
+        ],
+        "tiered_15pct_choice": [
+          0.8018,
+          0.0036
+        ],
+        "tiered_15pct_score_mae": [
+          0.5527,
+          0.0244
+        ],
+        "esc_auroc": [
+          0.6053,
+          0.0161
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7363,
+          "heldout_int8_select_nll": 0.7372,
+          "heldout_int8_macro_acc": 0.7585,
+          "heldout_int8_by_role": {
+            "business": 0.6643,
+            "character": 0.7076,
+            "companion": 0.9104,
+            "guardian": 0.9701,
+            "guide": 0.5402
+          },
+          "dev_int8": {
+            "choice": 0.7625,
+            "noul": 0.7783,
+            "noul_brier": 0.1513,
+            "score_mae": 0.5789,
+            "nll": 0.9232,
+            "ece_top1": 0.1133
+          },
+          "eval_v0_int8": {
+            "choice": 0.4359,
+            "noul": 0.6667,
+            "score_mae": 1.2222,
+            "nll": 1.6575
+          },
+          "eval_v1_int8": {
+            "choice": 0.5821,
+            "noul": 0.6739,
+            "score_mae": 0.3548,
+            "nll": 0.8143
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6252,
+            "esc_auprc": 0.3504,
+            "tiered_15pct_choice": 0.7986,
+            "tiered_15pct_score_mae": 0.5865,
+            "escalated_gain_all": 0.1028
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7348,
+          "heldout_int8_select_nll": 0.7338,
+          "heldout_int8_macro_acc": 0.7728,
+          "heldout_int8_by_role": {
+            "business": 0.7552,
+            "character": 0.7191,
+            "companion": 0.9254,
+            "guardian": 0.9701,
+            "guide": 0.4943
+          },
+          "dev_int8": {
+            "choice": 0.7861,
+            "noul": 0.7783,
+            "noul_brier": 0.159,
+            "score_mae": 0.5526,
+            "nll": 0.9436,
+            "ece_top1": 0.0915
+          },
+          "eval_v0_int8": {
+            "choice": 0.4359,
+            "noul": 0.6222,
+            "score_mae": 1.25,
+            "nll": 1.7005
+          },
+          "eval_v1_int8": {
+            "choice": 0.5821,
+            "noul": 0.6522,
+            "score_mae": 0.5484,
+            "nll": 0.9033
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.5857,
+            "esc_auprc": 0.3216,
+            "tiered_15pct_choice": 0.8,
+            "tiered_15pct_score_mae": 0.5301,
+            "escalated_gain_all": 0.0654
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7505,
+          "heldout_int8_select_nll": 0.7507,
+          "heldout_int8_macro_acc": 0.7692,
+          "heldout_int8_by_role": {
+            "business": 0.6853,
+            "character": 0.7134,
+            "companion": 0.9254,
+            "guardian": 0.9701,
+            "guide": 0.5517
+          },
+          "dev_int8": {
+            "choice": 0.7917,
+            "noul": 0.7783,
+            "noul_brier": 0.1824,
+            "score_mae": 0.5451,
+            "nll": 0.957,
+            "ece_top1": 0.1365
+          },
+          "eval_v0_int8": {
+            "choice": 0.4231,
+            "noul": 0.6778,
+            "score_mae": 1.1111,
+            "nll": 1.668
+          },
+          "eval_v1_int8": {
+            "choice": 0.5821,
+            "noul": 0.6848,
+            "score_mae": 0.4516,
+            "nll": 0.8758
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.605,
+            "esc_auprc": 0.3222,
+            "tiered_15pct_choice": 0.8069,
+            "tiered_15pct_score_mae": 0.5414,
+            "escalated_gain_all": 0.0467
+          }
+        }
+      ]
+    }
+  }
+}
