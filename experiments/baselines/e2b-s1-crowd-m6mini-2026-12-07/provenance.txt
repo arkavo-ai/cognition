@@ -1,0 +1,11 @@
+Reported by the Claude session on the M6 mini (2026-12-07, about 17:22-17:24 EST); this repo did not observe the run.
+arkavo-agent commit: 6746652909b6c4d23f4c381aea1e9d9fe6f61987 (main, clean tree, built in place)
+build: swift build -c release --product arkavo-bench (97.26 s)
+arkavo-bench sha256: 509354d7615008045e5909a48ba4c848e0c7f0d5bfdf8191cbbbab608c604d12
+hw.model: Mac18,5; hw.memsize 34359738368 (32 GiB)
+macOS: 27.2.1 (26B131); Low Power Mode off
+model: unsloth gemma-4-E2B-it-GGUF, gemma-4-E2B-it-Q4_K_M.gguf, sha256 740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8 (checked before the runs; matches every run's JSON)
+pack: synthetic (system-one-pack-v3 is not on the M6); same shapes as the real pack
+situations: experiments/e2b-s1/development/situations.jsonl; 12 ticks, level cache off, store 4, 4 at once
+memory before run 1: memory_pressure free 88%; vm_stat free 5.11 GiB, inactive 13.99 GiB, active 8.36 GiB, wired 2.99 GiB
+load before run 1: screensharingd at 65-77% of one core (a Screen Sharing session was open); Terminal 8.8%, claude 8.7%, WindowServer 4.9%; nothing else heavy

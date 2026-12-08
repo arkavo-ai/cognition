@@ -1,0 +1,104 @@
+{
+  "teacher": "label-prior-by-principal",
+  "use": "baseline from stage-2 training targets",
+  "unmatched_predictions": 0,
+  "groups": {
+    "all/any": {
+      "choice_top1": 0.7597222222222222,
+      "noul_acc": 0.7782805429864253,
+      "noul_brier": 0.17674455180995474,
+      "score_mae": 0.4699248120300752,
+      "score_mae_median": 0.49624060150375937,
+      "score_mae_expected": 0.5594124060150376,
+      "score_within": 0.556390977443609,
+      "brier": 0.5288254129411765,
+      "nll": 1.105125725778326,
+      "valid": 1.0,
+      "n": {
+        "choice_top1": 720,
+        "noul_acc": 442,
+        "noul_brier": 442,
+        "score_mae": 266,
+        "score_mae_median": 266,
+        "score_mae_expected": 266,
+        "score_within": 266,
+        "brier": 1428,
+        "nll": 1428,
+        "valid": 1428
+      }
+    },
+    "all/clear": {
+      "choice_top1": 0.7597222222222222,
+      "noul_acc": 0.7782805429864253,
+      "noul_brier": 0.17674455180995474,
+      "score_mae": 0.4699248120300752,
+      "score_mae_median": 0.49624060150375937,
+      "score_mae_expected": 0.5594124060150376,
+      "score_within": 0.556390977443609,
+      "brier": 0.5288254129411765,
+      "nll": 1.105125725778326,
+      "valid": 1.0,
+      "n": {
+        "choice_top1": 720,
+        "noul_acc": 442,
+        "noul_brier": 442,
+        "score_mae": 266,
+        "score_mae_median": 266,
+        "score_mae_expected": 266,
+        "score_within": 266,
+        "brier": 1428,
+        "nll": 1428,
+        "valid": 1428
+      }
+    },
+    "character/any": {
+      "choice_top1": 0.7597222222222222,
+      "noul_acc": 0.7782805429864253,
+      "noul_brier": 0.17674455180995474,
+      "score_mae": 0.4699248120300752,
+      "score_mae_median": 0.49624060150375937,
+      "score_mae_expected": 0.5594124060150376,
+      "score_within": 0.556390977443609,
+      "brier": 0.5288254129411765,
+      "nll": 1.105125725778326,
+      "valid": 1.0,
+      "n": {
+        "choice_top1": 720,
+        "noul_acc": 442,
+        "noul_brier": 442,
+        "score_mae": 266,
+        "score_mae_median": 266,
+        "score_mae_expected": 266,
+        "score_within": 266,
+        "brier": 1428,
+        "nll": 1428,
+        "valid": 1428
+      }
+    },
+    "character/clear": {
+      "choice_top1": 0.7597222222222222,
+      "noul_acc": 0.7782805429864253,
+      "noul_brier": 0.17674455180995474,
+      "score_mae": 0.4699248120300752,
+      "score_mae_median": 0.49624060150375937,
+      "score_mae_expected": 0.5594124060150376,
+      "score_within": 0.556390977443609,
+      "brier": 0.5288254129411765,
+      "nll": 1.105125725778326,
+      "valid": 1.0,
+      "n": {
+        "choice_top1": 720,
+        "noul_acc": 442,
+        "noul_brier": 442,
+        "score_mae": 266,
+        "score_mae_median": 266,
+        "score_mae_expected": 266,
+        "score_within": 266,
+        "brier": 1428,
+        "nll": 1428,
+        "valid": 1428
+      }
+    }
+  },
+  "unscored_items": 503
+}

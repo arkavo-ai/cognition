@@ -1,0 +1,118 @@
+"""Self-test of the runner and scorer, offline. Exits non-zero on any failure.
+
+  python3 evaluation/decision_eval/selftest.py
+
+A fake Bedrock client returns, in turn: a correct tool answer, the same as a JSON string, a flat map, an option id
+that is not offered, a reply with no tool block, and a raised exception. Only the first three may count as valid,
+and a run where every call fails must score zero, not the first-option tie-break.
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import run  # noqa: E402
+
+# A full request, from the schema's worked examples, with its questions replaced by two small ones.
+REQUEST = json.loads((HERE.parent.parent / "datasets/schema/examples/game-of-mods.should-speak.request.json").read_text())
+REQUEST["questions"] = [
+    {"key": "should_reach_out", "primitive": "noul", "text": "Reach out?",
+     "decision_type": {"effect": "advisory_to_deterministic_code", "consumer": "test"}},
+    {"key": "mode", "primitive": "choice", "text": "Mode?", "option_source": "authored",
+     "decision_type": {"effect": "advisory_to_deterministic_code", "consumer": "test"},
+     "options": [{"id": "listen", "text": "Listen"}, {"id": "comfort", "text": "Comfort"}]},
+]
+GOOD = {"should_reach_out": "no", "mode": "comfort"}
+
+
+def reply(inp):
+    return {"output": {"message": {"content": [{"toolUse": {"name": "answer", "input": inp}}]}},
+            "usage": {"inputTokens": 10, "outputTokens": 5}, "stopReason": "tool_use"}
+
+
+class FakeClient:
+    def __init__(self, script):
+        self.script = itertools.cycle(script)
+        self.calls = []
+
+    def converse(self, **kw):
+        self.calls.append(kw)
+        r = next(self.script)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+def answers_for(script, samples=1):
+    t = run.Bedrock("fake", None, 0.0, 64, client=FakeClient(script))
+    return run.answer_request(t, REQUEST, samples), t
+
+
+def main() -> int:
+    failures = []
+
+    def check(name, cond):
+        print(("ok   " if cond else "FAIL ") + name)
+        if not cond:
+            failures.append(name)
+
+    cases = {
+        "object": reply({"answers": GOOD}),
+        "json string": reply(json.dumps({"answers": GOOD})),
+        "flat map": reply(GOOD),
+    }
+    for name, r in cases.items():
+        rows, t = answers_for([r])
+        check(f"{name} is valid", all(x["valid"] for x in rows))
+        check(f"{name} is one-hot on the answer",
+              rows[1]["distribution_bp"] == {"listen": 0, "comfort": 10000} and rows[0]["distribution_bp"]["no"] == 10000)
+    check("forced tool choice is sent", t.client.calls[0]["toolConfig"]["toolChoice"] == {"tool": {"name": "answer"}})
+
+    bad = {
+        "option not offered": reply({"answers": {"should_reach_out": "maybe", "mode": "shout"}}),
+        "no tool block": {"output": {"message": {"content": [{"text": "I think no."}]}}, "usage": {}},
+        "unparseable string": reply("no, comfort"),
+        "exception": RuntimeError("ThrottlingException"),
+    }
+    for name, r in bad.items():
+        rows, _ = answers_for([r])
+        check(f"{name} is invalid", not any(x["valid"] for x in rows))
+        check(f"{name} has an all-zero distribution", all(sum(x["distribution_bp"].values()) == 0 for x in rows))
+
+    rows, _ = answers_for([reply({"answers": GOOD}), RuntimeError("x"), reply({"answers": GOOD})], samples=3)
+    check("2 of 3 samples valid: marked invalid", not rows[1]["valid"])
+    check("2 of 3 samples valid: distribution from the valid ones", rows[1]["distribution_bp"]["comfort"] == 10000)
+
+    # End to end: a run where every call fails must score zero.
+    with tempfile.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        (d / "r.jsonl").write_text(json.dumps(REQUEST) + "\n")
+        (d / "k.jsonl").write_text(json.dumps({"request_id": REQUEST["request_id"], "role": "test", "questions": [
+            {"key": "should_reach_out", "best": "no", "acceptable": ["no"], "ambiguity": "clear"},
+            {"key": "mode", "best": "listen", "acceptable": ["listen"], "ambiguity": "clear"}]}) + "\n")
+        t = run.Bedrock("fake", None, 0.0, 64, client=FakeClient([RuntimeError("down")]))
+        args = argparse.Namespace(out=d / "p.jsonl", samples=1, workers=2, teacher="bedrock", temperature=0.0,
+                                  requests=[d / "r.jsonl"])
+        run.run(t, [REQUEST], args)
+        out = subprocess.run([sys.executable, str(HERE / "score.py"), "--pred", str(d / "p.jsonl"), "--requests",
+                              str(d / "r.jsonl"), "--key", str(d / "k.jsonl"), "--json", str(d / "m.json")],
+                             capture_output=True, text=True)
+        if out.returncode:
+            print(out.stdout, out.stderr)
+        m = json.loads((d / "m.json").read_text())["groups"]
+        g = next(v for k, v in m.items() if k.endswith("/any") and k.startswith("all"))
+        check("all-failed run scores zero on choice", g["choice_top1"] == 0.0)
+        check("all-failed run scores zero on noul", g["noul_acc"] == 0.0)
+    print("PASS" if not failures else f"{len(failures)} FAILED")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

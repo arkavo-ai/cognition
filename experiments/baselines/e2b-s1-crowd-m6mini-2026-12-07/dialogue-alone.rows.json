@@ -1,0 +1,25 @@
+[
+  {
+    "buffersPeak": 3534,
+    "decideMaxMs": 0,
+    "decideMeanMs": 0,
+    "decideP50Ms": 0,
+    "decideP95Ms": 0,
+    "decisions": 0,
+    "decisionsPerSecond": 0,
+    "generateStreams": 1,
+    "metalPeakBytes": 4320804864,
+    "npcs": 0,
+    "pooledPeakBytes": 1033508408,
+    "probesPerDecision": 7,
+    "probesPerSecond": 0,
+    "promptTokensP50": 0,
+    "serial": false,
+    "tickMaxMs": 0,
+    "tickP50Ms": 0,
+    "ttftMaxMs": 40.427667,
+    "ttftP50Ms": 37.720542,
+    "turnP50Ms": 173.991917,
+    "turns": 34
+  }
+]
