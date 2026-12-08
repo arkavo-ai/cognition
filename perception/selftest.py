@@ -62,6 +62,93 @@ def test_live_envelope_roundtrip() -> None:
     assert raw[:6] == bytes([0x13, 1, 0, 0, 0, 42])
     assert sc.LiveEnvelope.decode(raw) == env
 
+    fb_env = sc.LiveEnvelope(msg_type=sc.MSG_PERCEPTION_FEEDBACK, seq=7, payload=b'{"state":"SURPRISE"}')
+    fb_raw = fb_env.encode()
+    assert fb_raw[:6] == bytes([0x16, 1, 0, 0, 0, 7])
+    assert sc.LiveEnvelope.decode(fb_raw) == fb_env
+
+
+def test_online_imu_surprise_detector() -> None:
+    try:
+        import numpy as np
+        import live_vjepa_demo as demo
+    except ImportError:
+        return
+
+    det = demo.OnlineIMUSurpriseDetector(surprise_scale=0.030, surprise_threshold=0.45)
+    z0 = np.zeros(16, dtype=np.float32)
+    z0[0] = 1.0
+    state, score, _, _, _, verdict = det.update(z0, gyro_rms=0.0, accel_rms=0.0)
+    assert state == "CALM" and score == 0.0 and verdict == "IDLE"
+
+    # 6 steady camera frames calibrate floor -> CALM
+    for i in range(6):
+        zi = z0.copy()
+        zi[1] = 0.03 * ((i % 2) + 1)
+        state, score, _, _, _, verdict = det.update(zi, gyro_rms=0.01, accel_rms=0.0)
+    assert state == "CALM" and score < 0.2 and verdict == "IDLE"
+
+    # Camera pan: visual embedding shifts (~0.05), AND gyro is 1.5 rad/s -> IMU explains it -> EGO_MOTION
+    z2 = np.zeros(16, dtype=np.float32)
+    z2[0] = 0.95
+    z2[2] = 0.3122
+    state, score, v_delta, imu_exp, _, verdict = det.update(z2, gyro_rms=1.5, accel_rms=0.05)
+    assert state == "EGO_MOTION", f"Expected EGO_MOTION during pan, got {state} (score={score}, v={v_delta}, imu={imu_exp})"
+    assert verdict == "SUPPRESS_EGO_MOTION"
+
+    # Unexpected object enters frame while phone is still -> SURPRISE
+    z3 = np.zeros(16, dtype=np.float32)
+    z3[3] = 1.0
+    state, score, _, _, _, verdict = det.update(z3, gyro_rms=0.01, accel_rms=0.0)
+    assert state == "SURPRISE" and score >= 0.45 and verdict == "ATTEND_AND_LOG"
+
+
+def test_multicam_fusion_and_dataset_analyzer() -> None:
+    import env_fusion as ef
+
+    fuser = ef.EnvironmentStateFuser(stale_after_s=4.0, corroborate_window_s=1.5)
+    analyzer = ef.RealTimeDatasetAnalyzer(merge_gap_s=2.0)
+
+    def snap(cid, label, state, score, wall_t, gyro=0.0, people=0):
+        return ef.CameraSnapshot(
+            cam_id=cid, label=label, t=wall_t, wall_t=wall_t, state=state,
+            surprise_score=score, visual_delta=0.05, imu_explained=0.02, residual=0.03,
+            gyro_rad_s=gyro, accel_g=0.01, audio_rms=0.0, encode_ms=25.0, e2e_ms=28.0,
+            fps=4.0, heatmap=[0.0] * 16, peak_cell=[1, 1], ane_people=people, ane_faces=0,
+        )
+
+    # 1. iPhone panning (EGO_MOTION) while iPad stationary catches SURPRISE (0 people -> ANE/JEPA divergence + ego_vs_scene)
+    fuser.update(snap("iphone", "iPhone", "EGO_MOTION", 0.05, wall_t=10.0, gyro=1.2, people=0))
+    fused1 = fuser.update(snap("ipad", "iPad Pro", "SURPRISE", 0.80, wall_t=10.1, gyro=0.0, people=0))
+    assert fused1.env_state == "SURPRISE" and not fused1.corroborated
+    clips1 = analyzer.analyze(
+        fused=fused1,
+        s1_probs={"ignore": 0.25, "log_event": 0.25, "notify_user": 0.25, "escalate_s2": 0.25},
+        s1_escalate_p=0.52,
+        policy_verdict="DENIED_QUIET_HOURS",
+        audit_digest="sha256:abc",
+    )
+    cats1 = {c.category for c in clips1}
+    assert "ego_vs_scene_disagreement" in cats1
+    assert "ane_jepa_divergence" in cats1
+    assert "high_s1_uncertainty" in cats1
+    assert "policy_gate_conflict" in cats1
+
+    # 2. Both iPhone and iPad see SURPRISE within 1.5s -> CORROBORATED_SURPRISE
+    fused2 = fuser.update(snap("iphone", "iPhone", "SURPRISE", 0.85, wall_t=10.5, gyro=0.01, people=1))
+    assert fused2.env_state == "CORROBORATED_SURPRISE" and fused2.corroborated
+    clips2 = analyzer.analyze(
+        fused=fused2,
+        s1_probs={"ignore": 0.02, "log_event": 0.08, "notify_user": 0.85, "escalate_s2": 0.05},
+        s1_escalate_p=0.10,
+        policy_verdict="CORROBORATED_ALERT",
+    )
+    assert any(c.category == "corroborated_anomaly" for c in clips2)
+    summary = analyzer.summary()
+    assert summary["total_interesting_clips"] == 5
+    assert summary["counts_by_dataset"]["world-model-positives"] == 1
+    assert summary["counts_by_dataset"]["world-model-hard-negatives"] == 1
+
 
 def test_session_write_load_roundtrip() -> None:
     with tempfile.TemporaryDirectory() as td:
@@ -104,6 +191,8 @@ def main() -> None:
     tests = [
         test_imu_cam_aud_codec_roundtrip,
         test_live_envelope_roundtrip,
+        test_online_imu_surprise_detector,
+        test_multicam_fusion_and_dataset_analyzer,
         test_session_write_load_roundtrip,
         test_auroc_and_metrics,
     ]
