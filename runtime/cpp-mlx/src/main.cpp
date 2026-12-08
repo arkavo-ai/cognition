@@ -187,6 +187,16 @@ int cmd_parity(const std::string& pack_dir, const std::string& req_path,
 }
 
 int cmd_bench(const std::string& pack_dir, const std::string& req_path, int bits, int count) {
+  auto info = mx::device_info();
+  std::string dev_name = "unknown", arch = "unknown";
+  if (auto it = info.find("device_name"); it != info.end() && std::holds_alternative<std::string>(it->second)) {
+    dev_name = std::get<std::string>(it->second);
+  }
+  if (auto it = info.find("architecture"); it != info.end() && std::holds_alternative<std::string>(it->second)) {
+    arch = std::get<std::string>(it->second);
+  }
+  std::printf("MLX C++ engine v%s | device: %s (%s)\n", mx::version(), dev_name.c_str(), arch.c_str());
+
   s1::SystemOne eng;
   eng.load_pack(pack_dir, bits);
   auto reqs = load_jsonl(req_path, count);

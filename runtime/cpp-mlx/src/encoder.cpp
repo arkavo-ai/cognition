@@ -12,11 +12,17 @@ namespace s1 {
 namespace {
 
 mx::array gelu_exact(const mx::array& x) {
-  static constexpr float INV_SQRT2 = 0.70710678118654752440f;
-  mx::array half = mx::array(0.5f, x.dtype());
-  mx::array one = mx::array(1.0f, x.dtype());
-  mx::array inv_s2 = mx::array(INV_SQRT2, x.dtype());
-  return mx::multiply(mx::multiply(x, half), mx::add(one, mx::erf(mx::multiply(x, inv_s2))));
+  static auto compiled_gelu = mx::compile(
+      [](const std::vector<mx::array>& in) -> std::vector<mx::array> {
+        const mx::array& v = in[0];
+        static constexpr float INV_SQRT2 = 0.70710678118654752440f;
+        mx::array half = mx::array(0.5f, v.dtype());
+        mx::array one = mx::array(1.0f, v.dtype());
+        mx::array inv_s2 = mx::array(INV_SQRT2, v.dtype());
+        return {mx::multiply(mx::multiply(v, half), mx::add(one, mx::erf(mx::multiply(v, inv_s2))))};
+      },
+      /*shapeless=*/true);
+  return compiled_gelu({x})[0];
 }
 
 QuantLinear make_linear(const mx::array& w, const mx::array& b, int bits, mx::Dtype dtype) {

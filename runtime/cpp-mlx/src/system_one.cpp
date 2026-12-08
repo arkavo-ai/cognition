@@ -53,9 +53,15 @@ std::vector<std::string> split_lines(const std::string& s) {
 }
 
 mx::array gelu_exact(const mx::array& x) {
-  static constexpr float INV_SQRT2 = 0.70710678118654752440f;
-  return mx::multiply(mx::multiply(x, mx::array(0.5f)),
-                      mx::add(mx::array(1.0f), mx::erf(mx::multiply(x, mx::array(INV_SQRT2)))));
+  static auto compiled_gelu = mx::compile(
+      [](const std::vector<mx::array>& in) -> std::vector<mx::array> {
+        const mx::array& v = in[0];
+        static constexpr float INV_SQRT2 = 0.70710678118654752440f;
+        return {mx::multiply(mx::multiply(v, mx::array(0.5f)),
+                             mx::add(mx::array(1.0f), mx::erf(mx::multiply(v, mx::array(INV_SQRT2)))))};
+      },
+      /*shapeless=*/true);
+  return compiled_gelu({x})[0];
 }
 
 const mx::array& req_tensor(const std::unordered_map<std::string, mx::array>& m, const std::string& k) {
@@ -199,12 +205,21 @@ std::vector<EncodedText> SystemOne::encode_texts(const std::vector<std::string>&
 
   auto [h_raw, mask] = enc_.encode_batch(id_batches);
   (void)mask;
-  mx::array h_f32 = mx::astype(h_raw, mx::float32);
-  mx::array norms = mx::sqrt(mx::sum(mx::multiply(h_f32, h_f32), -1, true));
-  mx::array h_norm = mx::divide(h_f32, mx::add(norms, mx::array(1e-6f)));
-  mx::array cls_raw = mx::squeeze(mx::slice(h_f32, {0, 0, 0}, {h_f32.shape(0), 1, DIM}), 1);
-  mx::array cls_norms = mx::sqrt(mx::sum(mx::multiply(cls_raw, cls_raw), -1, true));
-  mx::array cls_norm = mx::divide(cls_raw, cls_norms);
+  // Fuse token L2-normalisation + CLS extraction into one compiled kernel graph.
+  static auto compiled_norm = mx::compile(
+      [](const std::vector<mx::array>& in) -> std::vector<mx::array> {
+        mx::array h_f32 = mx::astype(in[0], mx::float32);
+        mx::array norms = mx::sqrt(mx::sum(mx::multiply(h_f32, h_f32), -1, true));
+        mx::array h_norm = mx::divide(h_f32, mx::add(norms, mx::array(1e-6f)));
+        mx::array cls_raw = mx::take(h_f32, mx::array(0, mx::int32), 1);
+        mx::array cls_norms = mx::sqrt(mx::sum(mx::multiply(cls_raw, cls_raw), -1, true));
+        mx::array cls_norm = mx::divide(cls_raw, cls_norms);
+        return {h_norm, cls_norm};
+      },
+      /*shapeless=*/true);
+  auto normed = compiled_norm({h_raw});
+  mx::array h_norm = normed[0];
+  mx::array cls_norm = normed[1];
 
   // Slice per-item views lazily on GPU (no GPU->CPU copy!).
   std::vector<EncodedText> out;
@@ -496,29 +511,88 @@ std::map<std::string, std::vector<std::pair<std::string, float>>> SystemOne::dec
     f_q_raw = mx::concatenate({f_q_raw, mx::array(fq_buf.data(), {Q, F}, mx::float32)}, -1);
   }
 
-  // Standardise and run Sim head on MLX GPU.
+  // Standardise, run Sim head, mask, and softmax in one compiled graph.
   mx::array omask(omask_buf.data(), {Q, K}, mx::float32);
   mx::array real = mx::expand_dims(mx::array(real_buf.data(), {Q, K}, mx::float32), -1);
   mx::array prim_arr(prim_buf.data(), {Q}, mx::int32);
   mx::array key_arr(key_buf.data(), {Q}, mx::int32);
 
-  mx::array zero = mx::array(0.0f);
-  mx::array lo = mx::array(-head_.clip);
-  mx::array hi = mx::array(head_.clip);
+  static auto compiled_post = mx::compile(
+      [](const std::vector<mx::array>& in) -> std::vector<mx::array> {
+        const mx::array& ovec = in[0];
+        const mx::array& f_opt_raw = in[1];
+        const mx::array& f_q_raw = in[2];
+        const mx::array& omask = in[3];
+        const mx::array& real = in[4];
+        const mx::array& prim = in[5];
+        const mx::array& key_ids = in[6];
+        const mx::array& mu = in[7];
+        const mx::array& sd = in[8];
+        const mx::array& fm = in[9];
+        const mx::array& fs = in[10];
+        const mx::array& qm = in[11];
+        const mx::array& qs = in[12];
+        const mx::array& clip_val = in[13];
+        const mx::array& f_w = in[14];
+        const mx::array& f_b = in[15];
+        const mx::array& key_w = in[16];
+        const mx::array& out_w = in[17];
+        const mx::array& out_b = in[18];
+        const mx::array& opt_bias_w = in[19];
+        const mx::array& opt_bias_b = in[20];
+        const mx::array& qf_w = in[21];
+        const mx::array& qf_b = in[22];
+        const mx::array& qkey_w = in[23];
+        const mx::array& qout_w = in[24];
+        const mx::array& qout_b = in[25];
+        const mx::array& noul_bias_w = in[26];
 
-  mx::array f_opt = mx::where(
-      mx::greater(real, zero),
-      mx::clip(mx::divide(mx::subtract(f_opt_raw, head_.fm), head_.fs), lo, hi),
-      zero);
-  mx::array f_q = mx::clip(mx::divide(mx::subtract(f_q_raw, head_.qm), head_.qs), lo, hi);
-  mx::array options = mx::where(
-      mx::greater(real, zero),
-      mx::divide(mx::subtract(ovec, head_.mu), head_.sd),
-      zero);
+        mx::array zero = mx::array(0.0f);
+        mx::array lo = mx::negative(clip_val);
+        mx::array f_opt = mx::where(
+            mx::greater(real, zero),
+            mx::clip(mx::divide(mx::subtract(f_opt_raw, fm), fs), lo, clip_val),
+            zero);
+        mx::array f_q = mx::clip(mx::divide(mx::subtract(f_q_raw, qm), qs), lo, clip_val);
+        mx::array options = mx::where(
+            mx::greater(real, zero),
+            mx::divide(mx::subtract(ovec, mu), sd),
+            zero);
 
-  mx::array logits = head_.forward(options, f_opt, f_q, prim_arr, key_arr);
-  logits = mx::where(mx::greater(omask, zero), logits, mx::array(-1e9f));
-  mx::array probs = mx::softmax(logits, -1);
+        static constexpr float INV_SQRT2 = 0.70710678118654752440f;
+        auto gelu = [](const mx::array& v) {
+          return mx::multiply(mx::multiply(v, mx::array(0.5f)),
+                              mx::add(mx::array(1.0f), mx::erf(mx::multiply(v, mx::array(INV_SQRT2)))));
+        };
+
+        mx::array g = gelu(mx::add(mx::matmul(f_opt, mx::transpose(f_w)), f_b));
+        mx::array k_emb = mx::expand_dims(mx::take(key_w, key_ids, 0), 1);
+        mx::array opt = mx::add(
+            mx::add(mx::sum(mx::multiply(g, k_emb), -1),
+                    mx::squeeze(mx::add(mx::matmul(g, mx::transpose(out_w)), out_b), -1)),
+            mx::squeeze(mx::add(mx::matmul(options, mx::transpose(opt_bias_w)), opt_bias_b), -1));
+
+        mx::array gq = gelu(mx::add(mx::matmul(f_q, mx::transpose(qf_w)), qf_b));
+        mx::array qk_emb = mx::take(qkey_w, key_ids, 0);
+        mx::array yes = mx::add(
+            mx::add(mx::sum(mx::multiply(gq, qk_emb), -1, true),
+                    mx::add(mx::matmul(gq, mx::transpose(qout_w)), qout_b)),
+            mx::take(noul_bias_w, key_ids, 0));
+        mx::array noul = mx::concatenate({yes, mx::zeros({f_opt.shape(0), f_opt.shape(1) - 1}, mx::float32)}, 1);
+
+        mx::array is_noul = mx::expand_dims(mx::equal(prim, mx::array(0, mx::int32)), 1);
+        mx::array logits = mx::where(is_noul, noul, opt);
+        logits = mx::where(mx::greater(omask, zero), logits, mx::array(-1e9f));
+        return {mx::softmax(logits, -1)};
+      },
+      /*shapeless=*/false);
+
+  mx::array probs = compiled_post({
+      ovec, f_opt_raw, f_q_raw, omask, real, prim_arr, key_arr,
+      head_.mu, head_.sd, head_.fm, head_.fs, head_.qm, head_.qs, mx::array(head_.clip),
+      head_.f_w, head_.f_b, head_.key_w, head_.out_w, head_.out_b, head_.opt_bias_w, head_.opt_bias_b,
+      head_.qf_w, head_.qf_b, head_.qkey_w, head_.qout_w, head_.qout_b, head_.noul_bias_w,
+  })[0];
   mx::eval(probs);
 
   const float* p_ptr = probs.data<float>();
