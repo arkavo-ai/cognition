@@ -20,6 +20,7 @@ import collections
 import json
 import pathlib
 import random
+import re
 import sys
 import uuid
 
@@ -509,8 +510,17 @@ def gen_gom_scenario(rng: random.Random, catalog: list[dict], seq: int) -> tuple
     return req, archetype
 
 
-def load_eval_holdouts() -> tuple[set[str], set[str], set[str]]:
-    principals, worlds, rids = set(), set(), set()
+def _norm_sentences(text: str) -> set[str]:
+    out = set()
+    for part in re.split(r"[.\n!?]+", text):
+        norm = re.sub(r"\d+", "#", " ".join(part.lower().split()))
+        if len(norm) >= 35:
+            out.add(norm)
+    return out
+
+
+def load_eval_holdouts() -> tuple[set[str], set[str], set[str], set[str]]:
+    principals, worlds, rids, dyn_sents = set(), set(), set(), set()
     eval_dir = HERE / "eval-new-roles-v0"
     for p in eval_dir.glob("*.key.jsonl"):
         for line in p.read_text().splitlines():
@@ -519,7 +529,14 @@ def load_eval_holdouts() -> tuple[set[str], set[str], set[str]]:
                 principals.add(k["principal"])
                 worlds.add(k["world"])
                 rids.add(k["request_id"])
-    return principals, worlds, rids
+    for p in eval_dir.glob("*.requests.jsonl"):
+        for line in p.read_text().splitlines():
+            if line.strip():
+                r = json.loads(line)
+                for s in r["observation"].get("slots", []):
+                    if not s.get("static"):
+                        dyn_sents |= _norm_sentences(s.get("text", ""))
+    return principals, worlds, rids, dyn_sents
 
 
 def validate_requests(reqs: list[dict], label: str) -> None:
@@ -550,7 +567,7 @@ def main() -> int:
     args = ap.parse_args()
 
     rng = random.Random(args.seed)
-    eval_p, eval_w, eval_r = load_eval_holdouts()
+    eval_p, eval_w, eval_r, eval_sents = load_eval_holdouts()
 
     # 1. Rebalanced Game of Mods (character role)
     catalog = extract_gom_catalog(args.gom_train)
@@ -611,6 +628,12 @@ def main() -> int:
 
         validate_requests(train_reqs, f"{role}-train")
         validate_requests(held_reqs, f"{role}-heldout")
+        for r in train_reqs + held_reqs:
+            for s in r["observation"].get("slots", []):
+                if not s.get("static"):
+                    hits = _norm_sentences(s.get("text", "")) & eval_sents
+                    if hits:
+                        raise SystemExit(f"TEXT OVERLAP with eval-new-roles-v0 in {role}/{r['request_id']}: {sorted(hits)[0]!r}")
         write_jsonl(args.roles_out / f"{role}-train.requests.jsonl", train_reqs)
         write_jsonl(args.roles_out / f"{role}-heldout.requests.jsonl", held_reqs)
         write_jsonl(args.roles_out / f"{role}.meta.jsonl", metas)

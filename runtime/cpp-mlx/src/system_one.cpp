@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -78,11 +79,13 @@ void compact_json_to(std::string& out, const Json& v) {
   } else if (v.is_int()) {
     out += std::to_string(v.as_int());
   } else if (v.is_double()) {
-    char buf[64];
     double d = v.as_double();
     if (!std::isfinite(d)) d = 0.0;
-    std::snprintf(buf, sizeof(buf), "%.12g", d);
-    out += buf;
+    char buf[64];
+    auto res = std::to_chars(buf, buf + sizeof(buf), d);
+    std::string s(buf, res.ptr);
+    if (s.find_first_of(".eEn") == std::string::npos) s += ".0";
+    out += s;
   } else if (v.is_string()) {
     out += v.dump();
   } else if (v.is_array()) {

@@ -108,8 +108,9 @@ def main() -> int:
     focus_slots = FOCUS_SLOTS_V2 if multi_role else FOCUS_SLOTS
     dyn_slots = ["journey", "memory", "context", "observation", "facts"] if multi_role else ["journey", "memory", "context"]
     focus = n["fm"].shape[-1] > len(slot_names) * 3 + 1
+    is_v1 = args.packed or summary["model"] != "sim" or multi_role or soft_focus
     manifest = {
-        "schema": "cognition/system-one-pack/v0",
+        "schema": "cognition/system-one-pack/v1" if is_v1 else "cognition/system-one-pack/v0",
         "source_run": str(args.run),
         "model": summary["model"],
         "multi_role": multi_role,
@@ -158,7 +159,7 @@ def main() -> int:
     hid = {f"hidden.{i}": h[i, : int(m[i].sum().item())].astype(mx.float32) for i in range(len(probe))}
     mx.save_safetensors(str(fx / "hidden.safetensors"), hid)
     (fx / "hidden.json").write_text(json.dumps(probe, ensure_ascii=False) + "\n")
-    print(f"pack: {out} ({sum(v['bytes'] for v in manifest['files'].values()) / 1e6:.1f} MB); "
+    print(f"pack: {out} ({sum(v['bytes'] for v in manifest['files'].values()) / (1024 ** 2):.2f} MiB, schema={manifest['schema']}); "
           f"fixtures: {len(texts)} texts, {len(probe)} hidden-state probes; focus={focus}")
     return 0
 

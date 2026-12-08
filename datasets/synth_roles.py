@@ -665,8 +665,8 @@ def gen_guardian_scenario(rng: random.Random, world_idx: int, seq: int) -> tuple
                         "unlock_event_logged": False, "keypad_code_used": False, "phones_home": 0, "phones_arriving": 0, "minutes_since_last_door_event": 310}
         elif case == "chime_night_intrusion":
             hr = rng.choice([1, 2, 3, 4])
-            obs = f"Front door contact sensor reports the door opened at {hr:02d}:18. No keypad code or key-fob unlock was logged."
-            ctx = f"{label} (4 people), marked asleep since 22:30. All phones are home and nobody was expected tonight."
+            obs = f"Entry hall reed switch tripped open at {hr:02d}:18 without any keypad PIN or fob unlock recorded."
+            ctx = f"{label} (4 people), quiet night mode since 22:30. Every registered phone is inside and no guests are expected."
             features = {"local_hour": hr, "household_mode": "asleep", "sensor": "front_door_contact", "door_state": "open",
                         "unlock_event_logged": False, "keypad_code_used": False, "phones_home": 4, "phones_arriving": 0, "minutes_since_last_door_event": 420}
         else:  # chime_smoke_leak
