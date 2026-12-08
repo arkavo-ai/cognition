@@ -30,7 +30,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "evaluation" / "decision_eval"))
 import encoder_mlx as E  # noqa: E402
-from data import FOCUS_SLOTS, MAX_OPTIONS, SLOTS, line_ids  # noqa: E402
+from data import FOCUS_SLOTS, FOCUS_SLOTS_V2, MAX_OPTIONS, SLOTS, SLOTS_V2, SOFT_FOCUS_BETA, canonical_slots, line_ids  # noqa: E402
 from render import options_of  # noqa: E402
 
 GPT2_PATTERN = r"""'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
@@ -54,25 +54,45 @@ def dequantised(model: E.Encoder) -> dict[str, mx.array]:
     return {k: v.astype(mx.float16) for k, v in out.items()}
 
 
+def packed_weights(model: E.Encoder) -> dict[str, mx.array]:
+    out = {}
+    for name, m in model.named_modules():
+        if isinstance(m, (nn.QuantizedLinear, nn.QuantizedEmbedding)):
+            out[f"{name}.weight"] = m.weight
+            out[f"{name}.scales"] = m.scales.astype(mx.float16)
+            out[f"{name}.biases"] = m.biases.astype(mx.float16)
+            if "bias" in m:
+                out[f"{name}.bias"] = m.bias.astype(mx.float16)
+        elif isinstance(m, (nn.Linear, nn.Embedding, nn.LayerNorm)):
+            for k, v in m.items():
+                if isinstance(v, mx.array):
+                    out[f"{name}.{k}"] = v.astype(mx.float16)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=pathlib.Path)
     ap.add_argument("--out", type=pathlib.Path)
     ap.add_argument("--bits", type=int, default=48)
+    ap.add_argument("--packed", action="store_true", help="export packed 4/8-bit weights + scales/biases (~22 MB instead of 57.5 MB fp16)")
     args = ap.parse_args()
     out = args.out or args.run / "pack"
     fx = out / "fixtures"
     fx.mkdir(parents=True, exist_ok=True)
     summary = json.loads((args.run / "summary.json").read_text())
-    if summary["model"] != "sim":
-        raise SystemExit(f"only the sim head is exported so far, not {summary['model']}")
+    if summary["model"] not in ("sim", "simq", "simattn"):
+        raise SystemExit(f"unsupported head model for pack export: {summary['model']}")
 
     enc = E.load(mx.float16)
     E.quantize(enc, args.bits)
-    w = dequantised(enc)
-    expected = 5 + 6 * 16
-    if len(w) != expected:
-        raise SystemExit(f"expected {expected} encoder tensors, got {len(w)}: {sorted(w)[:8]}")
+    if args.packed:
+        w = packed_weights(enc)
+    else:
+        w = dequantised(enc)
+        expected = 5 + 6 * 16
+        if len(w) != expected:
+            raise SystemExit(f"expected {expected} encoder tensors, got {len(w)}: {sorted(w)[:8]}")
     mx.save_safetensors(str(out / "encoder.safetensors"), w)
 
     head = dict(mx.load(str(args.run / "best.safetensors")))
@@ -82,19 +102,32 @@ def main() -> int:
     mx.save_safetensors(str(out / "head.safetensors"), {k: v.astype(mx.float32) for k, v in head.items()})
     shutil.copy(E.SNAPSHOT / "tokenizer.json", out / "tokenizer.json")
 
-    focus = n["fm"].shape[-1] > len(SLOTS) * 3 + 1
+    multi_role = bool(summary.get("multi_role", False))
+    soft_focus = bool(summary.get("soft_focus", False))
+    slot_names = SLOTS_V2 if multi_role else SLOTS
+    focus_slots = FOCUS_SLOTS_V2 if multi_role else FOCUS_SLOTS
+    dyn_slots = ["journey", "memory", "context", "observation", "facts"] if multi_role else ["journey", "memory", "context"]
+    focus = n["fm"].shape[-1] > len(slot_names) * 3 + 1
+    is_v1 = args.packed or summary["model"] != "sim" or multi_role or soft_focus
     manifest = {
-        "schema": "cognition/system-one-pack/v0",
+        "schema": "cognition/system-one-pack/v1" if is_v1 else "cognition/system-one-pack/v0",
         "source_run": str(args.run),
         "model": summary["model"],
+        "multi_role": multi_role,
+        "soft_focus": soft_focus,
+        "soft_focus_beta": SOFT_FOCUS_BETA if soft_focus else None,
+        "sem_dim": summary.get("sem_dim"),
         "encoder": {"name": "ibm-granite/granite-embedding-30m-english", "revision": E.REVISION, "layers": 6, "dim": 384,
                     "heads": 12, "ff": 1536, "vocab": 50265, "positions": 514, "layer_norm_eps": 1e-12, "pad_id": 1,
                     "bos_id": 0, "eos_id": 2, "max_tokens": 512, "pooling": "cls, l2-normalised",
-                    "weights": f"int{args.bits if args.bits != 48 else '4 embedding table, int8 layers'} (group 64), "
-                               "dequantised to float16; MLX computed with float16 activations"},
+                    "packed": args.packed, "group_size": 64, "bits": args.bits,
+                    "weights": (f"packed int{args.bits if args.bits != 48 else '4 word embedding, int8 layers'} (group 64)"
+                                if args.packed else
+                                f"int{args.bits if args.bits != 48 else '4 embedding table, int8 layers'} (group 64), "
+                                "dequantised to float16; MLX computed with float16 activations")},
         "tokenizer": {"pretokenizer_pattern": GPT2_PATTERN, "ignore_merges": False,
                       "line_ids": "per token: count of '\\n' before its start; -1 for <s>, </s> and tokens of only spaces"},
-        "slots": SLOTS, "dynamic_slots": ["journey", "memory", "context"], "focus_slots": FOCUS_SLOTS if focus else [],
+        "slots": slot_names, "dynamic_slots": dyn_slots, "focus_slots": focus_slots if focus else [],
         "max_options": MAX_OPTIONS, "keys": summary["keys"], "unknown_key_id": 0,
         "features": {"f_opt": int(n["fm"].shape[-1]), "f_q": int(n["qm"].shape[-1]), "clip": 8.0},
         "files": {},
@@ -126,7 +159,7 @@ def main() -> int:
     hid = {f"hidden.{i}": h[i, : int(m[i].sum().item())].astype(mx.float32) for i in range(len(probe))}
     mx.save_safetensors(str(fx / "hidden.safetensors"), hid)
     (fx / "hidden.json").write_text(json.dumps(probe, ensure_ascii=False) + "\n")
-    print(f"pack: {out} ({sum(v['bytes'] for v in manifest['files'].values()) / 1e6:.1f} MB); "
+    print(f"pack: {out} ({sum(v['bytes'] for v in manifest['files'].values()) / (1024 ** 2):.2f} MiB, schema={manifest['schema']}); "
           f"fixtures: {len(texts)} texts, {len(probe)} hidden-state probes; focus={focus}")
     return 0
 

@@ -72,6 +72,42 @@ const mx::array& fetch(const std::unordered_map<std::string, mx::array>& tensors
   throw std::runtime_error("Missing tensor: " + pack_name + " (or " + hf_name + ")");
 }
 
+QuantLinear load_linear(const std::unordered_map<std::string, mx::array>& tensors,
+                        const std::string& p_prefix, const std::string& h_prefix,
+                        int bits, mx::Dtype dtype) {
+  auto sc_it = tensors.find(p_prefix + ".scales");
+  if (sc_it != tensors.end()) {
+    QuantLinear lin;
+    lin.quantized = true;
+    lin.group_size = 64;
+    lin.weight = tensors.at(p_prefix + ".weight");
+    lin.scales = mx::astype(sc_it->second, dtype);
+    lin.biases = mx::astype(tensors.at(p_prefix + ".biases"), dtype);
+    lin.bias = mx::astype(tensors.at(p_prefix + ".bias"), dtype);
+    lin.bits = static_cast<int>((lin.weight.shape(1) * 32) / (lin.scales.shape(1) * lin.group_size));
+    return lin;
+  }
+  return make_linear(fetch(tensors, p_prefix + ".weight", h_prefix + ".weight"),
+                     fetch(tensors, p_prefix + ".bias", h_prefix + ".bias"), bits, dtype);
+}
+
+QuantEmbedding load_embedding(const std::unordered_map<std::string, mx::array>& tensors,
+                              const std::string& p_prefix, const std::string& h_name,
+                              int bits, mx::Dtype dtype) {
+  auto sc_it = tensors.find(p_prefix + ".scales");
+  if (sc_it != tensors.end()) {
+    QuantEmbedding emb;
+    emb.quantized = true;
+    emb.group_size = 64;
+    emb.weight = tensors.at(p_prefix + ".weight");
+    emb.scales = mx::astype(sc_it->second, dtype);
+    emb.biases = mx::astype(tensors.at(p_prefix + ".biases"), dtype);
+    emb.bits = static_cast<int>((emb.weight.shape(1) * 32) / (emb.scales.shape(1) * emb.group_size));
+    return emb;
+  }
+  return make_embedding(fetch(tensors, p_prefix + ".weight", h_name), bits, dtype);
+}
+
 }  // namespace
 
 mx::array QuantLinear::forward(const mx::array& x) const {
@@ -141,9 +177,9 @@ void GraniteEncoder::load(const std::string& safetensors_path, int bits, mx::Dty
   int other_emb_bits = (bits == 48) ? 8 : bits;
   int layer_bits = (bits == 48) ? 8 : bits;
 
-  word_ = make_embedding(fetch(tensors, "word.weight", "embeddings.word_embeddings.weight"), word_bits, dtype);
-  position_ = make_embedding(fetch(tensors, "position.weight", "embeddings.position_embeddings.weight"), other_emb_bits, dtype);
-  token_type_ = make_embedding(fetch(tensors, "token_type.weight", "embeddings.token_type_embeddings.weight"), other_emb_bits, dtype);
+  word_ = load_embedding(tensors, "word", "embeddings.word_embeddings.weight", word_bits, dtype);
+  position_ = load_embedding(tensors, "position", "embeddings.position_embeddings.weight", other_emb_bits, dtype);
+  token_type_ = load_embedding(tensors, "token_type", "embeddings.token_type_embeddings.weight", other_emb_bits, dtype);
   emb_norm_w_ = mx::astype(fetch(tensors, "emb_norm.weight", "embeddings.LayerNorm.weight"), dtype);
   emb_norm_b_ = mx::astype(fetch(tensors, "emb_norm.bias", "embeddings.LayerNorm.bias"), dtype);
 
@@ -153,20 +189,14 @@ void GraniteEncoder::load(const std::string& safetensors_path, int bits, mx::Dty
     std::string p = "layers." + std::to_string(i) + ".";
     std::string h = "encoder.layer." + std::to_string(i) + ".";
     EncoderLayer l;
-    l.query = make_linear(fetch(tensors, p + "query.weight", h + "attention.self.query.weight"),
-                          fetch(tensors, p + "query.bias", h + "attention.self.query.bias"), layer_bits, dtype);
-    l.key = make_linear(fetch(tensors, p + "key.weight", h + "attention.self.key.weight"),
-                        fetch(tensors, p + "key.bias", h + "attention.self.key.bias"), layer_bits, dtype);
-    l.value = make_linear(fetch(tensors, p + "value.weight", h + "attention.self.value.weight"),
-                          fetch(tensors, p + "value.bias", h + "attention.self.value.bias"), layer_bits, dtype);
-    l.attn_out = make_linear(fetch(tensors, p + "attn_out.weight", h + "attention.output.dense.weight"),
-                             fetch(tensors, p + "attn_out.bias", h + "attention.output.dense.bias"), layer_bits, dtype);
+    l.query = load_linear(tensors, p + "query", h + "attention.self.query", layer_bits, dtype);
+    l.key = load_linear(tensors, p + "key", h + "attention.self.key", layer_bits, dtype);
+    l.value = load_linear(tensors, p + "value", h + "attention.self.value", layer_bits, dtype);
+    l.attn_out = load_linear(tensors, p + "attn_out", h + "attention.output.dense", layer_bits, dtype);
     l.attn_norm_w = mx::astype(fetch(tensors, p + "attn_norm.weight", h + "attention.output.LayerNorm.weight"), dtype);
     l.attn_norm_b = mx::astype(fetch(tensors, p + "attn_norm.bias", h + "attention.output.LayerNorm.bias"), dtype);
-    l.ff_in = make_linear(fetch(tensors, p + "ff_in.weight", h + "intermediate.dense.weight"),
-                          fetch(tensors, p + "ff_in.bias", h + "intermediate.dense.bias"), layer_bits, dtype);
-    l.ff_out = make_linear(fetch(tensors, p + "ff_out.weight", h + "output.dense.weight"),
-                           fetch(tensors, p + "ff_out.bias", h + "output.dense.bias"), layer_bits, dtype);
+    l.ff_in = load_linear(tensors, p + "ff_in", h + "intermediate.dense", layer_bits, dtype);
+    l.ff_out = load_linear(tensors, p + "ff_out", h + "output.dense", layer_bits, dtype);
     l.ff_norm_w = mx::astype(fetch(tensors, p + "ff_norm.weight", h + "output.LayerNorm.weight"), dtype);
     l.ff_norm_b = mx::astype(fetch(tensors, p + "ff_norm.bias", h + "output.LayerNorm.bias"), dtype);
     layers_.push_back(std::move(l));
@@ -240,6 +270,42 @@ size_t GraniteEncoder::nbytes() const {
              emb_norm_w_.nbytes() + emb_norm_b_.nbytes();
   for (const auto& l : layers_) s += l.nbytes();
   return s;
+}
+
+QuantLinear load_linear(const std::unordered_map<std::string, mx::array>& tensors,
+                        const std::string& p_prefix, const std::string& h_prefix,
+                        int bits, mx::Dtype dtype) {
+  auto sc_it = tensors.find(p_prefix + ".scales");
+  if (sc_it != tensors.end()) {
+    QuantLinear lin;
+    lin.quantized = true;
+    lin.group_size = 64;
+    lin.weight = tensors.at(p_prefix + ".weight");
+    lin.scales = mx::astype(sc_it->second, dtype);
+    lin.biases = mx::astype(tensors.at(p_prefix + ".biases"), dtype);
+    lin.bias = mx::astype(tensors.at(p_prefix + ".bias"), dtype);
+    lin.bits = static_cast<int>((lin.weight.shape(1) * 32) / (lin.scales.shape(1) * lin.group_size));
+    return lin;
+  }
+  return make_linear(fetch(tensors, p_prefix + ".weight", h_prefix + ".weight"),
+                     fetch(tensors, p_prefix + ".bias", h_prefix + ".bias"), bits, dtype);
+}
+
+QuantEmbedding load_embedding(const std::unordered_map<std::string, mx::array>& tensors,
+                              const std::string& p_prefix, const std::string& h_name,
+                              int bits, mx::Dtype dtype) {
+  auto sc_it = tensors.find(p_prefix + ".scales");
+  if (sc_it != tensors.end()) {
+    QuantEmbedding emb;
+    emb.quantized = true;
+    emb.group_size = 64;
+    emb.weight = tensors.at(p_prefix + ".weight");
+    emb.scales = mx::astype(sc_it->second, dtype);
+    emb.biases = mx::astype(tensors.at(p_prefix + ".biases"), dtype);
+    emb.bits = static_cast<int>((emb.weight.shape(1) * 32) / (emb.scales.shape(1) * emb.group_size));
+    return emb;
+  }
+  return make_embedding(fetch(tensors, p_prefix + ".weight", h_name), bits, dtype);
 }
 
 }  // namespace s1

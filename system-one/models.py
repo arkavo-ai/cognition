@@ -164,7 +164,115 @@ class SimQ(nn.Module):
         return mx.where((x["primitive"] == 2)[:, None], score, out)
 
 
+class SimAttn(nn.Module):
+    """Multi-role System One core: geometry + soft-focus similarity + compact cross-attention semantic reader
+    + ordinal Score head + dedicated Escalation head.
+
+    Zero-shot over question keys and option texts (no key-id embedding table), ~120K parameters.
+    """
+
+    def __init__(self, dim: int, hidden: int, keys: int, dropout: float, f_opt: int = 46, f_q: int = 27,
+                 rank: int = 32, sem_dim: int = 64, n_slots: int = 7, n_focus: int = 6,
+                 max_options: int = 12, ordinal: bool = True, **_):
+        super().__init__()
+        self.sem_dim = sem_dim
+        self.ordinal = ordinal
+        self.n_mem = n_slots + n_focus
+        self.scale = 1.0 / math.sqrt(sem_dim)
+
+        # 1. Geometry + soft-focus branch (question-conditioned, zero-shot across keys)
+        self.f = nn.Linear(f_opt, rank)
+        self.qw = nn.Linear(dim, rank)
+        self.out = nn.Linear(rank, 1)
+        self.option_bias = nn.Linear(dim, 1)
+        self.qf = nn.Linear(f_q, rank)
+        self.qw2 = nn.Linear(dim, rank)
+        self.qout = nn.Linear(rank, 1)
+        self.noul_bias = nn.Linear(dim, 1)
+
+        # 2. Compact cross-attention semantic reading branch over pooled slots + soft-focused line embeddings
+        self.proj = nn.Linear(dim, sem_dim)
+        self.slot_emb = nn.Embedding(self.n_mem, sem_dim)
+        self.mem_norm = nn.LayerNorm(sem_dim)
+        self.mem_gate = nn.Linear(sem_dim, 1)
+        self.q_proj = nn.Linear(dim, sem_dim)
+        self.q_norm = nn.LayerNorm(sem_dim)
+        self.opt_proj = nn.Linear(dim, sem_dim)
+        self.sit_mix = nn.Linear(3 * sem_dim, sem_dim)
+        self.sit_norm = nn.LayerNorm(sem_dim)
+
+        # 3. Semantic decision heads (Noul, Score ordinal cutpoints)
+        self.noul_sem = nn.Linear(sem_dim, 1)
+        self.score_sem = nn.Linear(sem_dim, 1)
+        self.cut0 = nn.Linear(dim, 1)
+        self.cut_gaps = nn.Linear(dim, max_options - 1)
+
+        # 4. Escalation head: [norm_entropy, max_prob, top1_minus_top2, z, qh] -> scalar logit
+        self.esc_in = nn.Linear(3 + 2 * sem_dim, 32)
+        self.esc_out = nn.Linear(32, 1)
+        self.drop = nn.Dropout(dropout)
+
+    def _encode_situation(self, x: dict) -> tuple[mx.array, mx.array]:
+        q = x["question"]
+        qh = self.q_norm(self.q_proj(q))                                               # [B, H]
+        mem_vecs = mx.concatenate([x["slots"], x["focus_vecs"]], axis=1)               # [B, M, D]
+        mem_mask = mx.concatenate([x["slot_mask"], x["focus_mask"]], axis=1)           # [B, M]
+        mem = self.mem_norm(self.proj(mem_vecs) + self.slot_emb(mx.arange(self.n_mem))[None])
+        attn_logits = (mem * qh[:, None]).sum(-1) * self.scale + self.mem_gate(mem).squeeze(-1)
+        attn_logits = mx.where(mem_mask > 0, attn_logits, -1e9)
+        attn_w = mx.softmax(attn_logits, axis=-1)
+        ctx = (attn_w[..., None] * mem).sum(axis=1)                                    # [B, H]
+        z = self.sit_norm(self.drop(nn.gelu(self.sit_mix(mx.concatenate([ctx, qh, ctx * qh], axis=-1)))))
+        return z, qh
+
+    def forward_with_state(self, x: dict) -> tuple[mx.array, mx.array, mx.array]:
+        q = x["question"]
+        z, qh = self._encode_situation(x)
+
+        g = self.drop(nn.gelu(self.f(x["f_opt"])))
+        sim_opt = (g * self.qw(q)[:, None]).sum(-1) + self.out(g).squeeze(-1) + self.option_bias(x["options"]).squeeze(-1)
+        o_h = self.drop(self.opt_proj(x["options"]))
+        sem_opt = (o_h * z[:, None]).sum(-1) * self.scale
+        opt = sim_opt + sem_opt
+
+        gq = self.drop(nn.gelu(self.qf(x["f_q"])))
+        sim_sit = (gq * self.qw2(q)).sum(-1, keepdims=True) + self.qout(gq)            # [B, 1]
+
+        k = opt.shape[1]
+        noul_yes = sim_sit + self.noul_sem(z) + self.noul_bias(q)
+        noul = mx.concatenate([noul_yes, mx.zeros((noul_yes.shape[0], k - 1))], axis=1)
+        out = mx.where((x["primitive"] == 0)[:, None], noul, opt)
+        if not self.ordinal:
+            return out, z, qh
+
+        score_s = sim_sit + self.score_sem(z)
+        cuts = self.cut0(q) + mx.cumsum(nn.softplus(self.cut_gaps(q)), axis=1)         # [B, K-1]
+        levels = x["option_mask"].sum(-1, keepdims=True)                               # [B, 1]
+        j = mx.arange(k)[None]
+        cdf = mx.sigmoid(mx.concatenate([cuts, mx.zeros((cuts.shape[0], 1))], axis=1) - score_s)
+        cdf = mx.where(j >= levels - 1, 1.0, cdf)
+        pmf = cdf - mx.concatenate([mx.zeros((cdf.shape[0], 1)), cdf[:, :-1]], axis=1)
+        score = mx.log(mx.maximum(pmf, 1e-6))
+        logits = mx.where((x["primitive"] == 2)[:, None], score, out)
+        return logits, z, qh
+
+    def escalate_logit(self, logits: mx.array, option_mask: mx.array, z: mx.array, qh: mx.array) -> mx.array:
+        masked = mx.where(option_mask > 0, logits, -1e9)
+        p = mx.stop_gradient(mx.softmax(masked, axis=-1))
+        n_opts = mx.maximum(option_mask.sum(-1, keepdims=True), 2.0)
+        ent = -(p * mx.log(mx.maximum(p, 1e-6))).sum(-1, keepdims=True) / mx.log(n_opts)
+        sorted_p = mx.sort(p, axis=-1)
+        max_p = sorted_p[:, -1:]
+        margin = max_p - sorted_p[:, -2:-1]
+        feat = mx.concatenate([ent, max_p, margin, mx.stop_gradient(z), mx.stop_gradient(qh)], axis=-1)
+        return self.esc_out(self.drop(nn.gelu(self.esc_in(feat)))).squeeze(-1)
+
+    def __call__(self, x: dict) -> mx.array:
+        logits, _, _ = self.forward_with_state(x)
+        return logits
+
+
 def build(name: str, **kw) -> nn.Module:
     if name == "simq-flat":
         return SimQ(ordinal=False, **kw)
-    return {"mlp": MLP, "core": Core, "sim": Sim, "simq": SimQ}[name](**kw)
+    return {"mlp": MLP, "core": Core, "sim": Sim, "simq": SimQ, "simattn": SimAttn}[name](**kw)

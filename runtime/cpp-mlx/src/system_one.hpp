@@ -49,6 +49,59 @@ struct SimHead {
                            const mlx::core::array& key_ids) const;
 };
 
+struct SimAttnHead {
+  // Geometry + soft-focus branch
+  mlx::core::array f_w{0.0f}, f_b{0.0f};
+  mlx::core::array qw_w{0.0f}, qw_b{0.0f};
+  mlx::core::array out_w{0.0f}, out_b{0.0f};
+  mlx::core::array opt_bias_w{0.0f}, opt_bias_b{0.0f};
+  mlx::core::array qf_w{0.0f}, qf_b{0.0f};
+  mlx::core::array qw2_w{0.0f}, qw2_b{0.0f};
+  mlx::core::array qout_w{0.0f}, qout_b{0.0f};
+  mlx::core::array noul_bias_w{0.0f}, noul_bias_b{0.0f};
+
+  // Compact cross-attention semantic reader
+  mlx::core::array proj_w{0.0f}, proj_b{0.0f};
+  mlx::core::array slot_emb_w{0.0f};
+  mlx::core::array mem_norm_w{0.0f}, mem_norm_b{0.0f};
+  mlx::core::array mem_gate_w{0.0f}, mem_gate_b{0.0f};
+  mlx::core::array q_proj_w{0.0f}, q_proj_b{0.0f};
+  mlx::core::array q_norm_w{0.0f}, q_norm_b{0.0f};
+  mlx::core::array opt_proj_w{0.0f}, opt_proj_b{0.0f};
+  mlx::core::array sit_mix_w{0.0f}, sit_mix_b{0.0f};
+  mlx::core::array sit_norm_w{0.0f}, sit_norm_b{0.0f};
+
+  // Semantic heads + ordinal cutpoints + escalation head
+  mlx::core::array noul_sem_w{0.0f}, noul_sem_b{0.0f};
+  mlx::core::array score_sem_w{0.0f}, score_sem_b{0.0f};
+  mlx::core::array cut0_w{0.0f}, cut0_b{0.0f};
+  mlx::core::array cut_gaps_w{0.0f}, cut_gaps_b{0.0f};
+  mlx::core::array esc_in_w{0.0f}, esc_in_b{0.0f};
+  mlx::core::array esc_out_w{0.0f}, esc_out_b{0.0f};
+
+  mlx::core::array mu{0.0f}, sd{0.0f};
+  mlx::core::array fm{0.0f}, fs{0.0f};
+  mlx::core::array qm{0.0f}, qs{0.0f};
+
+  int f_opt_dim = 46;
+  int f_q_dim = 27;
+  int sem_dim = 64;
+  float clip = 8.0f;
+
+  void load(const std::string& head_safetensors_path);
+  mlx::core::array forward(const mlx::core::array& slots,
+                           const mlx::core::array& slot_mask,
+                           const mlx::core::array& focus_vecs,
+                           const mlx::core::array& focus_mask,
+                           const mlx::core::array& question,
+                           const mlx::core::array& options,
+                           const mlx::core::array& option_mask,
+                           const mlx::core::array& real,
+                           const mlx::core::array& f_opt_raw,
+                           const mlx::core::array& f_q_raw,
+                           const mlx::core::array& primitive) const;
+};
+
 struct OptionSpec {
   std::string id;
   std::string text;
@@ -88,6 +141,11 @@ class SystemOne {
   RobertaTokenizer tok_;
   GraniteEncoder enc_;
   SimHead head_;
+  SimAttnHead simattn_;
+  std::string model_type_ = "sim";
+  bool multi_role_ = false;
+  bool soft_focus_ = false;
+  float soft_focus_beta_ = 25.0f;
 
   std::vector<std::string> slots_;
   std::vector<std::string> dynamic_slots_;

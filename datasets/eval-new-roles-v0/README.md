@@ -120,3 +120,11 @@ them. They are also easy: the annotator scored 100% on clear companion and busin
 state their deciding rule (owner rules, quiet hours, platform limits). These sets check whether a teacher follows
 stated rules and reports structured answers. They will not separate strong teachers on judgement. Use the contested
 items, the Score error and calibration for that, and harden v1 by removing the stated rules from part of each set.
+
+## Status, 2026-12-08 (System One contamination note)
+
+System One (`multi-simattn-bal-s1`) was scored on `eval-new-roles-v0` and its per-key failures were inspected to guide
+the next data generator (logged in [`experiments/system-one-2026-12-09/dev-looks.jsonl`](../../experiments/system-one-2026-12-09/dev-looks.jsonl)).
+Because of that read, **`eval-new-roles-v0` now functions as a development set for System One** (it remains uncontaminated
+for teacher comparisons). Any future System One new-role accuracy claim requires a fresh, sealed **`eval-new-roles-v1`**
+set with disjoint principals, worlds, and phrasing.

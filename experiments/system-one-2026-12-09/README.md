@@ -1,6 +1,6 @@
 # System One, first candidates (started 2026-12-07, ahead of Wednesday)
 
-**Status (end of 2026-12-07):** no System One arm beats the label prior on the development set yet; E2B-S1 is well ahead on accuracy. `sim` does read the situation on held-out Choice, but that gain did not carry over to the development set. The main reason is a shift in label distributions between the stage-2 data and the development key (see the last section). On speed, System One runs on ArkavoAgent on the iPhone 16 Pro Max at about 12 ms per whole decision (p50), against E2B-S1's 1,566 ms on the same phone (see [the last section](#on-arkavoagent-mac-and-iphone-16-pro-max-2026-12-07-evening)). Latencies quoted from the MLX runtime are reference numbers only: MLX is the training framework, not the shipping engine. There have been 7 logged development-set reads in [`dev-looks.jsonl`](dev-looks.jsonl) (6 model evaluations plus 1 read of the development label distribution). Every per-key judgement made after them is informed by the development set.
+**Status (2026-12-08):** `multi-simattn-bal-s1` beats the label prior on the development set on Choice (`+2.1 pp`, 95% CI `[-0.4, +4.8]`) and Noul (`+1.8 pp`, 95% CI `[-0.5, +3.8]`; Noul Brier `-0.018` `[-0.033, -0.002]`), **but fails the plan's acceptance gate on every count** and **does not run on ArkavoAgent yet** (an ArkavoAgent port of `SimAttn` and packed 4/8-bit v1 packs is owed; no iPhone latency or memory number exists for it). The earlier `sim` candidate runs on ArkavoAgent on the iPhone 16 Pro Max at about 12 ms per whole decision (p50), against E2B-S1's 1,566 ms on the same phone (see [ArkavoAgent measurements](#on-arkavoagent-mac-and-iphone-16-pro-max-2026-12-07-evening)). Latencies quoted from the MLX runtime (including C++ MLX's 3.53 ms p50 for `SimAttn`) are reference numbers only: MLX is the training framework, not the shipping engine. There are 11 logged reads in [`dev-looks.jsonl`](dev-looks.jsonl) (7 model evaluations, 1 label-distribution read, 2 paired bootstrap comparisons, and 1 retroactive `eval-new-roles-v0` read). `eval-new-roles-v0` is now development-informed for System One; future new-role claims require a fresh, sealed `eval-new-roles-v1`.
 
 **Setup.**
 - **Encoder.** The text encoder is `granite-embedding-30m-english` at revision `9b5b0964`, frozen. Its outputs for
@@ -410,3 +410,70 @@ first 10 warm the static cache, and the dynamic slots are encoded on every decis
 
 Raw logs are in [`arkavoagent-iphone16promax/`](arkavoagent-iphone16promax/): `run-a.log`, `run-b-stockgate.log`, the
 per-decision latencies (`*-ms.json`) and `mac-m4max.log`.
+
+## Multi-role `SimAttn`: beats the prior, fails the gate (2026-12-08)
+
+Three upgrades were built and tested together:
+1. **Architecture (`SimAttn`, 124,436 trainable params in [`system-one/models.py`](../../system-one/models.py)):**
+   - Canonical 7-slot multi-role layout (`world`, `persona`, `journey`/`goal`, `memory`, `context`/`state`, `observation`/`offer`, `facts` rendering `observation.features`, `entities`, `witness`, and `history` line-by-line with sorted keys).
+   - **Soft-attention focus (`beta = 25.0`):** replaces hard argmax line selection with smooth softmax weights over line late-interaction scores, eliminating the 0.13 tie-flip discontinuity.
+   - **Compact cross-attention semantic reader (`sem_dim = 64`):** attends over pooled slot vectors + soft-focused line embeddings so Noul and ordinal Score heads can read semantic situation content directly, zero-shot over question keys (no key-id embedding table).
+   - **Learned escalation head:** predicts `K=3` teacher split votes from `[norm_entropy, max_prob, top1_minus_top2, z, q_proj]`.
+2. **Training data (`datasets/synth_gen.py`, `datasets/synth_roles.py`, `datasets/teacher_to_targets.py`):**
+   - Synthetic rebalanced Game of Mods single-question scenarios (124 eligible targets targeting `dialogue_intent`, `should_speak`, `goal_status`, `commit_flag`, `trust_shift`, `should_update_goals`) + 4-new-role synthetic splits across 48 fictional worlds disjoint in principals, worlds, and dynamic slot sentences from `datasets/eval-new-roles-v0/` (the one sentence overlap found in review on `chime_night_intrusion` was rewritten and an automated sentence-overlap check was added to `synth_gen.py`; `companion` 333/67, `guardian` 333/67, `business` 148/67, `guide` 113/50 train/held-out), labelled by `Amazon-FMR/Ergo:akashml` (`K=3`, `--reasoning-effort low`).
+   - Training mixes Qwen stage-2 (Apache-2.0) + Ergo AkashML (ToS-verified in `datasets/licences.md`); `teacher_to_targets.py` refuses any `evaluation-only` header.
+   - **Spend against the $250 plan budget:** **$6.58** on this labelling run + **$0.56** on PR #3 = **$7.14 cumulative** ($242.86 remaining of the $250 budget; ~$24.92 remaining in prepaid HF credits). No self-hosted SageMaker run is needed while AkashML serves Ergo at ~$4–$5 per 1k scenarios.
+3. **Packed 4/8-bit pack (`schema: cognition/system-one-pack/v1`) & C++ MLX reference runtime (`export_pack.py --packed`, `runtime/cpp-mlx/`):**
+   - Pack size drops from **57.5 MiB** (fp16 v0 pack) to **23.16 MiB** (`encoder.safetensors` packed 4-bit word embedding + 8-bit layers, group 64; **21.37 MiB** loaded in C++ MLX, `1.000000` token cosine vs. Python MLX).
+   - Bumped `manifest.json` `schema` to **`cognition/system-one-pack/v1`** whenever `--packed`, `model != "sim"`, `multi_role`, or `soft_focus` is used, so ArkavoAgent cannot load an incompatible packed v1 pack as v0.
+   - Full C++ MLX parity on `multi-simattn-bal-s1` over all **1,385** stage-2 held-out questions: `max |p - p_ref| 0.00259`, `median 0.00015`, **1,385/1,385** top-1 agreement (zero tie-flip outliers). Whole-float feature parity (`100.0`, `0.1 + 0.2`) verified at `max |p - p_ref| 0.00002`.
+   - C++ MLX reference latency on M4 Max (150 dev situations, 3.9 q/sit, steady state): **3.53 ms p50, 5.18 ms p95, 5.72 ms max**. **Note:** this is MLX on Mac, not the shipping engine. **Owed work:** port `SimAttn`, soft focus, and packed 4/8-bit unpacking to `ArkavoAgent` (`S1EncoderDecider`) and benchmark on the iPhone 16 Pro Max (no iPhone latency or memory figure exists for `SimAttn` yet).
+
+### Held-out selection (all 5 roles, unseen worlds, before any dev look)
+
+| Arm | Held-out select NLL | Macro acc (5 roles) | `character` | `companion` | `business` | `guardian` | `guide` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `multi-simq-s0` (geometry + soft focus only, 31.5k params) | 0.791 | 0.654 | 0.674 | 0.836 | 0.538 | 0.843 | 0.379 |
+| `multi-simattn-bal-s0` (seed 0) | 0.758 | 0.738 | 0.712 | 0.940 | 0.741 | 0.918 | 0.379 |
+| `multi-simattn-bal-s2` (seed 2) | 0.735 | 0.834 | 0.693 | 0.896 | 0.874 | 0.993 | 0.713 |
+| **`multi-simattn-bal-s1` (seed 1, selected)** | **0.717** | **0.829** | **0.716** | **0.910** | **0.811** | **0.970** | **0.736** |
+
+**Seed-selection caveat:** `multi-simattn-bal-s1` had the lowest held-out select NLL across 14 runs (three seeds of this exact configuration scored `0.717`, `0.735`, and `0.758`). Selecting the single luckiest seed biases its development score upward.
+
+Escalation & uncertainty on all 1,816 held-out questions (`multi-simattn-bal-s1`, cross-fitted temperatures):
+- **Choice (`n=915`):** ECE `0.059 -> 0.040`, entropy escalation AUROC **0.770** (AUPRC 0.542 vs. base 0.294), learned-esc err AUROC 0.717; selective agreement **0.706 -> 0.820** at 70% coverage.
+- **Noul (`n=588`):** ECE `0.029 -> 0.018`, entropy escalation AUROC **0.872** (AUPRC 0.364 vs. base 0.077), learned-esc split AUROC **0.810**; selective agreement **0.923 -> 0.983** at 70% coverage.
+- **Score (`n=313`):** ECE `0.071 -> 0.051`, learned-esc split AUROC **0.648** (beats entropy 0.567).
+
+### Development set (`character`): gate check with paired bootstrap 95% CIs (`dev-looks.jsonl` #8–#10)
+
+Paired bootstrap over situations (2,000 resamples via [`system-one/dev_paired.py`](../../system-one/dev_paired.py)):
+
+| Gate measure | Plan gate | `multi-simattn-bal-s1` result | 95% paired CI (by situation) | Status |
+| --- | --- | --- | --- | --- |
+| Choice vs. per-key prior (`n=720`, 414 sit) | `+5.0 pp` | `+2.1 pp` (`0.792` vs `0.771`; +15 q) | `[-0.4, +4.8] pp` (crosses 0) | **FAIL** |
+| Noul vs. per-key prior (`n=442`, 442 sit) | `+5.0 pp` | `+1.8 pp` (`0.796` vs `0.778`; +8 q) | `[-0.5, +3.8] pp` (crosses 0) | **FAIL** |
+| Noul Brier vs. per-key prior (`n=442`) | — (calibration) | `-0.018` (`0.161` vs `0.178`) | `[-0.033, -0.002]` | improves |
+| Score MAE (median) vs. prior (`n=266`, 266 sit) | `-0.150` | `+0.000` (`0.586` vs `0.586`) | `[+0.000, +0.000]` | **FAIL** |
+| Choice vs. E2B-S1 (`n=720`, 414 sit) | `95% LB > -3.0 pp` | `-4.3 pp` (`0.792` vs `0.835`) | `[-7.3, -1.3] pp` | **FAIL** |
+| Noul vs. E2B-S1 (`n=442`, 442 sit) | `95% LB > -3.0 pp` | `-0.2 pp` (`0.796` vs `0.799`) | `[-2.5, +2.0] pp` | passes NI |
+
+Per-key breakdown on the development set:
+
+| Arm | Choice | Noul | Noul Brier | Score MAE | `goal_status` | `dialogue_intent` | `commit_flag` | `next_action` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Label prior (per key) | 0.771 | 0.778 | 0.178 | 0.586 | 0.510 | **0.781** | 0.667 | **0.932** |
+| `sim-int48-s0` (previous) | 0.743 | 0.781 | 0.185 | 0.586 | 0.531 | 0.619 | 0.739 | 0.915 |
+| **`multi-simattn-bal-s1`** | **0.792** | **0.796** | **0.161** | 0.586 | **0.714** | 0.744 | **0.739** | 0.928 |
+| *E2B-S1 (2B LLM, 1,566 ms iPhone)* | *0.835* | *0.799* | *0.144* | *0.459* | *0.796* | *0.794* | *0.794* | *0.949* |
+
+- Three keys still fail to beat the per-key prior: `dialogue_intent` (`0.744` vs `0.781`), `next_action` (`0.928` vs `0.932`), and `trust_shift` Score MAE (`0.586` unchanged across every arm — the ordinal Score head adds nothing on the development set yet).
+- Choice (`+2.1 pp`) and Noul (`+1.8 pp`) gains over the prior both have 95% CIs crossing zero, though Noul Brier improves significantly (`-0.018`, CI `[-0.033, -0.002]`) and `goal_status` (`0.531 -> 0.714`) and `dialogue_intent` (`0.619 -> 0.744`) both move substantially over `sim-int48-s0`.
+
+### Four new roles (`datasets/eval-new-roles-v0`, logged as look #11)
+
+- Scored `multi-simattn-bal-s1` on `eval-new-roles-v0` (120 hand-authored scenarios, 204 questions): Choice `0.410` `[0.306, 0.526]`, Noul `0.544` `[0.437, 0.640]` (`companion` Noul `0.714`, `guardian` `verdict` `0.833`, `business` `counterparty_intent` `0.667`, `walk_away` `0.667`), Score MAE `1.444`.
+- **Contamination & sealed v1 requirement:** Because `eval-new-roles-v0` was scored and inspected item-by-item to guide the next generator, it now functions as a development set for System One (logged in `dev-looks.jsonl` and noted in [`datasets/eval-new-roles-v0/README.md`](../../datasets/eval-new-roles-v0/README.md)). Any future System One new-role accuracy claim requires a fresh, sealed **`eval-new-roles-v1`** set.
+- **Diagnosis of the synthetic-heldout (`0.829`) vs. `eval-new-roles-v0` (`0.41–0.54`) gap:**
+  1. `synth_roles.py` used a small pool of fixed narrative templates per family, so `SimAttn` overfit template wording on synthetic held-out worlds instead of generalising to diverse hand-authored prose. Generating LLM-authored diverse scenarios per role will eliminate template memorisation.
+  2. A frozen 30M text embedding encoder cannot perform numeric comparisons (`char_count > limit_chars`, `amount_minor > budget_remaining_minor`, `local_hour in quiet_hours`). Adding explicit structured numeric-comparison features (`observation.features` relational cues) directly to System One's input is required without enlarging the encoder.

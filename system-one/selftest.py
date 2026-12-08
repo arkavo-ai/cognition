@@ -1,0 +1,153 @@
+"""Offline unit checks for System One multi-role data loading, soft focus, SimAttn, and rights guards.
+
+  uv run --offline --with mlx --with numpy python system-one/selftest.py
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+import mlx.core as mx
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+import data as D  # noqa: E402
+import models as M  # noqa: E402
+import train as T  # noqa: E402
+
+
+def main() -> int:
+    failures = []
+
+    def check(name: str, ok: bool, detail: str = "") -> None:
+        print(f"{'ok' if ok else 'FAIL':4} {name}" + (f" ({detail})" if detail else ""))
+        if not ok:
+            failures.append(name)
+
+    # 1. Canonical multi-role slot extraction (merges duplicate slots, maps offer/goal, renders features/entities)
+    sample_req = {
+        "schema": "arkavo.cognition.decision-request/0.1",
+        "request_id": "test-1",
+        "observation": {
+            "slots": [
+                {"slot": "world", "text": "Test world."},
+                {"slot": "persona", "text": "Test rules."},
+                {"slot": "memory", "text": "Memory A."},
+                {"slot": "memory", "text": "Memory B."},
+                {"slot": "offer", "text": "Offer text."},
+                {"slot": "goal", "text": "Goal text."},
+            ],
+            "features": {"amount_minor": 12000, "verified": False},
+            "entities": [{"id": "visitor", "kind": "person", "attributes": {"pace": "slow"}}],
+            "witness": ["door_open"],
+            "history": [{"action": "warn", "outcome": "ignored"}],
+        },
+        "questions": [],
+    }
+    slots = D.canonical_slots(sample_req, multi_role=True)
+    check("canonical_slots joins duplicate memory slots", slots.get("memory") == "Memory A.\nMemory B.")
+    check("canonical_slots maps offer -> observation", slots.get("observation") == "Offer text.")
+    check("canonical_slots maps goal -> journey", slots.get("journey") == "Goal text.")
+    facts = slots.get("facts", "")
+    check("canonical_slots renders features/entities/witness/history into facts",
+          "amount_minor = 12000" in facts and "verified = false" in facts
+          and "Entity: visitor (person)" in facts and "Perceived: door_open" in facts
+          and "History: warn -> ignored" in facts)
+
+    # 1b. Float edge-case serialisation matches Python json.dumps (aligned with C++ compact_json_to)
+    float_req = {
+        "schema": "arkavo.cognition.decision-request/0.1",
+        "request_id": "test-floats",
+        "observation": {
+            "slots": [],
+            "features": {
+                "a": 100000.0, "b": 1000000.0, "c": 0.0001, "d": 1e-5,
+                "e": 1e16, "f": -0.0, "g": 0.1 + 0.2,
+            },
+        },
+        "questions": [],
+    }
+    ffacts = D.canonical_slots(float_req, multi_role=True)["facts"]
+    check("canonical_slots float repr edge cases",
+          "a = 100000.0" in ffacts and "b = 1000000.0" in ffacts and "c = 0.0001" in ffacts
+          and "d = 1e-05" in ffacts and "e = 1e+16" in ffacts and "f = -0.0" in ffacts
+          and "g = 0.30000000000000004" in ffacts)
+
+    # 2. Split-vote detector handles dict, list, and explicit flag
+    check("is_split_vote dict unanimous -> False", not D.is_split_vote({"votes": {"yes": 0, "no": 3}}))
+    check("is_split_vote dict split -> True", D.is_split_vote({"votes": {"yes": 1, "no": 2}}))
+    check("is_split_vote list unanimous -> False", not D.is_split_vote({"votes": ["a", "a", "a"]}))
+    check("is_split_vote list split -> True", D.is_split_vote({"votes": ["a", "b", "a"]}))
+    check("is_split_vote explicit flag overrides", D.is_split_vote({"split_vote": True, "votes": ["a", "a"]}))
+
+    # 3. SimAttn forward pass, ordinal score probabilities, escalation logit, and gradient step
+    mx.random.seed(0)
+    B, S, F, K, Ddim = 6, 7, 6, 12, 384
+    f_opt_dim = S * 3 + 1 + F * 4
+    f_q_dim = S * 3 + F
+    m = M.build("simattn", dim=Ddim, hidden=256, keys=8, dropout=0.1,
+                f_opt=f_opt_dim, f_q=f_q_dim, sem_dim=64, n_slots=S, n_focus=F)
+    omask = np.zeros((B, K), np.float32)
+    omask[0:2, :2] = 1.0  # noul
+    omask[2:4, :4] = 1.0  # choice
+    omask[4:6, :5] = 1.0  # score
+    x = {
+        "slots": mx.random.normal((B, S, Ddim)),
+        "slot_mask": mx.ones((B, S)),
+        "focus_vecs": mx.random.normal((B, F, Ddim)),
+        "focus_mask": mx.ones((B, F)),
+        "question": mx.random.normal((B, Ddim)),
+        "options": mx.random.normal((B, K, Ddim)),
+        "option_mask": mx.array(omask),
+        "primitive": mx.array([0, 0, 1, 1, 2, 2], dtype=mx.int32),
+        "key": mx.zeros((B,), dtype=mx.int32),
+        "f_opt": mx.random.normal((B, K, f_opt_dim)),
+        "f_q": mx.random.normal((B, f_q_dim)),
+        "split_vote": mx.array([0.0, 1.0, 0.0, 1.0, 0.0, 1.0]),
+    }
+    target = np.zeros((B, K), np.float32)
+    target[0, 0] = 1.0
+    target[1, 1] = 1.0
+    target[2, 2] = 1.0
+    target[3, 1] = 0.67
+    target[3, 0] = 0.33
+    target[4, 3] = 1.0
+    target[5, 2] = 1.0
+
+    logits, z, qh = m.forward_with_state(x)
+    esc = m.escalate_logit(logits, x["option_mask"], z, qh)
+    loss_fn = lambda model, xi, ti: T.soft_nll(model, xi, ti, esc_weight=0.25, esc_pos_weight=2.0)
+    loss, grads = M.nn.value_and_grad(m, loss_fn)(m, x, mx.array(target))
+    mx.eval(logits, esc, loss, grads)
+    check("SimAttn logits finite and shaped [B, K]", logits.shape == (B, K) and bool(np.isfinite(np.array(logits)).all()))
+    check("SimAttn escalation logit finite and shaped [B]", esc.shape == (B,) and bool(np.isfinite(np.array(esc)).all()))
+    check("SimAttn joint decision+escalation loss finite", bool(np.isfinite(float(loss.item()))))
+    score_p = np.exp(np.array(T.log_probs(m, x))[4:6, :5])
+    check("SimAttn ordinal score probs sum to 1", bool(np.allclose(score_p.sum(-1), 1.0, atol=1e-4)))
+
+    # 4. teacher_to_targets refuses evaluation-only predictions
+    with tempfile.TemporaryDirectory() as td:
+        tdp = pathlib.Path(td)
+        req_p = tdp / "r.jsonl"
+        pred_p = tdp / "p.jsonl"
+        out_p = tdp / "t.jsonl"
+        req_p.write_text(json.dumps({**sample_req, "subject": {"kind": "event", "id": "e1"}}) + "\n")
+        pred_p.write_text(json.dumps({"header": {"teacher": "bedrock:foo", "use": "evaluation-only: §50.5"}}) + "\n")
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "datasets" / "teacher_to_targets.py"),
+             "--requests", str(req_p), "--pred", str(pred_p), "--out", str(out_p)],
+            capture_output=True, text=True,
+        )
+        check("teacher_to_targets rejects evaluation-only predictions", proc.returncode != 0 and not out_p.exists())
+
+    print("PASS" if not failures else f"{len(failures)} FAILED")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
