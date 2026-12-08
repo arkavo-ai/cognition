@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "json.hpp"
+#include "unicode_tables.hpp"
 
 namespace s1 {
 
@@ -73,28 +74,11 @@ bool is_unicode_space(uint32_t cp) {
 }
 
 bool is_unicode_letter(uint32_t cp) {
-  if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z')) return true;
-  if (cp == 0x00AA || cp == 0x00B5 || cp == 0x00BA) return true;
-  if ((cp >= 0x00C0 && cp <= 0x00D6) || (cp >= 0x00D8 && cp <= 0x00F6) || (cp >= 0x00F8 && cp <= 0x02C1)) return true;
-  if ((cp >= 0x02C6 && cp <= 0x02D1) || (cp >= 0x02E0 && cp <= 0x02E4)) return true;
-  // Greek & Coptic, Cyrillic (letters only; exclude combining marks U+0300..036F & U+0483..0489)
-  if ((cp >= 0x0370 && cp <= 0x0377) || (cp >= 0x037A && cp <= 0x037D) || cp == 0x037F ||
-      (cp >= 0x0386 && cp <= 0x03FF) || (cp >= 0x0400 && cp <= 0x0481) || (cp >= 0x048A && cp <= 0x052F)) return true;
-  // Latin Extended Additional, Greek Extended
-  if ((cp >= 0x1E00 && cp <= 0x1EFF) || (cp >= 0x1F00 && cp <= 0x1FFF)) return true;
-  // Hiragana, Katakana, CJK Unified Ideographs (exclude combining voice marks U+3099..309C & punctuation)
-  if ((cp >= 0x3041 && cp <= 0x3096) || (cp >= 0x30A1 && cp <= 0x30FA) ||
-      (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0xAC00 && cp <= 0xD7AF)) return true;
-  return false;
+  return unicode::is_letter(cp);
 }
 
 bool is_unicode_number(uint32_t cp) {
-  if (cp >= '0' && cp <= '9') return true;
-  if (cp == 0x00B2 || cp == 0x00B3 || cp == 0x00B9) return true;
-  if (cp >= 0x00BC && cp <= 0x00BE) return true;
-  if (cp >= 0x0660 && cp <= 0x0669) return true;
-  if (cp >= 0xFF10 && cp <= 0xFF19) return true;
-  return false;
+  return unicode::is_number(cp);
 }
 
 // Exact GPT-2 / RoBERTa ByteLevel pre-tokenizer:
