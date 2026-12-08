@@ -69,11 +69,8 @@ def test_live_envelope_roundtrip() -> None:
 
 
 def test_online_imu_surprise_detector() -> None:
-    try:
-        import numpy as np
-        import live_vjepa_demo as demo
-    except ImportError:
-        return
+    import numpy as np
+    import live_vjepa_demo as demo
 
     det = demo.OnlineIMUSurpriseDetector(surprise_scale=0.030, surprise_threshold=0.45)
     z0 = np.zeros(16, dtype=np.float32)

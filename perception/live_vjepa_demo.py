@@ -372,10 +372,25 @@ class LiveSystemOneAndPolicyGate:
                 s1_action, escalate_p = "ignore", 0.04
 
         is_surprise = fused.env_state in ("SURPRISE", "CORROBORATED_SURPRISE")
-        proposed_action = "notify_user" if (is_surprise and s1_action in ("notify_user", "escalate_s2")) else s1_action
+        # Resolve exact candidate action BEFORE Policy Gate evaluation so the
+        # audited decision-record/0.1 `choice` always matches `executed_action`.
+        if quiet_hours and (is_surprise or s1_action == "notify_user"):
+            audited_choice = "log_event"
+        elif fused.corroborated:
+            audited_choice = "notify_user"
+        elif is_surprise and s1_action in ("notify_user", "escalate_s2"):
+            audited_choice = "notify_user"
+        elif is_surprise:
+            audited_choice = s1_action
+        else:
+            audited_choice = "ignore"
+
+        is_real_model = self.rt is not None
+        model_id = "system-one:h256-base-int8" if is_real_model else "fallback:rule-table"
+        model_version = "2026-12-12" if is_real_model else "n/a"
         weights_digest = (
             self.rt.manifest.get("model_sha256", "sha256:" + "0" * 64)
-            if self.rt is not None
+            if is_real_model
             else "sha256:" + "0" * 64
         )
         if not str(weights_digest).startswith("sha256:"):
@@ -383,12 +398,12 @@ class LiveSystemOneAndPolicyGate:
 
         prop = ProposedDecision(
             key="attention_action",
-            model_id="system-one:h256-base-int8",
-            model_version="2026-12-12",
+            model_id=model_id,
+            model_version=model_version,
             weights_digest=weights_digest,
             option_probs=prob_map,
             outcome_kind="answer",
-            choice=proposed_action,
+            choice=audited_choice,
             latency_us=int(round(s1_ms * 1000.0)),
         )
         verdict = self.gate.evaluate(req, prop, PolicyContext())
@@ -397,23 +412,24 @@ class LiveSystemOneAndPolicyGate:
         if not verdict.allowed:
             policy_verdict = f"DENIED:{verdict.blocked_reasons[0] if verdict.blocked_reasons else 'gate'}"
             executed_action = "ignore"
-        elif quiet_hours and (proposed_action == "notify_user" or is_surprise):
+        elif quiet_hours and (is_surprise or s1_action == "notify_user"):
             policy_verdict = "DENIED_QUIET_HOURS"
-            executed_action = "log_event"
+            executed_action = audited_choice
         elif fused.corroborated:
             policy_verdict = "CORROBORATED_ALERT"
-            executed_action = "notify_user"
+            executed_action = audited_choice
         elif is_surprise:
-            policy_verdict = "ALLOW_ALERT" if proposed_action == "notify_user" else "ATTEND_AND_LOG"
-            executed_action = proposed_action
+            policy_verdict = "ALLOW_ALERT" if audited_choice == "notify_user" else "ATTEND_AND_LOG"
+            executed_action = audited_choice
         elif fused.env_state == "EGO_MOTION":
             policy_verdict = "SUPPRESS_EGO_MOTION"
-            executed_action = "ignore"
+            executed_action = audited_choice
         else:
             policy_verdict = "IDLE"
-            executed_action = "ignore"
+            executed_action = audited_choice
 
         return {
+            "s1_source": model_id,
             "s1_action": s1_action,
             "s1_probs": prob_map,
             "s1_escalate_p": escalate_p,
@@ -664,9 +680,13 @@ class MultiCameraEnvironmentHub:
                         frame_ready.clear()
                         arrived_mono = last_frame_wall_t
 
-                        z, patches, encode_ms = await loop.run_in_executor(
-                            self.gpu_pool, self.encoder.encode_pair, f0, f1
-                        )
+                        try:
+                            z, patches, encode_ms = await loop.run_in_executor(
+                                self.gpu_pool, self.encoder.encode_pair, f0, f1
+                            )
+                        except Exception as exc:
+                            print(f"[{label}] encode failed, skipping pair: {exc}", flush=True)
+                            continue
                         encoded_count += 1
                         now_mono = time.monotonic()
                         step_times.append(now_mono)

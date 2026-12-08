@@ -123,7 +123,7 @@ DASHBOARD_HTML = """<!doctype html>
   <div class="stack">
     <div class="row2">
       <div class="card">
-        <h3>System One (h256-base-int8)</h3>
+        <h3>System One <span id="s1Source">h256-base-int8</span></h3>
         <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;">
           <span>Action: <strong id="s1Action">—</strong></span>
           <span>Esc p: <strong id="s1Esc">—</strong></span>
@@ -302,6 +302,7 @@ es.onmessage = (ev) => {
 
   // System One + Policy Gate
   const s1 = d.system_one || {};
+  document.getElementById('s1Source').textContent = s1.s1_source || 'uninitialized';
   document.getElementById('s1Action').textContent = s1.s1_action || '—';
   document.getElementById('s1Esc').textContent = s1.s1_escalate_p != null ? Math.round(s1.s1_escalate_p * 100) + '%' : '—';
   document.getElementById('s1Ms').textContent = s1.s1_ms != null ? s1.s1_ms.toFixed(1) + ' ms' : '— ms';
