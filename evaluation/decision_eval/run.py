@@ -1,21 +1,34 @@
 """Run a teacher over decision requests and write its answers.
 
+  # Local Qwen4-35B-A3B (Apache 2.0) via an OpenAI-compatible local server:
+  python3 evaluation/decision_eval/run.py \\
+      --teacher local --model-id Qwen4-35B-A3B --base-url http://127.0.0.1:8080/v1 --samples 3 --temperature 0.7 \\
+      --requests datasets/eval-new-roles-v0/guide.requests.jsonl --out <predictions.jsonl>
+
+  # Amazon Ergo open weights via a ToS-verified non-Bedrock Hugging Face Router provider:
+  HF_TOKEN=... python3 evaluation/decision_eval/run.py \\
+      --teacher hf-router --model-id Amazon-FMR/Ergo --provider akashml --reasoning-effort low --max-tokens 2048 \\
+      --requests datasets/eval-new-roles-v0/guide.requests.jsonl --out <predictions.jsonl>
+
+  # Amazon Bedrock (evaluation-only under AWS Service Terms §50.5):
   uv run --with boto3 python evaluation/decision_eval/run.py \\
-      --teacher bedrock --model-id <bedrock model id> --samples 3 \\
+      --teacher bedrock --model-id <bedrock model id> --samples 3 --temperature 0.7 \\
       --requests datasets/eval-new-roles-v0/guide.requests.jsonl --out <predictions.jsonl>
 
 Teachers:
-  uniform  every option equally likely (a floor; needs no network)
-  oracle   reads the answer key (checks the scorer reaches 100%; never a result)
-  bedrock  Amazon Bedrock Converse with a forced JSON tool answer
+  uniform    every option equally likely (a floor; needs no network)
+  oracle     reads the answer key (checks the scorer reaches 100%; never a result)
+  bedrock    Amazon Bedrock Converse with a forced JSON tool answer (evaluation-only)
+  hf-router  Hugging Face Router (OpenAI-compatible) with explicit --provider pinning
+  local      Local OpenAI-compatible endpoint (e.g. Qwen4-35B-A3B GGUF, Apache 2.0)
 
 Each output line: {request_id, key, teacher, samples, distribution_bp, valid, usage}. With
 --samples k > 1 the distribution is the vote share across k samples at the given temperature;
 with k = 1 it is one-hot. Verbalised confidence is never asked for or used (plan §8.2).
 
 RIGHTS. Every run writes a header line recording how its outputs may be used. Bedrock outputs
-are evaluation-only (Service Terms §50.5, plan §5; no permission requested):
-no training, threshold fitting or calibration on them.
+(Service Terms §50.5) and restricted HF Router providers (amazon-bedrock, reka, morph) are
+evaluation-only: no training, threshold fitting or calibration on them.
 """
 from __future__ import annotations
 
@@ -23,10 +36,14 @@ import argparse
 import collections
 import concurrent.futures
 import json
+import os
 import pathlib
 import random
+import re
 import sys
 import time
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from render import SYSTEM, answer_schema, options_of, render  # noqa: E402
@@ -36,6 +53,10 @@ RIGHTS = {
     "oracle": "scorer self-test only; never a result",
     "bedrock": "evaluation-only: AWS Service Terms §50.5 restricts training on Bedrock outputs (no permission requested)",
 }
+
+# HF Router providers verified 2026-12-07 from primary-source ToS (datasets/licences.md).
+HF_TRAINING_PERMITTED_PROVIDERS = {"akashml"}
+HF_EVAL_ONLY_PROVIDERS = {"amazon-bedrock", "bedrock", "reka", "morph", "relace"}
 
 
 def largest_remainder_bp(counts: dict[str, int], options: list[str]) -> dict[str, int]:
@@ -108,6 +129,148 @@ class Bedrock:
         return None, usage
 
 
+def _extract_json_text(text: str) -> str:
+    """Strip optional <think>...</think> blocks or ```json fences from a chat completion."""
+    s = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", s, flags=re.S)
+    if m:
+        return m.group(1).strip()
+    return s
+
+
+class OpenAIChat:
+    """OpenAI-compatible chat completions teacher (used for --teacher hf-router and --teacher local)."""
+
+    def __init__(self, base_url: str, model: str, api_key: str | None, temperature: float, max_tokens: int,
+                 name: str, use_rights: str, reasoning_effort: str | None = None, logprobs: bool = False,
+                 use_tools: bool = False, transport=None, timeout: int = 180):
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.model = model
+        self.api_key = api_key
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.name = name
+        self.use_rights = use_rights
+        self.reasoning_effort = reasoning_effort
+        self.logprobs = logprobs
+        self.use_tools = use_tools
+        self.transport = transport
+        self.timeout = timeout
+
+    def _post(self, payload: dict) -> dict:
+        if self.transport is not None:
+            return self.transport(self.url, payload)
+        body = json.dumps(payload).encode("utf-8")
+        headers = {"Content-Type": "application/json", "User-Agent": "arkavo-cognition/0.1"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        for attempt in range(5):
+            req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 500, 502, 503, 504) and attempt < 4:
+                    time.sleep(min(2.0 ** attempt + random.random() * 0.25, 16.0))
+                    continue
+                detail = e.read().decode("utf-8", errors="replace")[:200]
+                raise RuntimeError(f"HTTP {e.code}: {detail}") from e
+            except urllib.error.URLError as e:
+                if attempt < 4:
+                    time.sleep(min(2.0 ** attempt, 8.0))
+                    continue
+                raise
+        raise RuntimeError("exhausted retries")
+
+    def answer(self, request: dict) -> tuple[dict | None, dict]:
+        schema = answer_schema(request)
+        payload: dict = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": render(request)},
+            ],
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+        }
+        if self.use_tools:
+            payload["tools"] = [{"type": "function", "function": {
+                "name": "answer", "description": "Submit one option id per question.", "parameters": schema}}]
+            payload["tool_choice"] = {"type": "function", "function": {"name": "answer"}}
+        else:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "strict": True, "schema": schema},
+            }
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
+        if self.logprobs:
+            payload["logprobs"] = True
+            payload["top_logprobs"] = 5
+
+        started = time.monotonic()
+        resp = self._post(payload)
+        usage = dict(resp.get("usage", {}))
+        usage["latency_ms"] = int((time.monotonic() - started) * 1000)
+        choices = resp.get("choices") or []
+        if not choices:
+            usage["error"] = "no choices"
+            return None, usage
+        ch = choices[0]
+        usage["stop_reason"] = ch.get("finish_reason", "")
+        if self.logprobs and isinstance(ch.get("logprobs"), dict):
+            content_lp = ch["logprobs"].get("content") or []
+            usage["logprobs_count"] = len(content_lp)
+            usage["logprobs_tail"] = [
+                {"token": t.get("token"), "logprob": t.get("logprob"),
+                 "top": [(x.get("token"), x.get("logprob")) for x in (t.get("top_logprobs") or [])[:5]]}
+                for t in content_lp[-32:]
+            ]
+        msg = ch.get("message") or {}
+        tool_calls = msg.get("tool_calls") or []
+        if tool_calls:
+            fn = tool_calls[0].get("function") or {}
+            return parse_reply(fn.get("arguments"), request), usage
+        content = msg.get("content")
+        if isinstance(content, str) and content.strip():
+            return parse_reply(_extract_json_text(content), request), usage
+        usage["error"] = "empty message content"
+        return None, usage
+
+
+def hf_router_rights(provider: str, eval_only: bool, provider_tos_verified: bool) -> str:
+    p = provider.lower().strip()
+    if p in HF_EVAL_ONLY_PROVIDERS:
+        if not eval_only:
+            raise ValueError(
+                f"provider {provider!r} is restricted for training ({p} ToS / §50.5); pass --eval-only to score only"
+            )
+        return f"evaluation-only: provider {p} restricts training on outputs"
+    if p in HF_TRAINING_PERMITTED_PROVIDERS:
+        if eval_only:
+            return f"evaluation-only (requested): HF Router pinned to {p} (open weights; ToS verified 2026-12-07)"
+        return f"training-permitted: HF Router pinned to {p} (open weights; ToS verified 2026-12-07 in datasets/licences.md)"
+    if eval_only:
+        return f"evaluation-only: HF Router pinned to {p} (provider ToS not yet verified for training)"
+    if not provider_tos_verified:
+        raise ValueError(
+            f"provider {provider!r} ToS is not in HF_TRAINING_PERMITTED_PROVIDERS ({sorted(HF_TRAINING_PERMITTED_PROVIDERS)}); "
+            "pass --eval-only, or verify its ToS in datasets/licences.md and pass --provider-tos-verified"
+        )
+    return f"training-permitted (caller verified ToS): HF Router pinned to {p}"
+
+
+def local_rights(model_id: str, eval_only: bool, licence_verified: bool) -> str:
+    if eval_only:
+        return f"evaluation-only: local model {model_id}"
+    if not licence_verified:
+        raise ValueError(
+            f"local model {model_id!r} licence is not attested; pass --eval-only, "
+            "or verify its open-weights licence in datasets/licences.md and pass --provider-tos-verified"
+        )
+    return f"training-permitted (caller verified licence): local model {model_id}"
+
+
 def parse_reply(reply, request: dict) -> dict | None:
     """Accept {"answers": {...}}, the same as a JSON string, or a flat {key: option} map.
 
@@ -132,17 +295,24 @@ def parse_reply(reply, request: dict) -> dict | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--teacher", choices=["uniform", "oracle", "bedrock"], required=True)
+    ap.add_argument("--teacher", choices=["uniform", "oracle", "bedrock", "hf-router", "local"], required=True)
     ap.add_argument("--requests", type=pathlib.Path, required=True, nargs="+")
     ap.add_argument("--out", type=pathlib.Path, required=True)
     ap.add_argument("--key", type=pathlib.Path, nargs="*", default=[], help="answer keys (oracle only)")
     ap.add_argument("--model-id")
+    ap.add_argument("--provider", help="required for hf-router (e.g. akashml); explicitly pinned so Bedrock is never a silent fallback")
+    ap.add_argument("--base-url", default="http://127.0.0.1:8080/v1", help="OpenAI-compatible base URL (--teacher local)")
     ap.add_argument("--region")
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-tokens", type=int, default=512)
+    ap.add_argument("--reasoning-effort", choices=["low", "medium", "high"], help="reasoning effort for hf-router/local")
+    ap.add_argument("--logprobs", action="store_true", help="request top-5 token logprobs (hf-router/local pilot)")
+    ap.add_argument("--use-tools", action="store_true", help="use forced function call instead of json_schema (hf-router/local)")
+    ap.add_argument("--eval-only", action="store_true", help="mark hf-router output as evaluation-only (required for restricted/unverified providers)")
+    ap.add_argument("--provider-tos-verified", action="store_true", help="attest that an unlisted hf-router provider ToS permits training")
     ap.add_argument("--tool-choice", choices=["tool", "any", "auto"], default="tool")
-    ap.add_argument("--workers", type=int, default=1, help="requests in flight at once (bedrock)")
+    ap.add_argument("--workers", type=int, default=1, help="requests in flight at once")
     ap.add_argument("--limit", type=int, help="first N requests per file (smoke runs)")
     args = ap.parse_args()
     if args.samples > 1 and args.temperature == 0:
@@ -154,10 +324,57 @@ def main() -> int:
         if not args.key:
             ap.error("--key is required for oracle")
         teacher = Oracle(args.key)
-    else:
+    elif args.teacher == "bedrock":
         if not args.model_id:
             ap.error("--model-id is required for bedrock")
         teacher = Bedrock(args.model_id, args.region, args.temperature, args.max_tokens, args.tool_choice)
+    elif args.teacher == "hf-router":
+        if not args.model_id:
+            ap.error("--model-id is required for hf-router (e.g. Amazon-FMR/Ergo)")
+        if not args.provider:
+            ap.error("--provider is required for hf-router so requests are explicitly pinned (e.g. --provider akashml)")
+        token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN")
+        if not token:
+            tok_file = pathlib.Path.home() / ".cache" / "huggingface" / "token"
+            if tok_file.exists():
+                token = tok_file.read_text().strip()
+        if not token:
+            ap.error("HF_TOKEN env var or ~/.cache/huggingface/token is required for hf-router")
+        try:
+            use_rights = hf_router_rights(args.provider, args.eval_only, args.provider_tos_verified)
+        except ValueError as e:
+            ap.error(str(e))
+        pinned_model = f"{args.model_id}:{args.provider}"
+        teacher = OpenAIChat(
+            base_url="https://router.huggingface.co/v1",
+            model=pinned_model,
+            api_key=token,
+            temperature=args.temperature,
+            max_tokens=args.max_tokens,
+            name=f"hf-router:{pinned_model}",
+            use_rights=use_rights,
+            reasoning_effort=args.reasoning_effort,
+            logprobs=args.logprobs,
+            use_tools=args.use_tools,
+        )
+    else:  # local
+        model_id = args.model_id or "Qwen4-35B-A3B"
+        try:
+            use_rights = local_rights(model_id, args.eval_only, args.provider_tos_verified)
+        except ValueError as e:
+            ap.error(str(e))
+        teacher = OpenAIChat(
+            base_url=args.base_url,
+            model=model_id,
+            api_key=os.environ.get("OPENAI_API_KEY"),
+            temperature=args.temperature,
+            max_tokens=args.max_tokens,
+            name=f"local:{model_id}",
+            use_rights=use_rights,
+            reasoning_effort=args.reasoning_effort,
+            logprobs=args.logprobs,
+            use_tools=args.use_tools,
+        )
 
     requests = []
     for path in args.requests:
@@ -202,10 +419,16 @@ def run(teacher, requests: list[dict], args) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     invalid, errors = 0, collections.Counter()
     with args.out.open("w") as out:
-        out.write(json.dumps({"header": {"teacher": teacher.name, "use": RIGHTS[args.teacher],
-                                         "samples": args.samples, "temperature": args.temperature,
-                                         "requests": [str(p) for p in args.requests],
-                                         "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}}) + "\n")
+        use_rights = getattr(teacher, "use_rights", RIGHTS.get(args.teacher, "unspecified"))
+        header = {"teacher": teacher.name, "use": use_rights,
+                  "samples": args.samples, "temperature": args.temperature,
+                  "requests": [str(p) for p in args.requests],
+                  "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if getattr(args, "reasoning_effort", None):
+            header["reasoning_effort"] = args.reasoning_effort
+        if getattr(args, "logprobs", False):
+            header["logprobs"] = True
+        out.write(json.dumps({"header": header}) + "\n")
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
             # map keeps input order, so output files are comparable line by line across runs
             for n, rows in enumerate(pool.map(lambda r: answer_request(teacher, r, args.samples), requests), 1):

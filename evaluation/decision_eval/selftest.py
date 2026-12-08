@@ -110,6 +110,63 @@ def main() -> int:
         g = next(v for k, v in m.items() if k.endswith("/any") and k.startswith("all"))
         check("all-failed run scores zero on choice", g["choice_top1"] == 0.0)
         check("all-failed run scores zero on noul", g["noul_acc"] == 0.0)
+
+    # OpenAI-compatible adapter (hf-router + local Qwen4): structured JSON, <think> stripping, logprobs, rights guards.
+    sent_payloads = []
+    def fake_transport(url, payload):
+        sent_payloads.append((url, payload))
+        return {
+            "choices": [{
+                "finish_reason": "stop",
+                "message": {"content": "<think>short reasoning</think>\n```json\n" + json.dumps({"answers": GOOD}) + "\n```"},
+                "logprobs": {"content": [{"token": "comfort", "logprob": -0.05, "top_logprobs": [{"token": "comfort", "logprob": -0.05}, {"token": "listen", "logprob": -3.0}]}]},
+            }],
+            "usage": {"prompt_tokens": 120, "completion_tokens": 45},
+        }
+
+    hf = run.OpenAIChat(
+        base_url="https://router.huggingface.co/v1",
+        model="Amazon-FMR/Ergo:akashml",
+        api_key="test-token",
+        temperature=0.0,
+        max_tokens=2048,
+        name="hf-router:Amazon-FMR/Ergo:akashml",
+        use_rights=run.hf_router_rights("akashml", eval_only=False, provider_tos_verified=False),
+        reasoning_effort="low",
+        logprobs=True,
+        transport=fake_transport,
+    )
+    rows = run.answer_request(hf, REQUEST, samples=1)
+    check("hf-router strips <think> + fence and parses valid JSON", all(x["valid"] for x in rows))
+    check("hf-router pins model:provider and sends reasoning_effort + logprobs",
+          sent_payloads[0][1]["model"] == "Amazon-FMR/Ergo:akashml"
+          and sent_payloads[0][1]["reasoning_effort"] == "low"
+          and sent_payloads[0][1]["logprobs"] is True)
+    check("hf-router records logprobs_count in usage", rows[0]["usage"].get("logprobs_count") == 1)
+
+    # Rights guard: Bedrock, Reka, and Relace must be rejected unless --eval-only is passed (even with --provider-tos-verified).
+    for blocked in ("amazon-bedrock", "reka", "relace"):
+        threw = False
+        try:
+            run.hf_router_rights(blocked, eval_only=False, provider_tos_verified=True)
+        except ValueError:
+            threw = True
+        check(f"hf-router rejects {blocked} without --eval-only", threw)
+    check("hf-router allows amazon-bedrock with --eval-only",
+          "evaluation-only" in run.hf_router_rights("amazon-bedrock", eval_only=True, provider_tos_verified=False))
+    check("hf-router allows akashml for training",
+          "training-permitted" in run.hf_router_rights("akashml", eval_only=False, provider_tos_verified=False))
+
+    # Local teacher rights guard: requires --eval-only or explicit licence attestation.
+    threw = False
+    try:
+        run.local_rights("some-model", eval_only=False, licence_verified=False)
+    except ValueError:
+        threw = True
+    check("local rejects unattested model without --eval-only", threw)
+    check("local allows --eval-only", "evaluation-only" in run.local_rights("some-model", eval_only=True, licence_verified=False))
+    check("local allows attested model", "training-permitted" in run.local_rights("Qwen4-35B-A3B", eval_only=False, licence_verified=True))
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 
