@@ -203,6 +203,41 @@ def main() -> int:
     mx.eval(lmb_q)
     check("ModernBertNLI int48 quantization produces finite logits", bool(np.isfinite(np.array(lmb_q[0, :3])).all()))
 
+    # 6. train_cross.build_prompt_and_spans bounds long question + option prefixes within MAX_TOKENS
+    class _DummyEnc:
+        def __init__(self, ids):
+            self.ids = ids
+
+    class _DummyTok:
+        def encode(self, text: str):
+            toks = [10 + (hash(w) % 1000) for w in text.split()]
+            return _DummyEnc([TC.BOS_ID] + toks + [TC.EOS_ID])
+
+    long_q = {
+        "key": "long_choice", "primitive": "choice",
+        "text": " ".join(f"qword{i}" for i in range(200)),
+        "options": [{"id": f"opt_{k}", "text": " ".join(f"opt{k}w{i}" for i in range(120))} for k in range(10)],
+    }
+    long_req = {
+        "request_id": "req-long-1",
+        "observation": {"slots": [{"slot": "context", "text": " ".join(f"sit{i}" for i in range(200))}]},
+        "questions": [long_q],
+    }
+    c_ids, c_spans = TC.build_prompt_and_spans(_DummyTok(), long_req, long_q, add_cues=False)
+    check("train_cross bounds long question+options <= MAX_TOKENS with distinct non-EOS spans",
+          len(c_ids) <= TC.MAX_TOKENS and c_ids[-1] == TC.EOS_ID
+          and len(c_spans) == 10
+          and all(0 < a < b < len(c_ids) - 1 for a, b in c_spans)
+          and len(set(c_spans)) == 10
+          and c_spans[-1][1] <= len(c_ids) - 65)
+    raised = False
+    try:
+        TC.collate([{"ids": [0] * (TC.MAX_TOKENS + 1), "spans": [(1, 2)], "primitive": 1,
+                     "target": np.zeros(TC.MAX_OPTIONS, np.float32), "split": 0.0}])
+    except ValueError:
+        raised = True
+    check("train_cross.collate rejects sequences longer than MAX_TOKENS", raised)
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 

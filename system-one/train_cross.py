@@ -113,23 +113,34 @@ def build_prompt_and_spans(tok, req: dict, q: dict, add_cues: bool = True) -> tu
         e = tok.encode(text).ids
         return e[1:-1] if len(e) >= 2 and e[0] == BOS_ID and e[-1] == EOS_ID else list(e)
 
-    ids.extend(enc_plain(f"Question: {qtext}\n"))
+    q_ids = enc_plain(f"Question: {qtext}\n")[:128]
+    ids.extend(q_ids)
     spans: list[tuple[int, int]] = []
     if q["primitive"] != "noul":
         ids.extend(enc_plain("Options:\n"))
-        for k, (oid, otext) in enumerate(opts):
-            prefix = enc_plain(f"- {oid.replace('_', ' ')}: ")
+        nl = enc_plain("\n")
+        # Leave at least 64 tokens for situation text + 1 for EOS_ID so options never overflow MAX_TOKENS
+        opts_budget = MAX_TOKENS - len(ids) - 1 - 64
+        per_opt = opts_budget // max(1, len(opts))
+        if per_opt < len(nl) + 1:
+            raise ValueError(f"too many options ({len(opts)}) to fit within MAX_TOKENS={MAX_TOKENS} for {req.get('request_id')}/{q['key']}")
+        for oid, otext in opts:
+            prefix = enc_plain(f"- {oid.replace('_', ' ')}: ")[: max(0, per_opt - len(nl) - 1)]
+            body_max = max(1, per_opt - len(prefix) - len(nl))
+            body = enc_plain(otext)[:body_max]
+            if not body:
+                body = enc_plain(oid)[:body_max] or [BOS_ID]
             ids.extend(prefix)
             start = len(ids)
-            body = enc_plain(otext)
-            if not body:
-                body = enc_plain(oid)
             ids.extend(body)
             end = len(ids)
             spans.append((start, end))
-            ids.extend(enc_plain("\n"))
+            ids.extend(nl)
     else:
         spans = [(0, 1), (0, 1)]
+
+    if len(ids) >= MAX_TOKENS:
+        raise ValueError(f"prefix length {len(ids)} >= MAX_TOKENS ({MAX_TOKENS}) for {req.get('request_id')}/{q['key']}")
 
     slots = D.canonical_slots(req, multi_role=True)
     # Order highest-signal dynamic slots first so truncation only trims static/memory tails.
@@ -145,10 +156,11 @@ def build_prompt_and_spans(tok, req: dict, q: dict, add_cues: bool = True) -> tu
     budget = MAX_TOKENS - len(ids) - 1  # reserve 1 for EOS_ID
     if budget > 0:
         ids.extend(sit_ids[:budget])
+    if len(ids) > MAX_TOKENS - 1:
+        raise ValueError(f"sequence length {len(ids) + 1} exceeds MAX_TOKENS ({MAX_TOKENS}) for {req.get('request_id')}/{q['key']}")
     ids.append(EOS_ID)
-    # Clamp spans safely inside len(ids)
     L = len(ids)
-    spans = [(min(a, L - 1), max(min(b, L), min(a, L - 1) + 1)) for a, b in spans]
+    assert L <= MAX_TOKENS and all(0 <= a < b < L for a, b in spans), (L, spans)
     return ids, spans
 
 
@@ -246,6 +258,8 @@ def load_examples(req_paths: list[pathlib.Path], tgt_paths: list[pathlib.Path] |
 def collate(rows: list[dict]) -> dict[str, mx.array]:
     B = len(rows)
     T = max(len(r["ids"]) for r in rows)
+    if T > MAX_TOKENS:
+        raise ValueError(f"batch sequence length {T} exceeds MAX_TOKENS ({MAX_TOKENS})")
     ids = np.full((B, T), PAD_ID, np.int32)
     mask = np.zeros((B, T), np.int32)
     pool = np.zeros((B, MAX_OPTIONS, T), np.float32)
