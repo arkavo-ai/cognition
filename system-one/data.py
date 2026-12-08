@@ -186,14 +186,16 @@ FOCUS_SLOTS = ["journey", "memory", "context"]
 _line_ids: dict[str, np.ndarray] = {}
 
 
+_tok = None
+
+
 def line_ids(text: str) -> np.ndarray:
     """Line number of every token of `text` as encoded (with <s> and </s>, which get -1)."""
     if text not in _line_ids:
-        from tokenizers import Tokenizer
         global _tok
-        if "_tok" not in globals():
-            snap = pathlib.Path.home() / ".cache/huggingface/hub/models--ibm-granite--granite-embedding-30m-english/snapshots/9b5b096411652ec1189c68fcfb90d0a82c5b45af"
-            _tok = Tokenizer.from_file(str(snap / "tokenizer.json"))
+        if _tok is None:
+            from encoder_mlx import tokenizer as _encoder_tokenizer
+            _tok = _encoder_tokenizer()
         enc = _tok.encode(text)
         starts = np.array([text.count("\n", 0, a) if b > a else -1 for a, b in enc.offsets])
         _line_ids[text] = starts

@@ -1,6 +1,6 @@
 # System One, first candidates (started 2026-12-07, ahead of Wednesday)
 
-**Status (end of 2026-12-07):** no System One arm beats the label prior on the development set yet; E2B-S1 is well ahead on accuracy. `sim` does read the situation on held-out Choice, but that gain did not carry over to the development set. The main reason is a shift in label distributions between the stage-2 data and the development key (see the last section). On speed, System One runs on ArkavoAgent on the iPhone 16 Pro Max at about 12 ms per whole decision (p50), against E2B-S1's 1,566 ms on the same phone (see [the last section](#on-arkavoagent-mac-and-iphone-16-pro-max-2026-12-07-evening)). Latencies quoted from the MLX runtime are reference numbers only: MLX is the training framework, not the shipping engine. There have been 6 development looks, plus one read of the development labels, all logged in `dev-looks.jsonl`. Every per-key judgement made after them is informed by the development set.
+**Status (end of 2026-12-07):** no System One arm beats the label prior on the development set yet; E2B-S1 is well ahead on accuracy. `sim` does read the situation on held-out Choice, but that gain did not carry over to the development set. The main reason is a shift in label distributions between the stage-2 data and the development key (see the last section). On speed, System One runs on ArkavoAgent on the iPhone 16 Pro Max at about 12 ms per whole decision (p50), against E2B-S1's 1,566 ms on the same phone (see [the last section](#on-arkavoagent-mac-and-iphone-16-pro-max-2026-12-07-evening)). Latencies quoted from the MLX runtime are reference numbers only: MLX is the training framework, not the shipping engine. There have been 7 logged development-set reads in [`dev-looks.jsonl`](dev-looks.jsonl) (6 model evaluations plus 1 read of the development label distribution). Every per-key judgement made after them is informed by the development set.
 
 **Setup.**
 - **Encoder.** The text encoder is `granite-embedding-30m-english` at revision `9b5b0964`, frozen. Its outputs for
@@ -14,7 +14,7 @@
 - **Training.** Training minimises soft cross-entropy against Qwen's stage-2 teacher distributions (2,910 eligible
   questions). The checkpoint is chosen by held-out NLL on the stage-2 held-out split (1,385 questions).
 - **Development scoring.** The development set is scored through [`system-one/dev_look.py`](../../system-one/dev_look.py),
-  which logs every look to [`dev-looks.jsonl`](dev-looks.jsonl). There have been 4 looks so far. The key is Kimi's
+  which logs every look to [`dev-looks.jsonl`](dev-looks.jsonl) (7 logged reads total; see Status above). The key is Kimi's
   unanimous labels; split-vote items are skipped.
 
 ## Results
@@ -271,11 +271,12 @@ is 0.821, and E2B-S1 is at 0.835. E2B-S1's advantage over the prior sits almost 
   goal is being asked about, and there are only 107 training targets. Next, on held-out: score the options against
   the journey line most similar to the question, then grow the core from that.
 
-**A decision to make: the training data.** The fix is better-balanced situations, not a different teacher.
+**Decision (2026-12-07): the training data.** The fix is better-balanced situations, not a different evaluation key.
 - **Primary path:** generate simulator situations balanced for `dialogue_intent`, `should_speak` and failed goals,
-  and label them with an approved teacher. That means Ergo's self-hosted open weights, which its licence permits; Bedrock
-  and Gemini stay evaluation-only, because outreach to AWS and Google was cancelled. For the character role, the
-  existing stage-2 teacher (Qwen3.8-27B, Apache 2.0, run locally) can label rebalanced Game of Mods situations now. Kimi stays retired.
+  and label them with Apache-2.0 / permissively licensed teachers: **Qwen4-35B-A3B** (Apache 2.0, run locally) for
+  rebalanced Game of Mods character situations now, and **Amazon Ergo open weights on SageMaker** (permitted under the
+  Amazon Ergo Open-Weights License) for the four new roles. Bedrock and Gemini stay evaluation-only, because outreach
+  to AWS and Google was cancelled. Kimi stays retired.
 - **E2B-S1's stage-1 data:** it is public, not synthetic. BoolQ (9.4k rows) is CC-BY-SA-3.0, a share-alike licence,
   so it can only ever be a non-shipping diagnostic. SocialIQa (33.4k) and HelpSteer2 (20.3k) are CC-BY-4.0. Any use
   needs a ruling against "synthetic-only training".

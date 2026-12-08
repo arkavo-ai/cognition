@@ -17,3 +17,11 @@ The comparison behind these picks, with figures not checked here, is internal.
 **Rule.** The card's YAML is the licence record unless the repository has a LICENSE file. A conversion tool is
 recorded separately from the model it converts: `Blaizzy/mlx-embeddings` is GPL-3.0 (its LICENSE file, checked 2026-12-07), so it is not linked into any
 shipped binary.
+
+## Teachers (synthetic labelling), checked 2026-12-07
+
+| Model | Licence | Notes | Status |
+| --- | --- | --- | --- |
+| `Qwen/Qwen4-35B-A3B` | Apache-2.0 | ~35B MoE core (~3–3.8B active), natively multimodal; run locally for rebalanced character situations | **Approved** for training labels |
+| `Qwen/Qwen3.8-27B` | Apache-2.0 | Produced existing E2B-S1 stage-2 training targets (818 situations) | **Approved** (existing split) |
+| `Amazon-FMR/Ergo` (open weights) | Amazon Ergo Open-Weights License | No output/training restriction (MaaS >$20M revenue clause only); self-hosted on SageMaker | **Approved** for training labels (self-hosted only; Bedrock stays eval-only under §50.5) |
