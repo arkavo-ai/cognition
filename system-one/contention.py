@@ -53,12 +53,12 @@ def dialogue(name):
                E2B_S1_PACK=str(aa / "experiments/e2b-s1/runs/system-one-pack-v3"))
     with open(args.out / f"{name}.log", "w") as log:
         subprocess.run([str(bench), "--s1-crowd"], cwd=aa, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
-    # Sanitize machine hostname and absolute local workspace paths before committing artifacts
+    # Sanitize machine identity and absolute local paths before committing artifacts
     data = json.loads(out_json.read_text())
     if "host" in data:
-        data["host"] = subprocess.run(["sysctl", "-n", "hw.model"], capture_output=True, text=True).stdout.strip() or "mac-host"
+        data["host"] = "redacted"
     if isinstance(data.get("pack"), str) and str(aa) in data["pack"]:
-        data["pack"] = data["pack"].replace(str(aa), "../arkavo-agent")
+        data["pack"] = data["pack"].replace(str(aa), "<arkavo-agent>")
     out_json.write_text(json.dumps(data, indent=2) + "\n")
 
 
