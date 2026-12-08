@@ -77,13 +77,14 @@ bool is_unicode_letter(uint32_t cp) {
   if (cp == 0x00AA || cp == 0x00B5 || cp == 0x00BA) return true;
   if ((cp >= 0x00C0 && cp <= 0x00D6) || (cp >= 0x00D8 && cp <= 0x00F6) || (cp >= 0x00F8 && cp <= 0x02C1)) return true;
   if ((cp >= 0x02C6 && cp <= 0x02D1) || (cp >= 0x02E0 && cp <= 0x02E4)) return true;
-  if (cp >= 0x0370 && cp <= 0x052F) return true;  // Greek, Cyrillic
-  if (cp >= 0x0530 && cp <= 0x1FFF) {
-    // Exclude common non-letter punctuation marks inside this range if needed; mostly scripts
-    return true;
-  }
-  if (cp >= 0x3040 && cp <= 0x9FFF) return true;  // Hiragana, Katakana, CJK
-  if (cp >= 0xAC00 && cp <= 0xD7AF) return true;  // Hangul
+  // Greek & Coptic, Cyrillic (letters only; exclude combining marks U+0300..036F & U+0483..0489)
+  if ((cp >= 0x0370 && cp <= 0x0377) || (cp >= 0x037A && cp <= 0x037D) || cp == 0x037F ||
+      (cp >= 0x0386 && cp <= 0x03FF) || (cp >= 0x0400 && cp <= 0x0481) || (cp >= 0x048A && cp <= 0x052F)) return true;
+  // Latin Extended Additional, Greek Extended
+  if ((cp >= 0x1E00 && cp <= 0x1EFF) || (cp >= 0x1F00 && cp <= 0x1FFF)) return true;
+  // Hiragana, Katakana, CJK Unified Ideographs (exclude combining voice marks U+3099..309C & punctuation)
+  if ((cp >= 0x3041 && cp <= 0x3096) || (cp >= 0x30A1 && cp <= 0x30FA) ||
+      (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0xAC00 && cp <= 0xD7AF)) return true;
   return false;
 }
 
@@ -255,8 +256,11 @@ void RobertaTokenizer::load(const std::string& tokenizer_json_path) {
 }
 
 std::vector<std::string> RobertaTokenizer::bpe(const std::string& token_unicode) const {
-  auto it = bpe_cache_.find(token_unicode);
-  if (it != bpe_cache_.end()) return it->second;
+  {
+    std::lock_guard<std::mutex> lock(bpe_mu_);
+    auto it = bpe_cache_.find(token_unicode);
+    if (it != bpe_cache_.end()) return it->second;
+  }
 
   // Split UTF-8 encoded byte-level string into individual Unicode codepoint strings.
   std::vector<std::string> word;
@@ -267,6 +271,8 @@ std::vector<std::string> RobertaTokenizer::bpe(const std::string& token_unicode)
     i += len;
   }
   if (word.size() <= 1) {
+    std::lock_guard<std::mutex> lock(bpe_mu_);
+    if (bpe_cache_.size() >= MAX_BPE_CACHE) bpe_cache_.clear();
     bpe_cache_.emplace(token_unicode, word);
     return word;
   }
@@ -298,7 +304,11 @@ std::vector<std::string> RobertaTokenizer::bpe(const std::string& token_unicode)
     word = std::move(next_word);
   }
 
-  bpe_cache_.emplace(token_unicode, word);
+  {
+    std::lock_guard<std::mutex> lock(bpe_mu_);
+    if (bpe_cache_.size() >= MAX_BPE_CACHE) bpe_cache_.clear();
+    bpe_cache_.emplace(token_unicode, word);
+  }
   return word;
 }
 

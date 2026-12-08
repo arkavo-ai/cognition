@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -71,8 +72,14 @@ class SystemOne {
   const RobertaTokenizer& tokenizer() const { return tok_; }
   const GraniteEncoder& encoder() const { return enc_; }
   const SimHead& head() const { return head_; }
-  size_t static_cache_size() const { return static_cache_.size(); }
-  void clear_static_cache() { static_cache_.clear(); }
+  size_t static_cache_size() const {
+    std::lock_guard<std::mutex> lock(mu_);
+    return static_cache_.size();
+  }
+  void clear_static_cache() {
+    std::lock_guard<std::mutex> lock(mu_);
+    static_cache_.clear();
+  }
 
   static std::vector<OptionSpec> options_of(const Json& question);
   static std::string catalog_key(const std::string& key);
@@ -88,6 +95,8 @@ class SystemOne {
   std::unordered_map<std::string, int32_t> key_map_;
   int32_t unknown_key_id_ = 0;
 
+  static constexpr size_t MAX_STATIC_CACHE = 4096;
+  mutable std::mutex mu_;
   std::unordered_map<std::string, EncodedText> static_cache_;
 
   std::vector<EncodedText> encode_texts(const std::vector<std::string>& texts) const;

@@ -62,6 +62,10 @@ void s1_free_string(char* str) {
   std::free(str);
 }
 
+void s1_clear_cache(s1_engine_t* engine) {
+  if (engine) engine->impl.clear_static_cache();
+}
+
 void s1_free(s1_engine_t* engine) {
   delete engine;
 }

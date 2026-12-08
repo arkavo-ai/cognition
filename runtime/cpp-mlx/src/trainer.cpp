@@ -171,9 +171,18 @@ std::vector<SplitRow> parse_split(
       }
 
       auto opts = SystemOne::options_of(q);
+      if (static_cast<int>(opts.size()) > SystemOne::MAX_OPTIONS) {
+        throw std::runtime_error("Too many options for request " + rid + " key " + qk +
+                                 ": " + std::to_string(opts.size()));
+      }
       std::vector<float> probs;
       for (const auto& bp : it->second.at("distribution_bp").as_array()) {
         probs.push_back(static_cast<float>(bp.as_double()) / 10000.0f);
+      }
+      if (probs.size() != opts.size()) {
+        throw std::runtime_error("distribution_bp length mismatch for request " + rid +
+                                 " key " + qk + ": got " + std::to_string(probs.size()) +
+                                 ", expected " + std::to_string(opts.size()));
       }
       rows.push_back({by_slot, qk, q.at("text").as_string(), pid, kid, std::move(opts), std::move(probs)});
     }

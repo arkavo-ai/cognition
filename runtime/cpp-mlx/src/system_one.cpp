@@ -160,6 +160,7 @@ bool SystemOne::is_dynamic(const std::string& slot) const {
 
 void SystemOne::load_pack(const std::string& pack_dir, int bits,
                           const std::string& encoder_override) {
+  std::lock_guard<std::mutex> lock(mu_);
   std::string dir = pack_dir;
   while (!dir.empty() && dir.back() == '/') dir.pop_back();
 
@@ -248,6 +249,10 @@ void SystemOne::warm_static(const std::vector<std::string>& texts) {
   }
   if (todo.empty()) return;
 
+  if (static_cache_.size() + todo.size() > MAX_STATIC_CACHE) {
+    static_cache_.clear();
+  }
+
   // Sort by length so short options/questions never get padded to long persona slots.
   std::sort(todo.begin(), todo.end(), [](const std::string& a, const std::string& b) {
     return a.size() < b.size();
@@ -271,6 +276,9 @@ void SystemOne::warm_static(const std::vector<std::string>& texts) {
 const EncodedText& SystemOne::get_static(const std::string& text) {
   auto it = static_cache_.find(text);
   if (it != static_cache_.end()) return it->second;
+  if (static_cache_.size() >= MAX_STATIC_CACHE) {
+    static_cache_.clear();
+  }
   auto encs = encode_texts({text});
   mx::eval({encs[0].cls, encs[0].tokens});
   auto [ins, _] = static_cache_.emplace(text, std::move(encs[0]));
@@ -278,6 +286,7 @@ const EncodedText& SystemOne::get_static(const std::string& text) {
 }
 
 std::map<std::string, std::vector<std::pair<std::string, float>>> SystemOne::decide(const Json& request) {
+  std::lock_guard<std::mutex> lock(mu_);
   std::unordered_map<std::string, std::string> by_slot;
   for (const auto& s : request.at("observation").at("slots").as_array()) {
     by_slot[s.at("slot").as_string()] = s.at("text").as_string();
@@ -578,14 +587,15 @@ std::map<std::string, std::vector<std::pair<std::string, float>>> SystemOne::dec
             mx::add(mx::sum(mx::multiply(gq, qk_emb), -1, true),
                     mx::add(mx::matmul(gq, mx::transpose(qout_w)), qout_b)),
             mx::take(noul_bias_w, key_ids, 0));
-        mx::array noul = mx::concatenate({yes, mx::zeros({f_opt.shape(0), f_opt.shape(1) - 1}, mx::float32)}, 1);
+        mx::array col_idx = mx::expand_dims(mx::arange(MAX_OPTIONS, mx::int32), 0);
+        mx::array noul = mx::where(mx::equal(col_idx, mx::array(0, mx::int32)), yes, zero);
 
         mx::array is_noul = mx::expand_dims(mx::equal(prim, mx::array(0, mx::int32)), 1);
         mx::array logits = mx::where(is_noul, noul, opt);
         logits = mx::where(mx::greater(omask, zero), logits, mx::array(-1e9f));
         return {mx::softmax(logits, -1)};
       },
-      /*shapeless=*/false);
+      /*shapeless=*/true);
 
   mx::array probs = compiled_post({
       ovec, f_opt_raw, f_q_raw, omask, real, prim_arr, key_arr,

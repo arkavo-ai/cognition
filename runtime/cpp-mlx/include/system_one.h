@@ -33,6 +33,9 @@ char* s1_decide_json(s1_engine_t* engine, const char* request_json, char* err_bu
 /* Free a string returned by s1_decide_json(). */
 void s1_free_string(char* str);
 
+/* Clear the engine's cached static text embeddings (thread-safe). */
+void s1_clear_cache(s1_engine_t* engine);
+
 /* Destroy a loaded engine and release Metal/MLX buffers. */
 void s1_free(s1_engine_t* engine);
 

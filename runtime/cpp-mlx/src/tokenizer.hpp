@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -38,7 +39,9 @@ class RobertaTokenizer {
   std::string byte_to_utf8_[256];
   std::unordered_map<std::string, uint8_t> utf8_to_byte_;
 
+  mutable std::mutex bpe_mu_;
   mutable std::unordered_map<std::string, std::vector<std::string>> bpe_cache_;
+  static constexpr size_t MAX_BPE_CACHE = 32768;
 
   void init_byte_tables();
   std::vector<std::string> bpe(const std::string& token_unicode) const;
