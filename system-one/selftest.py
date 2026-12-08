@@ -145,6 +145,99 @@ def main() -> int:
         )
         check("teacher_to_targets rejects evaluation-only predictions", proc.returncode != 0 and not out_p.exists())
 
+    # 5. Pairwise NLI backbones (BertNLI & ModernBertNLI), permutation equivariance, numeric cues
+    import bert_nli_mlx as B_NLI
+    import modernbert_nli_mlx as MB_NLI
+    import train_cross as TC
+    import train_nli as TN
+
+    cues = TC.format_numeric_cues({"features": {
+        "char_count": 310, "limit_chars": 280,
+        "amount_minor": 180000, "budget_remaining_minor": 150000,
+        "local_hour": 2, "quiet_hours_start_hour": 22, "quiet_hours_end_hour": 7,
+        "strike_count": 3, "ban_review_threshold_strikes": 3,
+        "dwell_s": 12, "reading_time_est_s": 30,
+    }})
+    check("format_numeric_cues detects all 5 relational rules",
+          len(cues) == 5 and any("exceeds limit_chars" in c for c in cues)
+          and any("within 40% negotiate band" in c for c in cues)
+          and any("inside quiet hours" in c for c in cues)
+          and any("reaches ban_review_threshold" in c for c in cues)
+          and any("still reading" in c for c in cues))
+
+    tiny_bert_cfg = {"hidden_size": 64, "num_hidden_layers": 2, "num_attention_heads": 4,
+                     "intermediate_size": 128, "vocab_size": 256, "max_position_embeddings": 64,
+                     "id2label": {"0": "entailment", "1": "not_entailment"}}
+    b_model = TN.PairwiseNLISystemOne(B_NLI.BertNLI(tiny_bert_cfg), dropout=0.0)
+    b_model.eval()
+    row_a = {
+        "request_id": "r1", "key": "k", "primitive": 1, "option_ids": ["a", "b", "c"],
+        "pairs": [([1, 5, 6, 2, 10, 2], [0, 0, 0, 0, 1, 1]),
+                  ([1, 5, 6, 2, 20, 2], [0, 0, 0, 0, 1, 1]),
+                  ([1, 5, 6, 2, 30, 2], [0, 0, 0, 0, 1, 1])],
+        "target": np.zeros(TN.MAX_OPTIONS, np.float32), "split": 0.0, "pad_id": 0,
+    }
+    row_perm = {**row_a, "option_ids": ["c", "a", "b"], "pairs": [row_a["pairs"][2], row_a["pairs"][0], row_a["pairs"][1]]}
+    l1, _ = TN.forward_questions(b_model, TN.collate_questions([row_a]))
+    l2, _ = TN.forward_questions(b_model, TN.collate_questions([row_perm]))
+    mx.eval(l1, l2)
+    p1 = np.array(l1[0, :3])
+    p2 = np.array(l2[0, :3])
+    check("PairwiseNLISystemOne (BertNLI) is permutation-equivariant over options",
+          bool(np.allclose(p2, p1[[2, 0, 1]], atol=1e-5)))
+
+    tiny_mb_cfg = {"hidden_size": 64, "num_hidden_layers": 3, "num_attention_heads": 4,
+                   "intermediate_size": 128, "vocab_size": 256, "global_attn_every_n_layers": 3,
+                   "local_attention": 16, "global_rope_theta": 160000.0, "norm_eps": 1e-5,
+                   "classifier_pooling": "mean", "id2label": {"0": "c", "1": "e", "2": "n"}}
+    mb_model = TN.PairwiseNLISystemOne(MB_NLI.ModernBertNLI(tiny_mb_cfg), dropout=0.0)
+    mb_model.eval()
+    lmb, hmb = TN.forward_questions(mb_model, TN.collate_questions([row_a]))
+    emb_esc = mb_model.escalate_logit(lmb, TN.collate_questions([row_a])["omask"], hmb)
+    mx.eval(lmb, emb_esc)
+    check("PairwiseNLISystemOne (ModernBertNLI 3-class) logits & escalation finite",
+          bool(np.isfinite(np.array(lmb[0, :3])).all()) and bool(np.isfinite(float(emb_esc[0].item()))))
+    mb_model.nli.set_dtype(mx.float16)
+    MB_NLI.quantize(mb_model.nli, 48)
+    lmb_q, _ = TN.forward_questions(mb_model, TN.collate_questions([row_a]))
+    mx.eval(lmb_q)
+    check("ModernBertNLI int48 quantization produces finite logits", bool(np.isfinite(np.array(lmb_q[0, :3])).all()))
+
+    # 6. train_cross.build_prompt_and_spans bounds long question + option prefixes within MAX_TOKENS
+    class _DummyEnc:
+        def __init__(self, ids):
+            self.ids = ids
+
+    class _DummyTok:
+        def encode(self, text: str):
+            toks = [10 + (hash(w) % 1000) for w in text.split()]
+            return _DummyEnc([TC.BOS_ID] + toks + [TC.EOS_ID])
+
+    long_q = {
+        "key": "long_choice", "primitive": "choice",
+        "text": " ".join(f"qword{i}" for i in range(200)),
+        "options": [{"id": f"opt_{k}", "text": " ".join(f"opt{k}w{i}" for i in range(120))} for k in range(10)],
+    }
+    long_req = {
+        "request_id": "req-long-1",
+        "observation": {"slots": [{"slot": "context", "text": " ".join(f"sit{i}" for i in range(200))}]},
+        "questions": [long_q],
+    }
+    c_ids, c_spans = TC.build_prompt_and_spans(_DummyTok(), long_req, long_q, add_cues=False)
+    check("train_cross bounds long question+options <= MAX_TOKENS with distinct non-EOS spans",
+          len(c_ids) <= TC.MAX_TOKENS and c_ids[-1] == TC.EOS_ID
+          and len(c_spans) == 10
+          and all(0 < a < b < len(c_ids) - 1 for a, b in c_spans)
+          and len(set(c_spans)) == 10
+          and c_spans[-1][1] <= len(c_ids) - 65)
+    raised = False
+    try:
+        TC.collate([{"ids": [0] * (TC.MAX_TOKENS + 1), "spans": [(1, 2)], "primitive": 1,
+                     "target": np.zeros(TC.MAX_OPTIONS, np.float32), "split": 0.0}])
+    except ValueError:
+        raised = True
+    check("train_cross.collate rejects sequences longer than MAX_TOKENS", raised)
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 
