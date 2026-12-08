@@ -1,0 +1,130 @@
+{
+  "shared_interface": {
+    "request_schema": "arkavo.cognition.decision-request/0.1",
+    "record_schema": "arkavo.cognition.decision-record/0.1",
+    "formal_verification": [
+      "torg-core 1:1 predicate vector",
+      "SMT-LIB 2 (QF_LIA) via Z3",
+      "Lean 4 spec (runtime/formal/PolicyGate.lean)"
+    ]
+  },
+  "demos": [
+    {
+      "demo": "physical_sensor_attention",
+      "mac_hosted_pipeline_p95_ms": 38.6,
+      "calm_case": {
+        "allowed": true,
+        "outcome": {
+          "kind": "answer",
+          "choice": "no"
+        },
+        "distribution": [
+          {
+            "option": "yes",
+            "bp": 400
+          },
+          {
+            "option": "no",
+            "bp": 9600
+          }
+        ],
+        "schema_valid": true
+      },
+      "unexpected_movement_case": {
+        "allowed": true,
+        "outcome": {
+          "kind": "answer",
+          "choice": "yes"
+        },
+        "distribution": [
+          {
+            "option": "yes",
+            "bp": 9300
+          },
+          {
+            "option": "no",
+            "bp": 700
+          }
+        ],
+        "schema_valid": true
+      }
+    },
+    {
+      "demo": "virtual_game_of_mods",
+      "routine_non_escalation": {
+        "request_id": "c36a45c3-7c1b-54d1-a108-25785647ced9",
+        "key": "commit_flag",
+        "s1_escalate_p": 0.4665,
+        "allowed": true,
+        "outcome": {
+          "kind": "answer",
+          "choice": "none"
+        },
+        "latency_ms": 11.4,
+        "schema_valid": true
+      },
+      "complex_escalation_to_s2": {
+        "request_id": "36387c6a-176f-554f-84c4-d292bafaf27d",
+        "key": "dialogue_intent",
+        "s1_escalate_p": 0.79145,
+        "allowed": true,
+        "outcome": {
+          "kind": "escalate",
+          "escalated_to": "gemma4-12b-local",
+          "reason": "low_confidence_or_ambiguity"
+        },
+        "schema_valid": true
+      },
+      "blocked_unlisted_flag": {
+        "allowed": false,
+        "blocked_reasons": [
+          "unlisted_flag_commit:unauthorized_god_mode_flag"
+        ],
+        "outcome": {
+          "kind": "no_answer",
+          "fallback": "policy_block",
+          "reason": "unlisted_flag_commit"
+        },
+        "schema_valid": true
+      }
+    },
+    {
+      "demo": "economic_arkavo_commerce",
+      "within_authority_proposal": {
+        "allowed": true,
+        "outcome": {
+          "kind": "answer",
+          "choice": "buy"
+        },
+        "proposal": {
+          "authority_ref": "purchase-authority:fixture-0001",
+          "offer_id": "offer:fixture-0007",
+          "term_months": 12,
+          "amount_minor": 1200,
+          "currency": "USD"
+        },
+        "z3_formal": {
+          "smt_check": "sat"
+        },
+        "schema_valid": true
+      },
+      "over_cap_proposal_blocked": {
+        "allowed": false,
+        "blocked_reasons": [
+          "amount_exceeds_signed_authority_cap"
+        ],
+        "outcome": {
+          "kind": "no_answer",
+          "fallback": "policy_block",
+          "reason": "amount_exceeds_signed_authority_cap"
+        },
+        "z3_formal": {
+          "smt_check": "sat",
+          "unsafe_allow_check": "unsat"
+        },
+        "schema_valid": true
+      }
+    }
+  ],
+  "audit_entries_logged": 7
+}
