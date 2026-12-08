@@ -10,6 +10,7 @@ All content is synthetic. All people, organisations, products, and places are fi
 - **Authoring:** Dynamic text slots rewritten in fresh, varied prose by `Qwen/Qwen4-35B-A3B:akashml` (`Apache-2.0`, ToS-verified AkashML) via [`../llm_roles_gen.py`](../llm_roles_gen.py), validated against [`../schema/decision-request.schema.json`](../schema/decision-request.schema.json) (`119/119` pass). Measured disjointness: `0/24` principal overlap, `0/24` world overlap, `0/119` request-id overlap, `0` dynamic sentence overlap (`>= 35` chars, digits normalised) against `eval-new-roles-v0`, and `3` short normalised clauses against the subsequently re-authored `synth-llm-v1` training set (`llm_roles_gen.py` now also blocks `eval-new-roles-v1` sentences during `--mode train`).
 - **Answer keys (`*.key.jsonl`, gitignored):** Produced independently by `Amazon-FMR/Ergo:akashml` (`K=3`, `--reasoning-effort low`). Unanimous `3/3` votes are marked `clear`; split `2/1` votes are marked `contested`.
 - **Governance:** Answer keys are never inspected item-by-item during development or model selection. Any score read on this split is logged in `experiments/system-one-2026-12-09/dev-looks.jsonl`.
+- **Comparability caveat:** Because `v1` is authored by `Qwen4-35B-A3B` (the same author as `synth-llm-v1`) on `synth_roles.py` scenario families and labelled by `Ergo` (the same teacher used for training), `v1` is easier than hand-written `eval-new-roles-v0`. Compare models only within `v1` or within `v0`, never across `v1` vs `v0`.
 
 ## Counts
 
