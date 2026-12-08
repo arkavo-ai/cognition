@@ -1,5 +1,5 @@
 {
-  "host" : "pauls-mac-studio-128.local",
+  "host" : "mac-studio-m4-max",
   "keys" : [
     "should_speak",
     "trust_shift",
@@ -9,7 +9,7 @@
   "levelCache" : false,
   "maxConcurrentDecisions" : 4,
   "modelSHA256" : "740185b21d22ceb83a11c3aa62ad5842ef32c70f6096d756bbee85a1e4ec34b8",
-  "pack" : "\/Users\/arkavo\/Projects\/intelligence\/arkavo-agent\/experiments\/e2b-s1\/runs\/system-one-pack-v3",
+  "pack" : "../arkavo-agent/experiments/e2b-s1/runs/system-one-pack-v3",
   "rows" : [
     {
       "buffersPeak" : 3519,

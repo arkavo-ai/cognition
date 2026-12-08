@@ -48,10 +48,18 @@ def s1_loop(name, during=None, seconds=20.0):
 
 
 def dialogue(name):
-    env = dict(os.environ, S1_CROWD_NPCS="0", S1_CROWD_GENERATE="1", S1_CROWD_JSON=str((args.out / f"{name}.json").resolve()),
+    out_json = (args.out / f"{name}.json").resolve()
+    env = dict(os.environ, S1_CROWD_NPCS="0", S1_CROWD_GENERATE="1", S1_CROWD_JSON=str(out_json),
                E2B_S1_PACK=str(aa / "experiments/e2b-s1/runs/system-one-pack-v3"))
     with open(args.out / f"{name}.log", "w") as log:
         subprocess.run([str(bench), "--s1-crowd"], cwd=aa, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+    # Sanitize machine hostname and absolute local workspace paths before committing artifacts
+    data = json.loads(out_json.read_text())
+    if "host" in data:
+        data["host"] = subprocess.run(["sysctl", "-n", "hw.model"], capture_output=True, text=True).stdout.strip() or "mac-host"
+    if isinstance(data.get("pack"), str) and str(aa) in data["pack"]:
+        data["pack"] = data["pack"].replace(str(aa), "../arkavo-agent")
+    out_json.write_text(json.dumps(data, indent=2) + "\n")
 
 
 (args.out / "load-before.txt").write_text(top())
