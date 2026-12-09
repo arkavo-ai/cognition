@@ -39,6 +39,7 @@ def main() -> int:
 
     manifest = json.loads((args.pack / "manifest.json").read_text())
     seq_len = int(manifest["seq_len"])
+    noul_paired = bool(manifest.get("noul_paired", False))
     pkg_path = args.pack / manifest["package"]
     tok_json = args.pack / "tokenizer.json"
     if tok_json.exists():
@@ -59,7 +60,7 @@ def main() -> int:
             ref_map[(o["request_id"], o["key"])] = o["distribution_bp"]
 
     tgt_paths = [args.targets] if args.targets is not None else None
-    rows = TN.load_examples([args.requests], tgt_paths, tok, max_tokens=min(args.max_tokens, seq_len))
+    rows = TN.load_examples([args.requests], tgt_paths, tok, max_tokens=min(args.max_tokens, seq_len), noul_paired=noul_paired)
 
     total = 0
     missing_ref = 0
@@ -90,7 +91,7 @@ def main() -> int:
         latencies_ms.append((time.perf_counter() - t0) * 1000.0)
         margins = out["scaled_margin"].reshape(-1)
 
-        if r["primitive"] == 0:
+        if r["primitive"] == 0 and not noul_paired:
             logits = np.array([margins[0], 0.0], dtype=np.float64)
         else:
             logits = margins.astype(np.float64)

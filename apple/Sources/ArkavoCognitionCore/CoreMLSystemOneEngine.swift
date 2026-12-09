@@ -38,6 +38,7 @@ private struct EscalationHeadWeights: Codable, Sendable {
 /// and zero Python dependency.
 public actor CoreMLSystemOneEngine {
     public let seqLen: Int
+    public let noulPaired: Bool
     public let modelID: String
     public let backendName: String
 
@@ -52,13 +53,18 @@ public actor CoreMLSystemOneEngine {
     ) throws {
         let manifestURL = packDirectory.appendingPathComponent("manifest.json")
         var resolvedSeqLen = seqLen ?? 384
-        if seqLen == nil,
-           let mData = try? Data(contentsOf: manifestURL),
-           let mObj = try? JSONSerialization.jsonObject(with: mData) as? [String: Any],
-           let manifestSeq = mObj["seq_len"] as? Int {
-            resolvedSeqLen = manifestSeq
+        var resolvedNoulPaired = false
+        if let mData = try? Data(contentsOf: manifestURL),
+           let mObj = try? JSONSerialization.jsonObject(with: mData) as? [String: Any] {
+            if seqLen == nil, let manifestSeq = mObj["seq_len"] as? Int {
+                resolvedSeqLen = manifestSeq
+            }
+            if let paired = mObj["noul_paired"] as? Bool {
+                resolvedNoulPaired = paired
+            }
         }
         self.seqLen = resolvedSeqLen
+        self.noulPaired = resolvedNoulPaired
         let vocabURL = packDirectory.appendingPathComponent("vocab.txt")
         let escURL = packDirectory.appendingPathComponent("esc_head.json")
         self.tokenizer = try WordPieceTokenizer(vocabURL: vocabURL)
@@ -162,6 +168,66 @@ public actor CoreMLSystemOneEngine {
             key: key,
             choice: options[bestIdx].id,
             optionProbs: probDict,
+            escalateP: escP,
+            latencyMs: dtMs,
+            backend: backendName
+        )
+    }
+
+    /// Scores a binary yes/no (`noul`) question, matching the pack's `noul_paired` manifest mode.
+    public func decideNoul(
+        key: String,
+        questionText: String,
+        premise: String
+    ) throws -> SystemOneDecision {
+        if noulPaired {
+            return try decide(
+                key: key,
+                questionText: questionText,
+                premise: premise,
+                options: [("yes", "Yes"), ("no", "No")]
+            )
+        }
+        // Legacy single-pair Noul: logits = [scaled_margin, 0.0]
+        let t0 = ProcessInfo.processInfo.systemUptime
+        let idsArray = try MLMultiArray(shape: [1, NSNumber(value: seqLen)], dataType: .int32)
+        let ttArray = try MLMultiArray(shape: [1, NSNumber(value: seqLen)], dataType: .int32)
+        let maskArray = try MLMultiArray(shape: [1, NSNumber(value: seqLen)], dataType: .float32)
+        let enc = tokenizer.encodePair(premise: premise, hypothesis: questionText, seqLen: seqLen)
+        let idsPtr = idsArray.dataPointer.assumingMemoryBound(to: Int32.self)
+        let ttPtr = ttArray.dataPointer.assumingMemoryBound(to: Int32.self)
+        let maskPtr = maskArray.dataPointer.assumingMemoryBound(to: Float.self)
+        for i in 0..<seqLen {
+            idsPtr[i] = enc.inputIDs[i]
+            ttPtr[i] = enc.tokenTypeIDs[i]
+            maskPtr[i] = enc.attentionMask[i]
+        }
+        let provider = try MLDictionaryFeatureProvider(dictionary: [
+            "input_ids": MLFeatureValue(multiArray: idsArray),
+            "token_type_ids": MLFeatureValue(multiArray: ttArray),
+            "attention_mask": MLFeatureValue(multiArray: maskArray),
+        ])
+        let out = try model.prediction(from: provider)
+        guard let marginArr = out.featureValue(for: "scaled_margin")?.multiArrayValue,
+              let pooledArr = out.featureValue(for: "pooled")?.multiArrayValue else {
+            throw NSError(
+                domain: "ArkavoCognitionCore",
+                code: 101,
+                userInfo: [NSLocalizedDescriptionKey: "Core ML System One output missing scaled_margin or pooled"]
+            )
+        }
+        let margin = marginArr[0].doubleValue
+        let pYes = 1.0 / (1.0 + exp(-max(-30.0, min(30.0, margin))))
+        let probs = [pYes, 1.0 - pYes]
+        let hiddenDim = pooledArr.shape.last?.intValue ?? 256
+        var hCtx = [Double](repeating: 0, count: hiddenDim)
+        for d in 0..<hiddenDim { hCtx[d] = pooledArr[d].doubleValue }
+        let escP = Self.computeEscalateP(probs: probs, hCtx: hCtx, head: escHead)
+        let dtMs = (ProcessInfo.processInfo.systemUptime - t0) * 1000.0
+        return SystemOneDecision(
+            key: key,
+            choice: pYes >= 0.5 ? "yes" : "no",
+            optionProbs: ["yes": pYes, "no": 1.0 - pYes],
             escalateP: escP,
             latencyMs: dtMs,
             backend: backendName

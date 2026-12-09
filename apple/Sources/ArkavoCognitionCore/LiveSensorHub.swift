@@ -118,8 +118,9 @@ public final class LiveSensorHub {
         if cameras[camID] == nil {
             cameras[camID] = LiveCameraFeed(id: camID, label: label, connected: false)
         }
-        guard let nwPort = NWEndpoint.Port(rawValue: port) else { return }
-        let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: nwPort)
+        let formattedHost = (host.contains(":") && !host.hasPrefix("[")) ? "[\(host)]" : host
+        guard let wsURL = URL(string: "ws://\(formattedHost):\(port)/") else { return }
+        let endpoint = NWEndpoint.url(wsURL)
         let client = DeviceWebSocketClient(
             camID: camID,
             label: label,
@@ -704,7 +705,9 @@ private actor DeviceWebSocketClient {
 
     func connect() {
         let params = NWParameters.tcp
-        params.includePeerToPeer = true
+        if case .service = endpoint {
+            params.includePeerToPeer = true
+        }
         let wsOptions = NWProtocolWebSocket.Options()
         wsOptions.autoReplyPing = true
         params.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)

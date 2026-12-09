@@ -249,6 +249,37 @@ def main() -> int:
     mx.eval(lmb_q)
     check("ModernBertNLI int48 quantization produces finite logits", bool(np.isfinite(np.array(lmb_q[0, :3])).all()))
 
+    # 5b. Paired Noul (2 pairs) vs legacy single-pair Noul (1 pair) shift-invariance & backward compatibility
+    noul_single_row = {
+        "primitive": 0, "option_ids": ["yes", "no"],
+        "pairs": [([1, 12, 13, 2, 20, 2], [0, 0, 0, 0, 1, 1])],
+        "target": np.array([1.0, 0.0] + [0.0] * 10, np.float32), "split": 0.0, "pad_id": 0,
+    }
+    noul_paired_row = {
+        "primitive": 0, "option_ids": ["yes", "no"],
+        "pairs": [([1, 12, 13, 2, 20, 21, 2], [0, 0, 0, 0, 1, 1, 1]),
+                  ([1, 12, 13, 2, 20, 22, 2], [0, 0, 0, 0, 1, 1, 1])],
+        "target": np.array([1.0, 0.0] + [0.0] * 10, np.float32), "split": 0.0, "pad_id": 0,
+    }
+    b_noul = TN.collate_questions([noul_single_row, noul_paired_row])
+    lg_noul, _ = TN.forward_questions(b_model, b_noul)
+    mx.eval(lg_noul)
+    # Single-pair Noul sets slot 1 == 0.0; paired Noul sets slot 1 from pair 1 margin (not forced to 0)
+    check("collate_questions distinguishes legacy single-pair vs paired Noul",
+          bool(b_noul["noul_single"].tolist() == [True, False])
+          and abs(float(lg_noul[0, 1].item())) < 1e-6
+          and bool(np.isfinite(np.array(lg_noul[1, :2])).all()))
+    # Verify shift invariance of paired Noul softmax when classifier bias shifts
+    p_before = np.array(mx.softmax(lg_noul[1, :2]))
+    orig_bias = b_model.nli.classifier.bias
+    b_model.nli.classifier.bias = orig_bias + mx.array([2.5, -2.5], dtype=orig_bias.dtype)
+    lg_shifted, _ = TN.forward_questions(b_model, b_noul)
+    mx.eval(lg_shifted)
+    p_after = np.array(mx.softmax(lg_shifted[1, :2]))
+    b_model.nli.classifier.bias = orig_bias
+    check("paired Noul probabilities are shift-invariant to classifier bias",
+          float(np.abs(p_before - p_after).max()) < 1e-5)
+
     # 6. train_cross.build_prompt_and_spans bounds long question + option prefixes within MAX_TOKENS
     class _DummyEnc:
         def __init__(self, ids):

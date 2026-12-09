@@ -258,6 +258,15 @@ struct ArkavoCognitionCoreTests {
             #expect(dec.optionProbs.count == 4)
             let probSum = dec.optionProbs.values.reduce(0, +)
             #expect(abs(probSum - 1.0) < 1e-4)
+
+            let noulDec = try await engine.decideNoul(
+                key: "alert_user",
+                questionText: "Should the assistant alert the user now?",
+                premise: "Multi-camera environment -> CORROBORATED_SURPRISE (corroborated=true, high salience)."
+            )
+            #expect(Set(noulDec.optionProbs.keys) == ["yes", "no"])
+            #expect(abs((noulDec.optionProbs["yes"] ?? 0) + (noulDec.optionProbs["no"] ?? 0) - 1.0) < 1e-4)
+            #expect(noulDec.choice == "yes" || noulDec.choice == "no")
             #expect(dec.escalateP >= 0.0 && dec.escalateP <= 1.0)
             #expect(dec.backend == "coreml-ane")
             #expect(dec.latencyMs < 500.0)
