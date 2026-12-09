@@ -1,0 +1,39 @@
+name: PerceptionHubMac
+options:
+  bundleIdPrefix: com.arkavo
+  deploymentTarget:
+    macOS: "26.0"
+  xcodeVersion: "26.0"
+packages:
+  ArkavoCognition:
+    path: ../..
+  ArkavoSensorStream:
+    url: https://github.com/arkavo-org/ArkavoSensorStream
+    from: 0.3.0
+targets:
+  PerceptionHubMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: ArkavoCognition
+        product: ArkavoCognitionCore
+      - package: ArkavoSensorStream
+        product: ArkavoSensorStream
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arkavo.perceptionhub.mac
+        SWIFT_VERSION: "6.0"
+        MACOSX_DEPLOYMENT_TARGET: "26.0"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_APP_SANDBOX: "NO"
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: "Arkavo Perception Hub"
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Discover and stream live camera, IMU, and Vision ANE telemetry from nearby iPhone and iPad Arkavo Sensor devices over LAN."
+    info:
+      path: Info.plist
+      properties:
+        NSBonjourServices:
+          - _arkavo-sensor._tcp
+        NSLocalNetworkUsageDescription: "Discover and stream live camera, IMU, and Vision ANE telemetry from nearby iPhone and iPad Arkavo Sensor devices over LAN."

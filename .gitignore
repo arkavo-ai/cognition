@@ -32,3 +32,10 @@ __pycache__/
 # Evaluation answer keys stay private so they cannot leak into anyone's training data.
 datasets/**/*.key.jsonl
 datasets/**/*.meta.jsonl
+# Native Apple / SwiftPM build artifacts
+apple/.build/
+apple/.swiftpm/
+apple/Package.resolved
+*.xcodeproj
+*.mlpackage
+*.mlmodelc
