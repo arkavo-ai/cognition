@@ -1,8 +1,9 @@
 """Verify held-out decision parity of Core ML System One (.mlpackage) vs MLX reference predictions.
 
-Runs the exported Core ML `h256_base_int8.mlpackage` on `CPU_AND_NE` (Apple Neural Engine)
-over `datasets/e2b-s1/stage2-heldout.requests.jsonl` and compares top-1 agreement and max
-probability diff against the MLX reference predictions JSONL.
+Runs the exported Core ML `h256_base_int8.mlpackage` with the requested Core ML compute-unit
+preference (default `CPU_AND_NE`, avoiding GPU contention while allowing Core ML CPU fallback
+for ops unsupported on ANE) over `datasets/e2b-s1/stage2-heldout.requests.jsonl` and compares
+top-1 agreement and max probability diff against the MLX reference predictions JSONL.
 """
 from __future__ import annotations
 
@@ -27,10 +28,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pack", type=pathlib.Path, required=True)
     ap.add_argument("--requests", type=pathlib.Path, required=True)
+    ap.add_argument("--targets", type=pathlib.Path, default=None, help="Optional targets JSONL to filter eligible held-out questions")
     ap.add_argument("--ref", type=pathlib.Path, required=True)
     ap.add_argument("--compute-unit", choices=["ALL", "CPU_AND_NE", "CPU_AND_GPU"], default="CPU_AND_NE")
     ap.add_argument("--max-tokens", type=int, default=320)
     ap.add_argument("--limit", type=int, default=0, help="0 = evaluate all questions")
+    ap.add_argument("--allow-missing-ref", action="store_true", help="Do not fail if some rows lack MLX reference entries")
     ap.add_argument("--out-json", type=pathlib.Path, default=None)
     args = ap.parse_args()
 
@@ -55,9 +58,11 @@ def main() -> int:
             o = json.loads(ln)
             ref_map[(o["request_id"], o["key"])] = o["distribution_bp"]
 
-    rows = TN.load_examples([args.requests], None, tok, max_tokens=min(args.max_tokens, seq_len))
+    tgt_paths = [args.targets] if args.targets is not None else None
+    rows = TN.load_examples([args.requests], tgt_paths, tok, max_tokens=min(args.max_tokens, seq_len))
 
     total = 0
+    missing_ref = 0
     agree = 0
     max_diffs: list[float] = []
     latencies_ms: list[float] = []
@@ -65,6 +70,7 @@ def main() -> int:
     for r in rows:
         ref = ref_map.get((r["request_id"], r["key"]))
         if ref is None:
+            missing_ref += 1
             continue
         pairs = r["pairs"]
         b = len(pairs)
@@ -99,12 +105,18 @@ def main() -> int:
         if args.limit and total >= args.limit:
             break
 
+    if missing_ref and not args.allow_missing_ref:
+        raise SystemExit(f"ERROR: {missing_ref} held-out rows had no MLX reference entry; parity check is incomplete")
+    if total == 0:
+        raise SystemExit("ERROR: 0 held-out questions evaluated")
+
     latencies_ms.sort()
     summary = {
         "package": manifest["package"],
-        "compute_unit": args.compute_unit,
+        "compute_unit_preference": args.compute_unit,
         "questions_evaluated": total,
-        "top1_agreement": round(agree / max(1, total), 4),
+        "missing_reference_rows": missing_ref,
+        "top1_agreement": round(agree / total, 4),
         "mean_max_prob_diff": round(float(np.mean(max_diffs)), 4),
         "median_max_prob_diff": round(float(np.median(max_diffs)), 4),
         "p50_ms": round(latencies_ms[len(latencies_ms) // 2], 2),

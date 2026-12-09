@@ -199,7 +199,7 @@ def main() -> None:
     if (snap / "vocab.txt").exists():
         shutil.copy2(snap / "vocab.txt", args.out / "vocab.txt")
 
-    # Verify numerical parity & measure Core ML latency on ALL vs CPU_AND_NE (ANE)
+    # Verify numerical parity & measure Core ML latency for ALL vs CPU_AND_NE compute-unit preference
     bench_results: dict[str, Any] = {}
     inp = {
         "input_ids": ex_ids.numpy().astype(np.int32),

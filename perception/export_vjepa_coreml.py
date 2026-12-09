@@ -121,7 +121,7 @@ def main() -> None:
         wide_silu=True,
     )
 
-    raw = torch.load(str(args.ckpt), map_location="cpu", weights_only=False)
+    raw = torch.load(str(args.ckpt), map_location="cpu", weights_only=True)
     enc_key = "ema_encoder" if "ema_encoder" in raw else "target_encoder"
     sd = {k.replace("module.", "").replace("backbone.", ""): v for k, v in raw[enc_key].items()}
     enc.load_state_dict(sd, strict=True)
