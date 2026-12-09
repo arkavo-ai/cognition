@@ -242,6 +242,14 @@ struct ArkavoCognitionCoreTests {
         #expect(Array(pair.attentionMask.prefix(9)) == [1, 1, 1, 1, 1, 1, 1, 1, 1])
         #expect(pair.attentionMask[9] == 0)
         #expect(pair.inputIDs[9] == tok.padID)
+
+        // Long Noul question (> maxHypTokens) must still preserve distinct Yes vs No option tokens
+        let longQuestion = Array(repeating: "motion", count: 120).joined(separator: " ")
+        let yesPair = tok.encodePair(premise: "unexpected", question: longQuestion, option: "notify", seqLen: 128, maxHypTokens: 96)
+        let noPair = tok.encodePair(premise: "unexpected", question: longQuestion, option: "user", seqLen: 128, maxHypTokens: 96)
+        #expect(yesPair.inputIDs != noPair.inputIDs)
+        #expect(yesPair.inputIDs.contains(12)) // "notify" preserved
+        #expect(noPair.inputIDs.contains(13))  // "user" preserved
     }
 
     @Test("CoreMLSystemOneEngine and CoreMLVJEPAEngine execute natively when local packs are present")
@@ -258,6 +266,17 @@ struct ArkavoCognitionCoreTests {
             #expect(dec.optionProbs.count == 4)
             let probSum = dec.optionProbs.values.reduce(0, +)
             #expect(abs(probSum - 1.0) < 1e-4)
+
+            let noulDec = try await engine.decideNoul(
+                key: "alert_user",
+                questionText: "Should the assistant alert the user now?",
+                premise: "Multi-camera environment -> CORROBORATED_SURPRISE (corroborated=true, high salience)."
+            )
+            #expect(Set(noulDec.optionProbs.keys) == ["yes", "no"])
+            let pYes = try #require(noulDec.optionProbs["yes"])
+            let pNo = try #require(noulDec.optionProbs["no"])
+            #expect(abs(pYes + pNo - 1.0) < 1e-4)
+            #expect(noulDec.choice == (pYes >= pNo ? "yes" : "no"))
             #expect(dec.escalateP >= 0.0 && dec.escalateP <= 1.0)
             #expect(dec.backend == "coreml-ane")
             #expect(dec.latencyMs < 500.0)

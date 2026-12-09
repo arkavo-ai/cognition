@@ -105,6 +105,21 @@ def _strip_special(ids: list[int], cls_id: int, sep_id: int) -> list[int]:
     return ids
 
 
+def encode_option_hypothesis(
+    tok,
+    qtext: str,
+    otext: str,
+    cls_id: int,
+    sep_id: int,
+    max_hyp: int = 96,
+) -> list[int]:
+    """Encode `(qtext, otext)` within `max_hyp` tokens while always preserving the option/answer tokens."""
+    opt_ids = _strip_special(tok.encode(otext).ids, cls_id, sep_id)[:max_hyp]
+    q_budget = max(0, max_hyp - len(opt_ids))
+    q_ids = _strip_special(tok.encode(qtext).ids, cls_id, sep_id)[:q_budget] if q_budget > 0 else []
+    return q_ids + opt_ids
+
+
 _STOPWORDS = frozenset({
     "a", "an", "the", "is", "are", "was", "were", "be", "to", "of", "in", "on", "at", "for", "with",
     "this", "that", "it", "or", "and", "as", "by", "from", "if", "now", "what", "which", "how", "does",
@@ -176,7 +191,8 @@ def build_premise_ids(tok, req: dict, cls_id: int, sep_id: int, add_cues: bool =
 
 def load_examples(req_paths: list[pathlib.Path], tgt_paths: list[pathlib.Path] | None,
                   tok, max_tokens: int = 384, add_cues: bool = True,
-                  slot_order: tuple[str, ...] = ("context", "observation", "journey", "facts", "persona", "memory", "world")) -> list[dict]:
+                  slot_order: tuple[str, ...] = ("context", "observation", "journey", "facts", "persona", "memory", "world"),
+                  noul_paired: bool = False) -> list[dict]:
     cls_id = tok.token_to_id("[CLS]")
     sep_id = tok.token_to_id("[SEP]")
     pad_id = tok.token_to_id("[PAD]")
@@ -212,7 +228,7 @@ def load_examples(req_paths: list[pathlib.Path], tgt_paths: list[pathlib.Path] |
                 qtext = q.get("text") or q["key"].replace("_", " ")
                 prim = D.PRIMITIVES[q["primitive"]]
                 pairs: list[tuple[list[int], list[int]]] = []
-                if prim == 0:
+                if prim == 0 and not noul_paired:
                     hyp = _strip_special(tok.encode(qtext).ids, cls_id, sep_id)[:96]
                     prem = prem_full[: max(1, max_tokens - len(hyp) - 3)]
                     ids = [cls_id] + prem + [sep_id] + hyp + [sep_id]
@@ -220,8 +236,7 @@ def load_examples(req_paths: list[pathlib.Path], tgt_paths: list[pathlib.Path] |
                     pairs.append((ids, tt))
                 else:
                     for oid, otext in opts:
-                        htxt = f"{qtext} {otext}"
-                        hyp = _strip_special(tok.encode(htxt).ids, cls_id, sep_id)[:96]
+                        hyp = encode_option_hypothesis(tok, qtext, otext, cls_id, sep_id, max_hyp=96)
                         prem = prem_full[: max(1, max_tokens - len(hyp) - 3)]
                         ids = [cls_id] + prem + [sep_id] + hyp + [sep_id]
                         tt = [0] * (len(prem) + 2) + [1] * (len(hyp) + 1)
@@ -267,6 +282,7 @@ def collate_questions(rows: list[dict], pad_multiple: int = 64) -> dict:
     gather_idx = np.zeros((B_sz, MAX_OPTIONS), np.int32)
     omask = np.zeros((B_sz, MAX_OPTIONS), np.float32)
     prim = np.zeros(B_sz, np.int32)
+    noul_single = np.zeros(B_sz, np.bool_)
     target = np.zeros((B_sz, MAX_OPTIONS), np.float32)
     split = np.zeros(B_sz, np.float32)
     ctx_pool = np.zeros((B_sz, N), np.float32)
@@ -277,10 +293,11 @@ def collate_questions(rows: list[dict], pad_multiple: int = 64) -> dict:
         target[b] = r["target"]
         split[b] = r["split"]
         ctx_pool[b, off: off + cnt] = 1.0 / cnt
-        if r["primitive"] == 0:
+        if r["primitive"] == 0 and cnt == 1:
             gather_idx[b, 0] = off
             omask[b, 0] = 1.0
             omask[b, 1] = 1.0
+            noul_single[b] = True
         else:
             for k in range(cnt):
                 gather_idx[b, k] = off + k
@@ -289,7 +306,8 @@ def collate_questions(rows: list[dict], pad_multiple: int = 64) -> dict:
     return {
         "ids": mx.array(ids), "tt": mx.array(tt), "mask": mx.array(mask),
         "gather_idx": mx.array(gather_idx), "omask": mx.array(omask),
-        "prim": mx.array(prim), "target": mx.array(target), "split": mx.array(split),
+        "prim": mx.array(prim), "noul_single": mx.array(noul_single),
+        "target": mx.array(target), "split": mx.array(split),
         "ctx_pool": mx.array(ctx_pool),
     }
 
@@ -301,11 +319,12 @@ def forward_questions(model: PairwiseNLISystemOne, batch: dict) -> tuple[mx.arra
     scaled = margins * temp
     # Gather [B, MAX_OPTIONS]
     gathered = scaled[batch["gather_idx"]]  # [B, MAX_OPTIONS]
-    # For Noul (prim == 0): slot 0 = entailment margin, slot 1 = 0.0
+    # For single-pair Noul: slot 0 = entailment margin, slot 1 = 0.0; paired Noul uses gathered [yes, no] directly.
     B_sz = gathered.shape[0]
     yes = gathered[:, :1]
     noul_logits = mx.concatenate([yes, mx.zeros((B_sz, MAX_OPTIONS - 1), dtype=yes.dtype)], axis=1)
-    logits = mx.where((batch["prim"] == 0)[:, None], noul_logits, gathered)
+    noul_single = batch["noul_single"] if "noul_single" in batch else (batch["prim"] == 0)
+    logits = mx.where(noul_single[:, None], noul_logits, gathered)
     h_ctx = mx.matmul(batch["ctx_pool"], pooled)  # [B, D]
     return logits, h_ctx
 
@@ -409,6 +428,11 @@ def main() -> int:
     ap.add_argument("--weight-decay", type=float, default=0.05)
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--score-weight", type=float, default=1.5)
+    ap.add_argument("--noul-weight", type=float, default=1.0, help="loss weight on Noul primitive")
+    ap.add_argument("--noul-paired", action="store_true", help="score Noul with explicit paired Yes/No hypotheses like Choice")
+    ap.add_argument("--label-smooth", type=float, default=0.0, help="uniform label smoothing over valid options on training CE")
+    ap.add_argument("--head-lr-mult", type=float, default=1.0, help="LR multiplier for classifier/temp/escalation heads")
+    ap.add_argument("--small-head-init", action="store_true", help="small zero-bias init on classifier head to avoid random-sign seed variance")
     ap.add_argument("--emd-weight", type=float, default=0.3, help="ordinal squared-CDF (EMD) loss weight on Score primitive")
     ap.add_argument("--esc-weight", type=float, default=0.2)
     ap.add_argument("--freeze-emb", action="store_true", help="freeze word/position/token_type embeddings")
@@ -453,10 +477,10 @@ def main() -> int:
     he_reqs = args.held_requests or [E2B / "stage2-heldout.requests.jsonl"]
     he_tgts = args.held_targets or [E2B / "stage2-heldout.targets.jsonl"]
 
-    train_rows = load_examples(tr_reqs, tr_tgts, tok, max_tokens=args.max_tokens)
-    held_rows = load_examples(he_reqs, he_tgts, tok, max_tokens=args.max_tokens)
-    dev_rows = load_examples([E2B / "character.requests.jsonl"], None, tok, max_tokens=args.max_tokens)
-    extra_roles = [(p.stem.replace(".requests", ""), load_examples([p], None, tok, max_tokens=args.max_tokens)) for p in args.eval_roles]
+    train_rows = load_examples(tr_reqs, tr_tgts, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)
+    held_rows = load_examples(he_reqs, he_tgts, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)
+    dev_rows = load_examples([E2B / "character.requests.jsonl"], None, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)
+    extra_roles = [(p.stem.replace(".requests", ""), load_examples([p], None, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)) for p in args.eval_roles]
 
     if args.balance_roles:
         by_r = collections.defaultdict(list)
@@ -472,6 +496,12 @@ def main() -> int:
             train_rows = balanced
 
     model = PairwiseNLISystemOne(nli, dropout=args.dropout)
+    if args.small_head_init and hasattr(model.nli, "classifier"):
+        clf = model.nli.classifier
+        clf.weight = (mx.random.normal(clf.weight.shape) * 0.01).astype(clf.weight.dtype)
+        if hasattr(clf, "bias") and clf.bias is not None:
+            clf.bias = mx.zeros_like(clf.bias)
+        mx.eval(model.parameters())
     if args.freeze_emb:
         emb_host = getattr(model.nli, "enc", model.nli)
         emb_host.word.freeze()
@@ -503,8 +533,15 @@ def main() -> int:
         logits, h_ctx = forward_questions(m, b)
         masked = mx.where(b["omask"] > 0, logits, -1e9)
         lp = masked - mx.logsumexp(masked, axis=-1, keepdims=True)
-        w_prim = mx.where(b["prim"] == 2, args.score_weight, 1.0)
-        dec_loss = (-(b["target"] * lp).sum(axis=-1) * w_prim).mean()
+        w_prim = mx.where(
+            b["prim"] == 2, args.score_weight,
+            mx.where(b["prim"] == 0, args.noul_weight, 1.0),
+        )
+        tgt = b["target"]
+        if args.label_smooth > 0.0:
+            n_valid = mx.maximum(b["omask"].sum(axis=-1, keepdims=True), 1.0)
+            tgt = (1.0 - args.label_smooth) * tgt + (args.label_smooth / n_valid) * b["omask"]
+        dec_loss = (-(tgt * lp).sum(axis=-1) * w_prim).mean()
         loss = dec_loss
         # Ordinal squared-CDF (EMD) loss on Score items so distance from true rank is penalised directly
         if args.emd_weight > 0:
@@ -522,7 +559,18 @@ def main() -> int:
         return loss
 
     loss_and_grad = nn.value_and_grad(model, loss_fn)
-    opt = optim.AdamW(learning_rate=args.lr, weight_decay=args.weight_decay)
+    if args.head_lr_mult != 1.0:
+        opt_head = optim.AdamW(learning_rate=args.lr * args.head_lr_mult, weight_decay=args.weight_decay)
+        opt_body = optim.AdamW(learning_rate=args.lr, weight_decay=args.weight_decay)
+        head_prefixes = ("nli.classifier", "log_temp", "esc_fc1", "esc_fc2")
+        opt = optim.MultiOptimizer(
+            [opt_head, opt_body],
+            [lambda path, _: any(path.startswith(p) for p in head_prefixes)],
+        )
+    else:
+        opt_head = None
+        opt_body = optim.AdamW(learning_rate=args.lr, weight_decay=args.weight_decay)
+        opt = opt_body
 
     args.out.mkdir(parents=True, exist_ok=True)
     best, best_epoch, log = float("inf"), -1, [{"epoch": -1, "heldout": zs}]
@@ -542,7 +590,9 @@ def main() -> int:
             else:
                 prog = (step - warmup_steps) / max(total_steps - warmup_steps, 1)
                 lr = args.lr * (0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * prog)))
-            opt.learning_rate = lr
+            opt_body.learning_rate = lr
+            if opt_head is not None:
+                opt_head.learning_rate = lr * args.head_lr_mult
             b = collate_questions([train_rows[j] for j in order[i: i + args.batch]])
             _, grads = loss_and_grad(model, b)
             grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)

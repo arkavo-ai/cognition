@@ -237,8 +237,9 @@ def main() -> None:
         )
 
     size_mib = round(dir_size_mib(pkg_path), 2)
+    noul_paired = str((summary.get("args") or {}).get("noul_paired", "False")).lower() == "true"
     manifest = {
-        "schema": "cognition/system-one-coreml/v1",
+        "schema": "cognition/system-one-coreml/v2" if noul_paired else "cognition/system-one-coreml/v1",
         "repo": repo,
         "licence": "MIT",
         "package": pkg_name,
@@ -246,6 +247,7 @@ def main() -> None:
         "seq_len": args.seq_len,
         "max_batch": args.max_batch,
         "quantized": not args.no_int8,
+        "noul_paired": noul_paired,
         "bench_mac_batch4": bench_results,
     }
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

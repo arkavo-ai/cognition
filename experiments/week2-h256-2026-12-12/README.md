@@ -77,10 +77,40 @@ Addressing Week-One Scorecard Row 14 (which previously checked only the sensor p
 
 ---
 
-## 5. Recommendation & Next Steps
+## 5. Paired-Noul & Learning-Rate Fix (`h256_noulpaired_lr1e4`, `h256_noulpaired_summary.json`)
 
-- **Do NOT touch sealed `e2b-s1-data/acceptance.jsonl` yet.** `h256_base` still sits at the label prior on `character` dev Noul (`0.775` vs `0.778`), trails `SimAttn` on 5-role held-out macro accuracy (`0.768` vs `0.829`), and has not been timed on-device.
+> **Selection-bias disclaimer:** `train_nli.py` selects `best_epoch` on the `n=1,816` 5-role validation split (`stage2-heldout` + 4 synthetic held-out roles), so all `Val (epoch-sel, biased)` metrics in this section and in `h256_noulpaired_summary.json` are **optimistic / selection-biased** relative to an untouched split. In addition, `lr=1e-4` was selected across three seed-0 ablation arms (`3e-5`, `5e-5`, `1e-4`), and `character` dev has `25` logged reads in `dev-looks.jsonl` (so dev paired CIs reflect a tuning-contaminated split). Out-of-selection generalization is tracked on `eval-new-roles-v0` and `eval-new-roles-v1` (never used for epoch selection); sealed `e2b-s1-data/acceptance.jsonl` (R11) remains untouched.
+
+### Root-Cause Diagnosis of `h256_base` `Noul` Collapse & `guide`/`business` Underperformance
+1. **Asymmetric single-pair `Noul` (`[margin, 0.0]`):** In `train_nli.py`, `Choice` and `Score` compare explicit competing option hypotheses via shift-invariant softmax, whereas legacy `Noul` passed a single hypothesis `(premise, qtext)` against a fixed `0.0` baseline. Two distinct failure modes showed up on `character` dev `should_speak`:
+   - **Threshold shift:** Because the shared `classifier.bias` received gradient only from `Noul`, heavily negative keys (`should_update_goals` 99.1% `no`, `should_speak` 75.6% `no`) pushed predictions below `0.5`.
+   - **Ranking quality (separate from scalar bias):** A constant bias offset shifts thresholds without changing unrounded ranking order, yet `h256_base-s0` also had coin-flip ranking on `character` dev `should_speak` (`0.498` AUROC). Switching to explicit paired `Yes`/`No` hypotheses (`--noul-paired`) lifted `should_speak` AUROC from **`0.498 → 0.682`** (matching `SimAttn`'s `0.691`), showing the paired representation learned substantially better features/weights rather than merely shifting a bias.
+2. **Base-BERT learning rate & random head init:** `microsoft/xtremedistil-l6-h256-uncased` (`4.9M` trainable non-embedding params, randomly initialized `classifier`) was previously trained at `lr=5e-5` (inherited from already-NLI-pretrained checkpoints). Mapping `lr ∈ {3e-5, 5e-5, 1e-4}` on seed 0 with `--noul-paired` + `--small-head-init`:
+   - `lr=3e-5` + `label-smooth 0.05` (`h256_v2-s0`) underfit (`val select 0.767`, `business 0.580`).
+   - `lr=5e-5` + `--noul-paired` (`h256_noulpaired-s0`) cut held-out `Noul` NLL `0.283 → 0.236`, jumped `character` dev `should_speak` AUROC **`0.498 → 0.682`**, and cut dev `Noul` Brier `0.172 → 0.155`.
+   - `lr=1e-4` + `--noul-paired --small-head-init` (`h256_noulpaired_lr1e4`) delivered the strongest validation NLL and multi-role generalization across all 3 seeds (`0, 1, 2`).
+3. **Why `character` dev `Noul` threshold accuracy still sits near `0.779` despite `0.682` AUROC:** `should_speak` has a **`4.5×` teacher base-rate mismatch** between Qwen3.8-27B (`stage2-train`: `10.6%` yes, `n=406`; `stage2-heldout`: `10.9%` yes, `n=184`) and Kimi/Ergo (`character.key.jsonl`: `50.3%` yes, `n=191`; `gom-llm-v1`: `51.2%` yes, `n=168`). Calibrating to Qwen's 11% base rate keeps `p(yes) < 0.5` on Kimi dev even when ranking quality matches `SimAttn`.
+
+### 3-Seed Mean ± Std Comparison (`h256_noulpaired_summary.json`, INT8, `13.00 MiB` MLX / `12.30 MiB` Core ML)
+
+| Arm | Val (epoch-sel, biased) Select NLL (`n=1,816`) | Val (epoch-sel, biased) Noul NLL / Acc | Val (epoch-sel, biased) 5-Role Macro Acc | Dev Choice (`n=720`) | Dev Noul Acc / Brier (`n=442`) | Dev Score MAE argmax / med (`n=266`) | `v0` Choice / Noul / NLL (`n=204`) | `v1` Choice / Noul / MAE / NLL (`n=190`) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `h256_base` (legacy Noul, `lr=5e-5`) | `0.738 ± 0.015` | `0.285 / 0.904` | `0.768 ± 0.013` | **`0.783 ± 0.006`** | `0.775 ± 0.001` / `0.172 ± 0.006` | **`0.566 ± 0.058`** / `0.563` | `0.445` / `0.544` / **`1.429`** | `0.592` / **`0.754`** / `0.473` / **`0.833`** |
+| **`h256_noulpaired_lr1e4`** (paired Noul, `lr=1e-4`) | **`0.679 ± 0.028`** | **`0.197 / 0.933`** | **`0.844 ± 0.005`** | `0.773 ± 0.016` | **`0.779 ± 0.002`** / **`0.164 ± 0.009`** | `0.653 ± 0.070` / `0.610 ± 0.048` | **`0.453`** / **`0.578`** / `1.920` | **`0.652`** / `0.721` / **`0.452`** / `0.892` |
+| *Best held-out seed: `h256_noulpaired_lr1e4-s0`* | **`0.6455`** | **`0.157 / 0.946`** | **`0.8503`** | `0.779` | `0.781` / **`0.155`** | `0.575` / `0.549` | `0.474` / **`0.600`** / `1.641` | **`0.672`** / `0.750` / **`0.323`** / **`0.699`** |
+| *Reference: `SimAttn` (`23.16 MiB`, s1)* | `0.717` | — | `0.829` | `0.792` | `0.796` / `0.161` | `0.586` / `0.586` | `0.410` / — / `2.502` | `0.672` / `0.750` / — / `1.045` |
+
+- **Selection-bias transparency:** As in Section 1, `train_nli.py` selects `best_epoch` by minimizing select NLL on the `n=1,816` 5-role held-out validation split for every arm, so the validation columns above are **selection-biased** (optimistic relative to an untouched split). In addition, `lr=1e-4` was chosen after inspecting three seed-0 ablation arms (`3e-5`, `5e-5`, `1e-4`), and `character` dev is already tuning-contaminated (`25` logged reads in `dev-looks.jsonl`). `eval-new-roles-v0` and `eval-new-roles-v1` were never used for epoch selection, and sealed `e2b-s1-data/acceptance.jsonl` (R11) remains completely untouched.
+- **Paired bootstrap 95% CIs (`paired_cis_noulpaired.json`):** `h256_noulpaired_lr1e4-s0` vs `h256_base-s0` achieves statistically significant Noul Brier improvement **`-0.017 [-0.031, -0.005]`** (`0.155` vs `0.172`, beating `SimAttn`'s `0.161`), while `Choice` (`-0.012 [-0.035, +0.012]`) and median `Score MAE` (`+0.045 [-0.019, +0.109]`) CIs cross 0. Across all 3 seeds, 5-role held-out macro accuracy (`0.850, 0.841, 0.840`) beats `SimAttn` (`0.829`) on every seed, `eval-v0` Noul rises **`+3.3 pp`** (`0.544 → 0.578`, per-seed baseline `[0.511, 0.544, 0.578]`), and `eval-v1` Choice rises **`+6.0 pp`** (`0.592 → 0.652`).
+- **Honest trade-off:** `lr=1e-4` sharpens logits on small splits (raising `eval-v0` NLL `1.429 → 1.920` and `character` dev `trust_shift` argmax MAE `0.566 → 0.653`, largely driven by `s1` selecting epoch 3).
+- **Updated Core ML Export (`coreml_s1_parity.json`):** Exported `h256_noulpaired_lr1e4-s0` (`schema: cognition/system-one-coreml/v2`, `noul_paired: true`, `12.30 MiB` INT8, `seq_len=320`) and verified all **`1,385 / 1,385`** eligible held-out questions (`missing_reference_rows = 0`) under `CPU_AND_NE`: **`98.41%` top-1 agreement** (up from `97.83%`), `0.0116` median max prob diff, **`9.00 ms p50` / `16.82 ms p95`** (batch=4 `p50=5.90 ms / p95=5.95 ms`).
+
+---
+
+## 6. Recommendation & Next Steps
+
+- **Do NOT touch sealed `e2b-s1-data/acceptance.jsonl` yet.** Standalone System One still misses the absolute character-dev gate (`0.821` Choice / `0.828` Noul / `0.436` MAE) because of the Qwen-vs-Ergo/Kimi `should_speak` base-rate mismatch and `trust_shift` MAE variance.
 - **Concrete next steps before an acceptance look:**
-  1. **Diagnose Noul & `guide`/`business` underperformance on `h256_base`** (e.g., whether binary yes/no Noul needs explicit `yes`/`no` option pairs like Choice instead of a single-pair logit, and whether 1–2 epochs longer with lower LR reduces Score MAE seed variance).
-  2. **Collect real staged iPhone recordings** using `ArkavoSensorStream` (`datasets/sensor-sessions/README.md`) to replace the synthetic world-model validation sessions.
-  3. **Port and benchmark `h256-base-int8` (or `SimAttn`) on iPhone `ArkavoAgent`** before claiming on-device latency PASS.
+  1. **Resolve the `should_speak` teacher base-rate mismatch** by training/evaluating with consistent Amazon Ergo labels on `stage2-train` `should_speak` (replacing the 10.6%-yes Qwen3.8-27B subset).
+  2. **Benchmark `h256_base_int8.mlpackage` (`CPU_AND_NE`) on the connected iPhone 16 Pro Max (`A18 Pro`) and under Mac E2B contention** to verify ANE isolation eliminates MLX GPU TTFT contention.
+  3. **Run the real-video JEPA + IMU predictor ablation** on the team-staged iPhone/iPad sessions in `datasets/raw/` and export `FutureStatePredictor.mlpackage` into `apple/Sources/ArkavoCognitionCore/`.

@@ -168,6 +168,8 @@ def score_v1_from_checkpoint(run_dir: pathlib.Path, repo: str, init_weights: pat
     v1_keys = [EV1 / f"{r}.key.jsonl" for r in ("companion", "business", "guardian", "guide")]
 
     if not pred_v1.exists():
+        run_summary = json.loads((run_dir / "summary.json").read_text()) if (run_dir / "summary.json").exists() else {}
+        noul_paired = str((run_summary.get("args") or {}).get("noul_paired", "False")).lower() == "true"
         nli, _, snap = B.load(repo, dtype=mx.bfloat16, init_weights=init_weights)
         tok = B.tokenizer(snap)
         model = TN.PairwiseNLISystemOne(nli, dropout=0.0)
@@ -175,7 +177,7 @@ def score_v1_from_checkpoint(run_dir: pathlib.Path, repo: str, init_weights: pat
         model.nli.set_dtype(mx.float16)
         B.quantize(model.nli, 8)
         mx.eval(model.parameters())
-        rows = TN.load_examples(v1_reqs, None, tok, max_tokens=320)
+        rows = TN.load_examples(v1_reqs, None, tok, max_tokens=320, noul_paired=noul_paired)
         TN.predict(model, rows, f"system-one:{run_dir.name}:int8", pred_v1)
 
     return score_jsonl(v1_reqs, v1_keys, pred_v1, met_v1)

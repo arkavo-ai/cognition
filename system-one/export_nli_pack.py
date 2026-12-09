@@ -38,6 +38,7 @@ def export_pack(run_dir: pathlib.Path, out_dir: pathlib.Path, quant_bits: int | 
     repo = summary["repo"]
     args_map = summary.get("args") or {}
     max_tokens = int(args_map.get("max_tokens", 384))
+    noul_paired = str(args_map.get("noul_paired", "False")).lower() == "true"
     qbits = int(quant_bits if quant_bits is not None else summary.get("quant_bits", 48))
     is_modernbert = "ettin" in repo.lower() or "modernbert" in repo.lower()
 
@@ -79,7 +80,7 @@ def export_pack(run_dir: pathlib.Path, out_dir: pathlib.Path, quant_bits: int | 
     fx_req = fixtures_req or (ROOT / "datasets/e2b-s1/stage2-heldout.requests.jsonl")
     n_fixtures = 0
     if fx_req.exists():
-        rows = TN.load_examples([fx_req], None, tok, max_tokens=max_tokens)[:20]
+        rows = TN.load_examples([fx_req], None, tok, max_tokens=max_tokens, noul_paired=noul_paired)[:20]
         b = TN.collate_questions(rows)
         logits, h_ctx = TN.forward_questions(model, b)
         masked = mx.where(b["omask"] > 0, logits, -1e9)
@@ -98,8 +99,9 @@ def export_pack(run_dir: pathlib.Path, out_dir: pathlib.Path, quant_bits: int | 
                 }) + "\n")
                 n_fixtures += 1
 
+    schema = "cognition/system-one-pack/v3" if noul_paired else "cognition/system-one-pack/v2"
     manifest = {
-        "schema": "cognition/system-one-pack/v2",
+        "schema": schema,
         "model": "pairwise-nli",
         "backbone_type": backbone_type,
         "repo": repo,
@@ -107,6 +109,7 @@ def export_pack(run_dir: pathlib.Path, out_dir: pathlib.Path, quant_bits: int | 
         "group_size": 64,
         "max_tokens": max_tokens,
         "add_cues": True,
+        "noul_paired": noul_paired,
         "total_params": summary["total_params"],
         "model_size_mib": round(model_mib, 2),
         "pack_size_mib": round(model_mib + tok_mib, 2),

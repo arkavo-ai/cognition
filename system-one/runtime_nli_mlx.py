@@ -38,13 +38,15 @@ class NLIRuntime:
     def __init__(self, pack_dir: pathlib.Path):
         self.pack_dir = pack_dir
         self.manifest = json.loads((pack_dir / "manifest.json").read_text())
-        if self.manifest.get("schema") != "cognition/system-one-pack/v2":
-            raise ValueError(f"unsupported pack schema: {self.manifest.get('schema')}")
+        schema = self.manifest.get("schema")
+        if schema not in ("cognition/system-one-pack/v2", "cognition/system-one-pack/v3"):
+            raise ValueError(f"unsupported pack schema: {schema}")
         cfg = self.manifest["config"]
         btype = self.manifest["backbone_type"]
         qbits = int(self.manifest.get("quant_bits", 0))
         self.max_tokens = int(self.manifest.get("max_tokens", 384))
         self.add_cues = bool(self.manifest.get("add_cues", True))
+        self.noul_paired = bool(self.manifest.get("noul_paired", False))
 
         if btype == "modernbert":
             nli = MB.ModernBertNLI(cfg)
@@ -82,7 +84,7 @@ class NLIRuntime:
             qtext = q.get("text") or q["key"].replace("_", " ")
             prim = D.PRIMITIVES[q["primitive"]]
             pairs = []
-            if prim == 0:
+            if prim == 0 and not self.noul_paired:
                 hyp = TN._strip_special(self.tok.encode(qtext).ids, self.cls_id, self.sep_id)[:96]
                 prem = prem_full[: max(1, self.max_tokens - len(hyp) - 3)]
                 ids = [self.cls_id] + prem + [self.sep_id] + hyp + [self.sep_id]
@@ -90,7 +92,7 @@ class NLIRuntime:
                 pairs.append((ids, tt))
             else:
                 for _, otext in opts:
-                    hyp = TN._strip_special(self.tok.encode(f"{qtext} {otext}").ids, self.cls_id, self.sep_id)[:96]
+                    hyp = TN.encode_option_hypothesis(self.tok, qtext, otext, self.cls_id, self.sep_id, max_hyp=96)
                     prem = prem_full[: max(1, self.max_tokens - len(hyp) - 3)]
                     ids = [self.cls_id] + prem + [self.sep_id] + hyp + [self.sep_id]
                     tt = [0] * (len(prem) + 2) + [1] * (len(hyp) + 1)

@@ -93,8 +93,31 @@ public struct WordPieceTokenizer: Sendable {
         maxHypTokens: Int = 96
     ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
         let hyp = Array(encode(hypothesis).prefix(maxHypTokens))
-        let maxPrem = max(1, seqLen - hyp.count - 3)
-        let prem = Array(encode(premise).prefix(maxPrem))
+        return assemblePair(premiseTokens: encode(premise), hypothesisTokens: hyp, seqLen: seqLen)
+    }
+
+    /// Encodes `(premise, question, option)` while always preserving the option/answer tokens
+    /// within `maxHypTokens` (preventing long Noul/Choice questions from truncating `Yes`/`No`).
+    public func encodePair(
+        premise: String,
+        question: String,
+        option: String,
+        seqLen: Int = 256,
+        maxHypTokens: Int = 96
+    ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
+        let optToks = Array(encode(option).prefix(maxHypTokens))
+        let qBudget = max(0, maxHypTokens - optToks.count)
+        let qToks = qBudget > 0 ? Array(encode(question).prefix(qBudget)) : []
+        return assemblePair(premiseTokens: encode(premise), hypothesisTokens: qToks + optToks, seqLen: seqLen)
+    }
+
+    private func assemblePair(
+        premiseTokens: [Int32],
+        hypothesisTokens: [Int32],
+        seqLen: Int
+    ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
+        let maxPrem = max(1, seqLen - hypothesisTokens.count - 3)
+        let prem = Array(premiseTokens.prefix(maxPrem))
 
         var ids = [Int32](repeating: padID, count: seqLen)
         var tt = [Int32](repeating: 0, count: seqLen)
@@ -106,7 +129,7 @@ public struct WordPieceTokenizer: Sendable {
             ids[pos] = t; tt[pos] = 0; mask[pos] = 1.0; pos += 1
         }
         ids[pos] = sepID; tt[pos] = 0; mask[pos] = 1.0; pos += 1
-        for t in hyp where pos < seqLen - 1 {
+        for t in hypothesisTokens where pos < seqLen - 1 {
             ids[pos] = t; tt[pos] = 1; mask[pos] = 1.0; pos += 1
         }
         if pos < seqLen {
