@@ -79,6 +79,8 @@ Addressing Week-One Scorecard Row 14 (which previously checked only the sensor p
 
 ## 5. Paired-Noul & Learning-Rate Fix (`h256_noulpaired_lr1e4`, `h256_noulpaired_summary.json`)
 
+> **Selection-bias disclaimer:** `train_nli.py` selects `best_epoch` on the `n=1,816` 5-role validation split (`stage2-heldout` + 4 synthetic held-out roles), so all `Val (epoch-sel, biased)` metrics in this section and in `h256_noulpaired_summary.json` are **optimistic / selection-biased** relative to an untouched split. In addition, `lr=1e-4` was selected across three seed-0 ablation arms (`3e-5`, `5e-5`, `1e-4`), and `character` dev has `25` logged reads in `dev-looks.jsonl` (so dev paired CIs reflect a tuning-contaminated split). Out-of-selection generalization is tracked on `eval-new-roles-v0` and `eval-new-roles-v1` (never used for epoch selection); sealed `e2b-s1-data/acceptance.jsonl` (R11) remains untouched.
+
 ### Root-Cause Diagnosis of `h256_base` `Noul` Collapse & `guide`/`business` Underperformance
 1. **Asymmetric single-pair `Noul` (`[margin, 0.0]`):** In `train_nli.py`, `Choice` and `Score` compare explicit competing option hypotheses via shift-invariant softmax, whereas legacy `Noul` passed a single hypothesis `(premise, qtext)` against a fixed `0.0` baseline. Two distinct failure modes showed up on `character` dev `should_speak`:
    - **Threshold shift:** Because the shared `classifier.bias` received gradient only from `Noul`, heavily negative keys (`should_update_goals` 99.1% `no`, `should_speak` 75.6% `no`) pushed predictions below `0.5`.

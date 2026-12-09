@@ -2,6 +2,7 @@
   "arm": "h256_noulpaired_lr1e4",
   "repo": "microsoft/xtremedistil-l6-h256-uncased",
   "licence": "MIT (clean)",
+  "selection_bias_note": "best_epoch is chosen by minimizing select NLL on the n=1,816 5-role validation split (heldout_* fields are epoch-selection-biased); lr=1e-4 was chosen across 3 seed-0 ablation arms; eval_v0_int8 and eval_v1_int8 were never used for epoch selection; acceptance.jsonl remains sealed (R11).",
   "seeds": [
     {
       "seed": 0,
