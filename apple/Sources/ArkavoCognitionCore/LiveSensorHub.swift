@@ -205,6 +205,7 @@ public final class LiveSensorHub {
     private func handleClientEvent(_ event: ClientHubEvent) {
         switch event {
         case .connected(let camID, let label):
+            guard activeClients[camID] != nil else { return }
             var feed = cameras[camID] ?? LiveCameraFeed(id: camID, label: label, connected: true)
             feed.connected = true
             feed.lastSeenWallT = ProcessInfo.processInfo.systemUptime
@@ -729,7 +730,12 @@ private actor DeviceWebSocketClient {
     private func handleStateChange(_ state: NWConnection.State) async {
         switch state {
         case .ready:
+            guard !stopped else { return }
             await pipeline.registerCamera(camID)
+            guard !stopped else {
+                await pipeline.removeCamera(camID)
+                return
+            }
             sendEnvelope(LiveEnvelope(type: .pairRequest, seq: 1, payload: Data()))
             onEvent(.connected(camID: camID, label: label))
             receiveLoop()
