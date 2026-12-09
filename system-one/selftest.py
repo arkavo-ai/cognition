@@ -280,6 +280,18 @@ def main() -> int:
     check("paired Noul probabilities are shift-invariant to classifier bias",
           float(np.abs(p_before - p_after).max()) < 1e-5)
 
+    class _SimpleHypTok:
+        def encode(self, text: str):
+            toks = [100 + (hash(w) % 500) for w in text.split()]
+            return type("_E", (), {"ids": [101] + toks + [102]})()
+
+    long_q_txt = " ".join(f"qtok{i}" for i in range(120))
+    htok = _SimpleHypTok()
+    hyp_yes = TN.encode_option_hypothesis(htok, long_q_txt, "Yes", 101, 102, max_hyp=96)
+    hyp_no = TN.encode_option_hypothesis(htok, long_q_txt, "No", 101, 102, max_hyp=96)
+    check("encode_option_hypothesis preserves distinct Yes/No tokens on >96-token questions",
+          len(hyp_yes) == 96 and len(hyp_no) == 96 and hyp_yes != hyp_no and hyp_yes[-1] != hyp_no[-1])
+
     # 6. train_cross.build_prompt_and_spans bounds long question + option prefixes within MAX_TOKENS
     class _DummyEnc:
         def __init__(self, ids):

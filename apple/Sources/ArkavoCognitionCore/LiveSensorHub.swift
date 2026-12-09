@@ -115,11 +115,20 @@ public final class LiveSensorHub {
     public func connectDirect(host: String, port: UInt16, label: String) {
         let camID = Self.slugify(label)
         guard activeClients[camID] == nil else { return }
+        let encodedHost = host.contains("%")
+            ? host.replacingOccurrences(of: "%", with: "%25")
+            : host
+        let formattedHost = (encodedHost.contains(":") && !encodedHost.hasPrefix("["))
+            ? "[\(encodedHost)]"
+            : encodedHost
+        guard let wsURL = URL(string: "ws://\(formattedHost):\(port)/") else {
+            log.error("connectDirect: invalid host '\(host, privacy: .public)'")
+            statusMessage = "Invalid host: \(host)"
+            return
+        }
         if cameras[camID] == nil {
             cameras[camID] = LiveCameraFeed(id: camID, label: label, connected: false)
         }
-        let formattedHost = (host.contains(":") && !host.hasPrefix("[")) ? "[\(host)]" : host
-        guard let wsURL = URL(string: "ws://\(formattedHost):\(port)/") else { return }
         let endpoint = NWEndpoint.url(wsURL)
         let client = DeviceWebSocketClient(
             camID: camID,
@@ -705,9 +714,7 @@ private actor DeviceWebSocketClient {
 
     func connect() {
         let params = NWParameters.tcp
-        if case .service = endpoint {
-            params.includePeerToPeer = true
-        }
+        params.includePeerToPeer = !Self.isLoopbackEndpoint(endpoint)
         let wsOptions = NWProtocolWebSocket.Options()
         wsOptions.autoReplyPing = true
         params.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)
@@ -850,5 +857,18 @@ private actor DeviceWebSocketClient {
         let meta = NWProtocolWebSocket.Metadata(opcode: .binary)
         let ctx = NWConnection.ContentContext(identifier: "arkavo-hub", metadata: [meta])
         conn.send(content: envelope.encoded(), contentContext: ctx, isComplete: true, completion: .contentProcessed { _ in })
+    }
+
+    private static func isLoopbackEndpoint(_ endpoint: NWEndpoint) -> Bool {
+        switch endpoint {
+        case .url(let url):
+            let host = (url.host ?? "").lowercased()
+            return host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]"
+        case .hostPort(let host, _):
+            let raw = "\(host)".lowercased()
+            return raw == "127.0.0.1" || raw == "localhost" || raw == "::1"
+        default:
+            return false
+        }
     }
 }

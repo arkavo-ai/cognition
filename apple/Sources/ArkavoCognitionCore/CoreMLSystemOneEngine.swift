@@ -54,6 +54,7 @@ public actor CoreMLSystemOneEngine {
         let manifestURL = packDirectory.appendingPathComponent("manifest.json")
         var resolvedSeqLen = seqLen ?? 384
         var resolvedNoulPaired = false
+        var manifestPackageName: String?
         if let mData = try? Data(contentsOf: manifestURL),
            let mObj = try? JSONSerialization.jsonObject(with: mData) as? [String: Any] {
             if seqLen == nil, let manifestSeq = mObj["seq_len"] as? Int {
@@ -61,6 +62,9 @@ public actor CoreMLSystemOneEngine {
             }
             if let paired = mObj["noul_paired"] as? Bool {
                 resolvedNoulPaired = paired
+            }
+            if let pkg = mObj["package"] as? String, !pkg.isEmpty {
+                manifestPackageName = URL(fileURLWithPath: pkg).lastPathComponent
             }
         }
         self.seqLen = resolvedSeqLen
@@ -73,7 +77,12 @@ public actor CoreMLSystemOneEngine {
 
         let int8Pkg = packDirectory.appendingPathComponent("h256_base_int8.mlpackage")
         let fp16Pkg = packDirectory.appendingPathComponent("h256_base_fp16.mlpackage")
-        let pkgURL = FileManager.default.fileExists(atPath: int8Pkg.path) ? int8Pkg : fp16Pkg
+        let pkgURL: URL
+        if let pkgName = manifestPackageName {
+            pkgURL = packDirectory.appendingPathComponent(pkgName)
+        } else {
+            pkgURL = FileManager.default.fileExists(atPath: int8Pkg.path) ? int8Pkg : fp16Pkg
+        }
         self.modelID = pkgURL.deletingPathExtension().lastPathComponent
         self.backendName = (computeUnits == .cpuAndNeuralEngine) ? "coreml-ane" : "coreml-all"
 
@@ -105,7 +114,8 @@ public actor CoreMLSystemOneEngine {
         for (row, opt) in options.enumerated() {
             let enc = tokenizer.encodePair(
                 premise: premise,
-                hypothesis: "\(questionText) \(opt.text)",
+                question: questionText,
+                option: opt.text,
                 seqLen: seqLen
             )
             let base = row * seqLen

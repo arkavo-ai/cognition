@@ -105,6 +105,21 @@ def _strip_special(ids: list[int], cls_id: int, sep_id: int) -> list[int]:
     return ids
 
 
+def encode_option_hypothesis(
+    tok,
+    qtext: str,
+    otext: str,
+    cls_id: int,
+    sep_id: int,
+    max_hyp: int = 96,
+) -> list[int]:
+    """Encode `(qtext, otext)` within `max_hyp` tokens while always preserving the option/answer tokens."""
+    opt_ids = _strip_special(tok.encode(otext).ids, cls_id, sep_id)[:max_hyp]
+    q_budget = max(0, max_hyp - len(opt_ids))
+    q_ids = _strip_special(tok.encode(qtext).ids, cls_id, sep_id)[:q_budget] if q_budget > 0 else []
+    return q_ids + opt_ids
+
+
 _STOPWORDS = frozenset({
     "a", "an", "the", "is", "are", "was", "were", "be", "to", "of", "in", "on", "at", "for", "with",
     "this", "that", "it", "or", "and", "as", "by", "from", "if", "now", "what", "which", "how", "does",
@@ -221,8 +236,7 @@ def load_examples(req_paths: list[pathlib.Path], tgt_paths: list[pathlib.Path] |
                     pairs.append((ids, tt))
                 else:
                     for oid, otext in opts:
-                        htxt = f"{qtext} {otext}"
-                        hyp = _strip_special(tok.encode(htxt).ids, cls_id, sep_id)[:96]
+                        hyp = encode_option_hypothesis(tok, qtext, otext, cls_id, sep_id, max_hyp=96)
                         prem = prem_full[: max(1, max_tokens - len(hyp) - 3)]
                         ids = [cls_id] + prem + [sep_id] + hyp + [sep_id]
                         tt = [0] * (len(prem) + 2) + [1] * (len(hyp) + 1)

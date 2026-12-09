@@ -99,8 +99,9 @@ def export_pack(run_dir: pathlib.Path, out_dir: pathlib.Path, quant_bits: int | 
                 }) + "\n")
                 n_fixtures += 1
 
+    schema = "cognition/system-one-pack/v3" if noul_paired else "cognition/system-one-pack/v2"
     manifest = {
-        "schema": "cognition/system-one-pack/v2",
+        "schema": schema,
         "model": "pairwise-nli",
         "backbone_type": backbone_type,
         "repo": repo,
