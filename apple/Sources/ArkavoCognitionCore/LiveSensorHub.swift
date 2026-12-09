@@ -228,8 +228,8 @@ public final class LiveSensorHub {
             cameras[camID]?.audioChunks += 1
 
         case .frameProcessed(let update):
+            guard activeClients[update.camID] != nil else { return }
             var feed = cameras[update.camID] ?? LiveCameraFeed(id: update.camID, label: update.label, connected: true)
-            feed.connected = true
             feed.latestJPEG = update.jpegData
             feed.snapshot = update.snapshot
             feed.camFrames += 1
@@ -315,6 +315,7 @@ private actor PerceptionPipelineActor {
     private let analyzer = RealTimeDatasetAnalyzer()
 
     private var devices: [String: CameraDeviceState] = [:]
+    private var activeCameraIDs: Set<String> = []
     private var quietHoursActive = false
     private var auditSeq = 0
     private var lastS1WallT: Double = 0
@@ -364,7 +365,12 @@ private actor PerceptionPipelineActor {
         quietHoursActive = active
     }
 
+    func registerCamera(_ camID: String) {
+        activeCameraIDs.insert(camID)
+    }
+
     func removeCamera(_ camID: String) async {
+        activeCameraIDs.remove(camID)
         devices.removeValue(forKey: camID)
         fuser.removeCamera(camID)
         await vjepaEngine?.resetCamera(camID)
@@ -441,7 +447,8 @@ private actor PerceptionPipelineActor {
         return nil
     }
 
-    func processCameraFrame(camID: String, label: String, frame: CameraFrameSample) async throws -> ProcessedFrameUpdate {
+    func processCameraFrame(camID: String, label: String, frame: CameraFrameSample) async throws -> ProcessedFrameUpdate? {
+        guard activeCameraIDs.contains(camID) else { return nil }
         let tStart = ProcessInfo.processInfo.systemUptime
         let engine: CoreMLVJEPAEngine
         if let existing = vjepaEngine {
@@ -452,6 +459,8 @@ private actor PerceptionPipelineActor {
             engine = fallback
         }
         let encoded = try await engine.encodeJPEG(frame.payload, camID: camID)
+        // Re-check after suspension so a camera removed mid-encode is never resurrected in fuser/devices.
+        guard activeCameraIDs.contains(camID) else { return nil }
 
         var dev = devices[camID] ?? CameraDeviceState()
         let cutoff = tStart - 0.6
@@ -717,9 +726,10 @@ private actor DeviceWebSocketClient {
         connection = nil
     }
 
-    private func handleStateChange(_ state: NWConnection.State) {
+    private func handleStateChange(_ state: NWConnection.State) async {
         switch state {
         case .ready:
+            await pipeline.registerCamera(camID)
             sendEnvelope(LiveEnvelope(type: .pairRequest, seq: 1, payload: Data()))
             onEvent(.connected(camID: camID, label: label))
             receiveLoop()
@@ -808,9 +818,10 @@ private actor DeviceWebSocketClient {
     private func drainPendingFrames() async {
         while !stopped, !Task.isCancelled, let frame = pendingFrame {
             pendingFrame = nil
-            if let update = try? await pipeline.processCameraFrame(camID: camID, label: label, frame: frame) {
+            if let update = try? await pipeline.processCameraFrame(camID: camID, label: label, frame: frame),
+               !stopped, !Task.isCancelled {
                 onEvent(.frameProcessed(update))
-                if !update.feedbackJSON.isEmpty, !stopped {
+                if !update.feedbackJSON.isEmpty {
                     feedbackSeq &+= 1
                     sendEnvelope(LiveEnvelope(type: .perceptionFeedback, seq: feedbackSeq, payload: update.feedbackJSON))
                 }
