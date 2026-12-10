@@ -1,0 +1,8 @@
+ 26.3 /usr/sbin/mDNSResponder
+ 11.2 /usr/libexec/runningboardd
+  5.4 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  2.0 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  1.0 /usr/libexec/configd
+  0.9 agy
+  0.8 agy
+  0.8 /usr/libexec/symptomsd
