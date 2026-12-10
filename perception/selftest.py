@@ -184,6 +184,46 @@ def test_auroc_and_metrics() -> None:
     assert abs(res["pct_reduction"] - 50.0) < 1e-6
 
 
+def test_pose_invariant_kinematics_and_v2_predictor() -> None:
+    try:
+        import mlx.core as mx
+        import numpy as np
+        import predictor as pr
+    except ImportError:
+        return  # Skip MLX/numpy checks in bare stdlib python
+
+    # 1. Stationary device at arbitrary world tilt & quaternion -> exact zero kinematics
+    t = np.linspace(0.0, 0.5, 51, dtype=np.float64)
+    v = np.zeros((51, 13), dtype=np.float32)
+    v[:, 3:6] = [0.4, -0.8, 0.447]  # arbitrary constant gravity
+    v[:, 9:13] = [0.35, -0.42, 0.51, 0.664]  # arbitrary constant orientation
+    kin = pr.summarize_kinematic_imu_span(t, v, 0.0, 0.5)
+    assert kin.shape == (20,)
+    assert float(np.max(np.abs(kin))) < 1e-5, f"Expected zero stationary kinematics, got max={np.max(np.abs(kin))}"
+
+    # 2. Quaternion double-cover sign invariance: q and -q represent zero rotation
+    q0 = np.array([0.35, -0.42, 0.51, 0.664], dtype=np.float32)
+    rv = pr._quat_rel_rotvec(q0, -q0)
+    assert float(np.max(np.abs(rv))) < 1e-5
+
+    # 3. ShiftEquivariantPredictor exact translation invariance in z
+    mx.random.seed(0)
+    m = pr.ShiftEquivariantPredictor(d_z=16, d_imu=62, ctx_steps=4, n_horizons=3, d_r=8, d_g=16, l2_normalize_out=False)
+    m.eval()
+    rng = np.random.default_rng(1)
+    cz = mx.array(rng.standard_normal((2, 4, 16)).astype(np.float32))
+    hi = mx.array(np.array([0, 2], dtype=np.int32))
+    im = mx.array(rng.standard_normal((2, 62)).astype(np.float32) * 0.1)
+    shift = mx.array(rng.standard_normal((2, 1, 16)).astype(np.float32) * 5.0)
+    z1, e1 = m(cz, hi, im)
+    z2, e2 = m(cz + shift, hi, im)
+    mx.eval(z1, e1, z2, e2)
+    delta_diff = float(np.max(np.abs(np.array(z2 - shift[:, 0, :]) - np.array(z1))))
+    err_diff = float(np.max(np.abs(np.array(e2) - np.array(e1))))
+    assert delta_diff < 1e-4, f"Shift equivariance violated: {delta_diff}"
+    assert err_diff < 1e-4, f"Expected error shift invariance violated: {err_diff}"
+
+
 def main() -> None:
     tests = [
         test_imu_cam_aud_codec_roundtrip,
@@ -192,6 +232,7 @@ def main() -> None:
         test_multicam_fusion_and_dataset_analyzer,
         test_session_write_load_roundtrip,
         test_auroc_and_metrics,
+        test_pose_invariant_kinematics_and_v2_predictor,
     ]
     for fn in tests:
         fn()

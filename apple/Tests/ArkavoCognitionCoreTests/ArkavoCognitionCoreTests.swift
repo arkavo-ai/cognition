@@ -299,6 +299,108 @@ struct ArkavoCognitionCoreTests {
             #expect(res.spatialBlocks?.first?.count == 768)
             #expect(res.backend == "vjepa2.1-coreml-gpu")
         }
+
+        if let wmPath = env["ARKAVO_WORLD_MODEL_COREML"], FileManager.default.fileExists(atPath: wmPath) {
+            let wmURL = URL(fileURLWithPath: wmPath)
+            let predictor = try CoreMLFutureStatePredictor(
+                modelOrPackURL: wmURL,
+                computeUnits: .cpuAndNeuralEngine
+            )
+            #expect(await predictor.backendName == "world-model-coreml-ane")
+
+            // Verify exact Python <-> Swift Core ML parity on real iPad Pro fixtures (calm + peak pan)
+            let fixtureURL = wmURL.appendingPathComponent("parity_fixtures.json")
+            if let fxData = try? Data(contentsOf: fixtureURL),
+               let fxList = try? JSONSerialization.jsonObject(with: fxData) as? [[String: Any]] {
+                #expect(!fxList.isEmpty)
+                for fx in fxList {
+                    let ctxRaw = try #require(fx["ctx_z"] as? [[Double]])
+                    let imuRaw = try #require(fx["imu_kin"] as? [Double])
+                    let refZRaw = try #require(fx["ref_z_hat"] as? [Double])
+                    let refErr = try #require(fx["ref_expected_err"] as? Double)
+                    let hIdx = (fx["h_idx"] as? Int) ?? 0
+
+                    let ctxZ = ctxRaw.map { $0.map(Float.init) }
+                    let imuKin = imuRaw.map(Float.init)
+                    let refZ = refZRaw.map(Float.init)
+
+                    let pred = try await predictor.predict(ctxZ: ctxZ, horizonIndex: hIdx, imuKinematics: imuKin)
+                    #expect(pred.zHat.count == refZ.count)
+                    var dot = 0.0, na = 0.0, nb = 0.0
+                    for i in 0..<refZ.count {
+                        let a = Double(pred.zHat[i]), b = Double(refZ[i])
+                        dot += a * b; na += a * a; nb += b * b
+                    }
+                    let cos = dot / (sqrt(na) * sqrt(nb) + 1e-12)
+                    #expect(cos > 0.9999)
+                    #expect(abs(pred.expectedErr - refErr) < 0.002)
+                    #expect(pred.latencyMs < 50.0)
+                }
+            }
+
+            // Streaming evaluateStep smoke check across 8 steps at 4 Hz (0.25s spacing)
+            for k in 0..<8 {
+                let t = Double(k) * 0.25
+                await predictor.recordIMU(
+                    camID: "stream-cam",
+                    sample: IMUKinematicSample(
+                        t: t,
+                        userAcceleration: (0.01, 0.0, 0.0),
+                        gravity: (0.0, -1.0, 0.0),
+                        rotationRate: (0.02, 0.0, 0.0),
+                        attitudeQuaternion: (0.0, 0.0, 0.0, 1.0)
+                    )
+                )
+                var emb = [Float](repeating: 0, count: 768)
+                emb[0] = 0.98
+                emb[1] = 0.1 + 0.01 * Float(k)
+                let wm = try await predictor.evaluateStep(camID: "stream-cam", t: t, embedding: emb)
+                if k >= 5 {
+                    let sur = try #require(wm)
+                    #expect(sur.actualL2.isFinite && sur.actualL2 >= 0)
+                    #expect(sur.expectedErr > 0)
+                    #expect(sur.normalizedRatio >= 0)
+                    #expect(sur.backend == "world-model-coreml-ane")
+                }
+            }
+        }
+    }
+
+    @Test("IMUKinematics is pose-invariant on stationary devices and sign-invariant across quaternion double cover")
+    func imuKinematicsPoseAndSignInvariance() {
+        // Stationary device tilted at an arbitrary world orientation -> all 20 kinematic features must be 0
+        let tiltedQ: (Float, Float, Float, Float) = (0.35, -0.42, 0.51, 0.664)
+        let tiltedG: (Float, Float, Float) = (0.4, -0.8, 0.447)
+        let stationary = (0..<20).map { i in
+            IMUKinematicSample(
+                t: Double(i) * 0.01,
+                userAcceleration: (0, 0, 0),
+                gravity: tiltedG,
+                rotationRate: (0, 0, 0),
+                attitudeQuaternion: tiltedQ
+            )
+        }
+        let sKin = IMUKinematics.summarizeSpan(stationary, from: 0.0, to: 0.2)
+        #expect(sKin.count == 20)
+        for v in sKin {
+            #expect(abs(v) < 1e-5)
+        }
+
+        // Quaternion sign-flip invariance: q and -q represent the exact same rotation (0 relative rotvec)
+        let negQ: (Float, Float, Float, Float) = (-tiltedQ.0, -tiltedQ.1, -tiltedQ.2, -tiltedQ.3)
+        let zeroRot = IMUKinematics.relativeRotationVector(from: tiltedQ, to: negQ)
+        #expect(abs(zeroRot.0) < 1e-5 && abs(zeroRot.1) < 1e-5 && abs(zeroRot.2) < 1e-5)
+
+        // Known 90-degree Z-axis rotation: q1 = (0, 0, sin(pi/4), cos(pi/4)) -> 2 * q_rel.z = sqrt(2)
+        let s45 = Float(sin(Double.pi / 4.0))
+        let c45 = Float(cos(Double.pi / 4.0))
+        let rot90 = IMUKinematics.relativeRotationVector(from: (0, 0, 0, 1), to: (0, 0, s45, c45))
+        #expect(abs(rot90.0) < 1e-5 && abs(rot90.1) < 1e-5 && abs(rot90.2 - Float(sqrt(2.0))) < 1e-4)
+
+        // Action kinematics vector length is exactly 62 and stationary action produces gyroAlign=0, speedRatio=0
+        let act62 = IMUKinematics.buildActionKinematics(samples: stationary, ctxStart: 0.0, prevT: 0.1, curT: 0.15, futT: 0.2)
+        #expect(act62.count == 62)
+        #expect(abs(act62[60]) < 1e-5 && abs(act62[61]) < 1e-5)
     }
 
     @Test("LiveSensorHub pairs with LiveMotionPublisher over WebSocket, decodes IMU+CAM+Markers, and returns 0x16 telemetry")
@@ -312,12 +414,15 @@ struct ArkavoCognitionCoreTests {
 
         let env = ProcessInfo.processInfo.environment
         let vjepaURL = env["ARKAVO_VJEPA_COREML"].map { URL(fileURLWithPath: $0) }
+        let wmURL = env["ARKAVO_WORLD_MODEL_COREML"].map { URL(fileURLWithPath: $0) }
         let s1URL = env["ARKAVO_S1_COREML"].map { URL(fileURLWithPath: $0) }
 
         let hub = await MainActor.run {
             LiveSensorHub(
                 vjepaModelURL: vjepaURL,
                 vjepaComputeUnits: .cpuAndGPU,
+                predictorModelURL: wmURL,
+                predictorComputeUnits: .cpuAndNeuralEngine,
                 systemOnePackURL: s1URL,
                 systemOneComputeUnits: .cpuAndNeuralEngine
             )

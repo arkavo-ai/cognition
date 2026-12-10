@@ -50,7 +50,9 @@ public final class LiveSensorHub {
     public private(set) var countsByDataset: [String: Int] = [:]
     public private(set) var auditLog: [PolicyAuditEntry] = []
     public private(set) var vjepaBackend: String = "uninitialized"
+    public private(set) var worldModelBackend: String = "uninitialized"
     public private(set) var s1Backend: String = "uninitialized"
+    public private(set) var lastWorldModelSurprise: WorldModelSurprise?
     public private(set) var statusMessage: String = "Ready"
     public var quietHoursActive: Bool = false {
         didSet {
@@ -67,6 +69,8 @@ public final class LiveSensorHub {
     public init(
         vjepaModelURL: URL? = nil,
         vjepaComputeUnits: MLComputeUnits = .cpuAndGPU,
+        predictorModelURL: URL? = nil,
+        predictorComputeUnits: MLComputeUnits = .cpuAndNeuralEngine,
         systemOnePackURL: URL? = nil,
         systemOneComputeUnits: MLComputeUnits = .cpuAndNeuralEngine,
         allowRemotePolicyControl: Bool = false
@@ -74,6 +78,8 @@ public final class LiveSensorHub {
         self.pipeline = PerceptionPipelineActor(
             vjepaModelURL: vjepaModelURL,
             vjepaComputeUnits: vjepaComputeUnits,
+            predictorModelURL: predictorModelURL,
+            predictorComputeUnits: predictorComputeUnits,
             systemOnePackURL: systemOnePackURL,
             systemOneComputeUnits: systemOneComputeUnits,
             allowRemotePolicyControl: allowRemotePolicyControl
@@ -92,6 +98,7 @@ public final class LiveSensorHub {
             let backends = await self.pipeline.warmUp()
             guard self.isRunning, !Task.isCancelled else { return }
             self.vjepaBackend = backends.vjepa
+            self.worldModelBackend = backends.worldModel
             self.s1Backend = backends.systemOne
             self.statusMessage = "Discovering _arkavo-sensor._tcp cameras via Bonjour…"
             self.startBonjourBrowser()
@@ -250,6 +257,9 @@ public final class LiveSensorHub {
             self.fusedState = update.fused
             self.lastS1Decision = update.s1Decision
             self.lastGateVerdict = update.gateVerdict
+            if let wm = update.worldModelSurprise {
+                self.lastWorldModelSurprise = wm
+            }
             self.interestingClips = update.allClips
             self.countsByDataset = update.countsByDataset
             if let entry = update.auditEntry {
@@ -280,6 +290,7 @@ private struct ProcessedFrameUpdate: Sendable {
     let fused: FusedEnvironmentState
     let s1Decision: SystemOneDecision
     let gateVerdict: GateVerdict
+    let worldModelSurprise: WorldModelSurprise?
     let allClips: [InterestingClip]
     let countsByDataset: [String: Int]
     let auditEntry: PolicyAuditEntry?
@@ -315,11 +326,14 @@ private struct CameraDeviceState {
 private actor PerceptionPipelineActor {
     private let vjepaURL: URL?
     private let vjepaComputeUnits: MLComputeUnits
+    private let predictorURL: URL?
+    private let predictorComputeUnits: MLComputeUnits
     private let systemOnePackURL: URL?
     private let systemOneComputeUnits: MLComputeUnits
     private let allowRemotePolicyControl: Bool
 
     private var vjepaEngine: CoreMLVJEPAEngine?
+    private var worldModelPredictor: CoreMLFutureStatePredictor?
     private var s1Engine: CoreMLSystemOneEngine?
     private let fuser = EnvironmentStateFuser()
     private let gate = DeterministicPolicyGate()
@@ -342,22 +356,32 @@ private actor PerceptionPipelineActor {
     init(
         vjepaModelURL: URL?,
         vjepaComputeUnits: MLComputeUnits,
+        predictorModelURL: URL?,
+        predictorComputeUnits: MLComputeUnits,
         systemOnePackURL: URL?,
         systemOneComputeUnits: MLComputeUnits,
         allowRemotePolicyControl: Bool = false
     ) {
         self.vjepaURL = vjepaModelURL
         self.vjepaComputeUnits = vjepaComputeUnits
+        self.predictorURL = predictorModelURL
+        self.predictorComputeUnits = predictorComputeUnits
         self.systemOnePackURL = systemOnePackURL
         self.systemOneComputeUnits = systemOneComputeUnits
         self.allowRemotePolicyControl = allowRemotePolicyControl
     }
 
-    func warmUp() async -> (vjepa: String, systemOne: String) {
+    func warmUp() async -> (vjepa: String, worldModel: String, systemOne: String) {
         if vjepaEngine == nil {
             vjepaEngine = try? CoreMLVJEPAEngine(
                 modelURL: vjepaURL,
                 computeUnits: vjepaComputeUnits
+            )
+        }
+        if worldModelPredictor == nil, let predURL = predictorURL, FileManager.default.fileExists(atPath: predURL.path) {
+            worldModelPredictor = try? CoreMLFutureStatePredictor(
+                modelOrPackURL: predURL,
+                computeUnits: predictorComputeUnits
             )
         }
         if s1Engine == nil, let pack = systemOnePackURL, FileManager.default.fileExists(atPath: pack.path) {
@@ -368,6 +392,7 @@ private actor PerceptionPipelineActor {
         }
         return (
             vjepa: vjepaEngine?.backendName ?? "vision-ane-fallback",
+            worldModel: worldModelPredictor?.backendName ?? "online-imu-heuristic",
             systemOne: s1Engine?.backendName ?? "heuristic-fallback"
         )
     }
@@ -385,9 +410,11 @@ private actor PerceptionPipelineActor {
         devices.removeValue(forKey: camID)
         fuser.removeCamera(camID)
         await vjepaEngine?.resetCamera(camID)
+        await worldModelPredictor?.resetCamera(camID)
     }
 
-    func recordIMU(camID: String, sample: IMUSample) {
+    func recordIMU(camID: String, sample: IMUSample) async {
+        guard activeCameraIDs.contains(camID) else { return }
         let now = ProcessInfo.processInfo.systemUptime
         let g = sample.rotationRate
         let a = sample.userAcceleration
@@ -400,6 +427,9 @@ private actor PerceptionPipelineActor {
             state.imuWindow.removeAll { $0.wallT < cutoff }
         }
         devices[camID] = state
+        if let predictor = worldModelPredictor {
+            await predictor.recordIMU(camID: camID, sample: IMUKinematicSample(from: sample))
+        }
     }
 
     func recordAudio(camID: String, chunk: AudioChunkSample) {
@@ -472,6 +502,17 @@ private actor PerceptionPipelineActor {
         let encoded = try await engine.encodeJPEG(frame.payload, camID: camID)
         // Re-check after suspension so a camera removed mid-encode is never resurrected in fuser/devices.
         guard activeCameraIDs.contains(camID) else { return nil }
+
+        // Optional learned Core ML ShiftEquivariantPredictor (runs ~0.06 ms on ANE)
+        var wmSurprise: WorldModelSurprise?
+        if let predictor = worldModelPredictor {
+            wmSurprise = try? await predictor.evaluateStep(
+                camID: camID,
+                t: frame.t,
+                embedding: encoded.pooledEmbedding
+            )
+            guard activeCameraIDs.contains(camID) else { return nil }
+        }
 
         var dev = devices[camID] ?? CameraDeviceState()
         let cutoff = tStart - 0.6
@@ -655,6 +696,14 @@ private actor PerceptionPipelineActor {
         if let peerAlert {
             feedbackPayload["env_peer_alert"] = peerAlert
         }
+        if let wm = wmSurprise {
+            feedbackPayload["wm_actual_l2"] = wm.actualL2
+            feedbackPayload["wm_expected_err"] = wm.expectedErr
+            feedbackPayload["wm_surprise_ratio"] = wm.normalizedRatio
+            feedbackPayload["wm_gain_vs_persistence"] = wm.gainVsPersistence
+            feedbackPayload["wm_latency_ms"] = wm.latencyMs
+            feedbackPayload["wm_backend"] = wm.backend
+        }
         let feedbackJSON = (try? JSONSerialization.data(withJSONObject: feedbackPayload, options: [.sortedKeys])) ?? Data()
 
         return ProcessedFrameUpdate(
@@ -665,6 +714,7 @@ private actor PerceptionPipelineActor {
             fused: fused,
             s1Decision: cachedS1,
             gateVerdict: verdict,
+            worldModelSurprise: wmSurprise,
             allClips: analyzer.clips,
             countsByDataset: analyzer.countsByDataset,
             auditEntry: auditEntry,
@@ -678,6 +728,7 @@ private actor PerceptionPipelineActor {
             "total_clips": analyzer.clips.count,
             "counts_by_dataset": analyzer.countsByDataset,
             "vjepa_backend": vjepaEngine?.backendName ?? "none",
+            "world_model_backend": worldModelPredictor?.backendName ?? "online-imu-heuristic",
             "system_one_backend": s1Engine?.backendName ?? "none",
         ]
         let data = try JSONSerialization.data(withJSONObject: summary, options: [.prettyPrinted, .sortedKeys])
