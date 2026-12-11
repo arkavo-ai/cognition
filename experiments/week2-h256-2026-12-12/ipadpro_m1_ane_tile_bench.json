@@ -1,0 +1,199 @@
+{
+  "avg_pairs_per_4q_bundle": 19.62,
+  "choice_parity_vs_tile12": {
+    "ALL_tile4_pad": {
+      "agree": 198,
+      "rate": 0.99,
+      "total": 200
+    },
+    "ALL_tile12": {
+      "agree": 200,
+      "rate": 1,
+      "total": 200
+    },
+    "CPU_AND_NE_tile4": {
+      "agree": 198,
+      "rate": 0.99,
+      "total": 200
+    },
+    "CPU_AND_NE_tile4_pad": {
+      "agree": 198,
+      "rate": 0.99,
+      "total": 200
+    }
+  },
+  "engine_configs": {
+    "ALL_tile4_pad": {
+      "bundle_4q_ms": {
+        "max_ms": 60.9,
+        "n": 50,
+        "p50_ms": 50.78,
+        "p95_ms": 60.27,
+        "p99_ms": 60.9
+      },
+      "pad_partial_tiles": true,
+      "single_q_ms": {
+        "max_ms": 19.9,
+        "n": 200,
+        "p50_ms": 19.35,
+        "p95_ms": 19.76,
+        "p99_ms": 19.85
+      },
+      "tile_size": 4
+    },
+    "ALL_tile12": {
+      "bundle_4q_ms": {
+        "max_ms": 172.94,
+        "n": 50,
+        "p50_ms": 65.75,
+        "p95_ms": 75.44,
+        "p99_ms": 172.94
+      },
+      "pad_partial_tiles": false,
+      "single_q_ms": {
+        "max_ms": 98.22,
+        "n": 200,
+        "p50_ms": 18.27,
+        "p95_ms": 21.42,
+        "p99_ms": 22.39
+      },
+      "tile_size": 12
+    },
+    "CPU_AND_NE_tile4": {
+      "bundle_4q_ms": {
+        "max_ms": 59.5,
+        "n": 50,
+        "p50_ms": 52.82,
+        "p95_ms": 58.26,
+        "p99_ms": 59.5
+      },
+      "pad_partial_tiles": false,
+      "single_q_ms": {
+        "max_ms": 19.91,
+        "n": 200,
+        "p50_ms": 15.61,
+        "p95_ms": 19.63,
+        "p99_ms": 19.8
+      },
+      "tile_size": 4
+    },
+    "CPU_AND_NE_tile4_pad": {
+      "bundle_4q_ms": {
+        "max_ms": 59.94,
+        "n": 50,
+        "p50_ms": 49.97,
+        "p95_ms": 59.16,
+        "p99_ms": 59.94
+      },
+      "pad_partial_tiles": true,
+      "single_q_ms": {
+        "max_ms": 19.78,
+        "n": 200,
+        "p50_ms": 19.07,
+        "p95_ms": 19.52,
+        "p99_ms": 19.62
+      },
+      "tile_size": 4
+    },
+    "CPU_AND_NE_tile12": {
+      "bundle_4q_ms": {
+        "max_ms": 99.92,
+        "n": 50,
+        "p50_ms": 90.04,
+        "p95_ms": 99.45,
+        "p99_ms": 99.92
+      },
+      "pad_partial_tiles": false,
+      "single_q_ms": {
+        "max_ms": 26.45,
+        "n": 200,
+        "p50_ms": 21.45,
+        "p95_ms": 26.21,
+        "p99_ms": 26.35
+      },
+      "tile_size": 12
+    }
+  },
+  "fixed_batch_sweep_cpu_and_ne": [
+    {
+      "batch": 1,
+      "max_ms": 16.13,
+      "n": 30,
+      "p50_ms": 5.61,
+      "p95_ms": 15,
+      "p99_ms": 16.13
+    },
+    {
+      "batch": 2,
+      "max_ms": 23.38,
+      "n": 30,
+      "p50_ms": 8.97,
+      "p95_ms": 10.09,
+      "p99_ms": 23.38
+    },
+    {
+      "batch": 3,
+      "max_ms": 13.08,
+      "n": 30,
+      "p50_ms": 12.5,
+      "p95_ms": 12.77,
+      "p99_ms": 13.08
+    },
+    {
+      "batch": 4,
+      "max_ms": 9.4,
+      "n": 30,
+      "p50_ms": 8.61,
+      "p95_ms": 9.18,
+      "p99_ms": 9.4
+    },
+    {
+      "batch": 5,
+      "max_ms": 20.31,
+      "n": 30,
+      "p50_ms": 19.37,
+      "p95_ms": 20.11,
+      "p99_ms": 20.31
+    },
+    {
+      "batch": 6,
+      "max_ms": 25.63,
+      "n": 30,
+      "p50_ms": 24.12,
+      "p95_ms": 25.4,
+      "p99_ms": 25.63
+    },
+    {
+      "batch": 8,
+      "max_ms": 32.62,
+      "n": 30,
+      "p50_ms": 32.34,
+      "p95_ms": 32.62,
+      "p99_ms": 32.62
+    },
+    {
+      "batch": 12,
+      "max_ms": 57.83,
+      "n": 30,
+      "p50_ms": 52.18,
+      "p95_ms": 57.5,
+      "p99_ms": 57.83
+    }
+  ],
+  "machine": "iPad13,10",
+  "memory_mib": {
+    "after_bench": 43.5,
+    "after_load": 56,
+    "before_load": 8.4
+  },
+  "os_version": "Version 27.2.1 (Build 24B156)",
+  "schema": "cognition/ios-ane-tile-bench/v1",
+  "thermal_end": "nominal",
+  "thermal_start": "nominal",
+  "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergospeak-coreml",
+  "weights_sha256": "b43412c33798b1b8fab5f028ae8505ccce6000a066f9bcd131360fd589130c79",
+  "weights_sha256_file": "h256_base_int8.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+  "model_mlmodel_sha256": "57f924f11c56bf416fbb5ec9b2792be2d9518769f745d1bc527f3a48af941458",
+  "model_mlmodel_sha256_file": "h256_base_int8.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+  "post_run_provenance_note": "Metadata fields from pack onward were annotated post-run. Benchmarked on physical device via external local Xcode harness (ios-ane-tile-bench/v1, not committed in repo) against PR #15 initial-commit CoreMLSystemOneEngine (prior to backend refactor) using h256-ergospeak-coreml (same 12.30 MiB XtremeDistil-L6-H256 INT8 Core ML architecture/shapes as h256-ergo-da-coreml, different weights; 198/200 parity is on h256-ergospeak-coreml weights)."
+}

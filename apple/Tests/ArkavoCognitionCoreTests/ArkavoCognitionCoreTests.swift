@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import Foundation
 import ImageIO
 import Testing
@@ -280,6 +281,87 @@ struct ArkavoCognitionCoreTests {
             #expect(dec.escalateP >= 0.0 && dec.escalateP <= 1.0)
             #expect(dec.backend == "coreml-ane")
             #expect(dec.latencyMs < 500.0)
+
+            // Verify ANE batch-4 tiling: 3-option padded (3->4 on ANE) vs true unpadded batch=3 on hardware,
+            // plus 4-question bundle (> maxBatch=12 pairs) tiled vs untiled parity.
+            let untiledEngine = try CoreMLSystemOneEngine(
+                packDirectory: URL(fileURLWithPath: s1Path),
+                computeUnits: .cpuAndNeuralEngine,
+                aneTileSize: 12
+            )
+            #expect(await engine.padBatch3To4 == true)
+            #expect(await untiledEngine.padBatch3To4 == false)
+
+            let threeOptPadded = try await engine.decide(
+                key: "route",
+                questionText: "Which route should Mira take?",
+                premise: "Mira waits at the gate with three exits.",
+                options: [("north", "north gate"), ("east", "east alley"), ("stay", "stay put")]
+            )
+            let threeOptUnpadded = try await untiledEngine.decide(
+                key: "route",
+                questionText: "Which route should Mira take?",
+                premise: "Mira waits at the gate with three exits.",
+                options: [("north", "north gate"), ("east", "east alley"), ("stay", "stay put")]
+            )
+            #expect(threeOptPadded.choice == threeOptUnpadded.choice)
+            for (oid, pA) in threeOptPadded.optionProbs {
+                let pB = try #require(threeOptUnpadded.optionProbs[oid])
+                // batch=4 (ANE FP16) vs unpadded batch=3 (CPU/ANE FP16 accumulation order)
+                #expect(abs(pA - pB) < 0.04)
+            }
+            let bundlePremise = "Character Mira waits at the gate while Player asks about the northern crossing."
+            let bundleQs: [SystemOneQuestion] = [
+                SystemOneQuestion(key: "should_speak", questionText: "Should Mira speak now?", options: [], isNoul: true),
+                SystemOneQuestion(
+                    key: "trust_shift",
+                    questionText: "How does Mira's trust shift?",
+                    options: [
+                        SystemOneOption(id: "much_less", text: "much less"),
+                        SystemOneOption(id: "less", text: "less"),
+                        SystemOneOption(id: "same", text: "same"),
+                        SystemOneOption(id: "more", text: "more"),
+                        SystemOneOption(id: "much_more", text: "much more"),
+                    ]
+                ),
+                SystemOneQuestion(
+                    key: "ambient_topic",
+                    questionText: "Which ambient topic fits?",
+                    options: [
+                        SystemOneOption(id: "none", text: "none"),
+                        SystemOneOption(id: "chore", text: "chore"),
+                        SystemOneOption(id: "gossip", text: "gossip"),
+                        SystemOneOption(id: "greeting", text: "greeting"),
+                    ]
+                ),
+                SystemOneQuestion(
+                    key: "dialogue_intent",
+                    questionText: "What dialogue intent should Mira choose?",
+                    options: [
+                        SystemOneOption(id: "ask", text: "ask"),
+                        SystemOneOption(id: "deflect", text: "deflect"),
+                        SystemOneOption(id: "inform", text: "inform"),
+                        SystemOneOption(id: "joke", text: "joke"),
+                        SystemOneOption(id: "plead", text: "plead"),
+                        SystemOneOption(id: "warn", text: "warn"),
+                    ]
+                ),
+            ]
+            let tiledBundle = try await engine.decideBatch(premise: bundlePremise, questions: bundleQs)
+            let untiledBundle = try await untiledEngine.decideBatch(premise: bundlePremise, questions: bundleQs)
+            #expect(tiledBundle.count == 4)
+            #expect(untiledBundle.count == 4)
+            for (tb, ub) in zip(tiledBundle, untiledBundle) {
+                #expect(tb.key == ub.key)
+                #expect(tb.choice == ub.choice)
+                let sumT = tb.optionProbs.values.reduce(0, +)
+                #expect(abs(sumT - 1.0) < 1e-4)
+                for (oid, pT) in tb.optionProbs {
+                    let pU = try #require(ub.optionProbs[oid])
+                    // Observed max FP16 ANE-vs-fallback diff on h256-ergo-da-coreml is ~0.034 across batch=4 vs batch=12
+                    #expect(abs(pT - pU) < 0.04)
+                }
+            }
         }
 
         // Vision ANE fallback always works without external model weights
@@ -477,6 +559,198 @@ struct ArkavoCognitionCoreTests {
         #expect(json["policy_verdict"] as? String != nil)
         #expect((json["audit_digest"] as? String)?.hasPrefix("sha256:") == true)
         #expect((json["env_cameras"] as? Int ?? 0) >= 1)
+    }
+
+    /// Deterministic mock backend verifying ANE tiling, padding, slicing, Noul modes, per-question premise
+    /// pass-through, and throwing validation without requiring external `.mlpackage` weights.
+    /// Runs locally via `swift test --package-path apple` (note: `.github/workflows/ci.yml` currently runs
+    /// Python/MLX jobs on `ubuntu-latest`/`macos-15` and does not yet include a macOS 26 / Swift 6.3 job).
+    private final class MockPairScoringBackend: SystemOnePairScoringBackend, @unchecked Sendable {
+        let lock = NSLock()
+        var recordedBatches: [Int] = []
+
+        func scoreTile(
+            inputIDs: [Int32],
+            tokenTypeIDs: [Int32],
+            attentionMask: [Float],
+            batchCount: Int,
+            seqLen: Int
+        ) throws -> (margins: [Double], pooled: [[Double]]) {
+            lock.lock()
+            recordedBatches.append(batchCount)
+            lock.unlock()
+
+            var margins: [Double] = []
+            var pooled: [[Double]] = []
+            for row in 0..<batchCount {
+                let off = row * seqLen
+                var acc = 0.0
+                var hypAcc = 0.0
+                for i in 0..<seqLen {
+                    let id = Double(inputIDs[off + i])
+                    let m = Double(attentionMask[off + i])
+                    acc += id * m * 0.05
+                    if tokenTypeIDs[off + i] == 1 {
+                        hypAcc += id * m * 0.25
+                    }
+                }
+                margins.append((acc + hypAcc).truncatingRemainder(dividingBy: 5.0) - 2.0)
+                pooled.append([acc * 0.01, hypAcc * 0.01, 0.5, -0.25])
+            }
+            return (margins, pooled)
+        }
+    }
+
+    @Test("CoreMLSystemOneEngine tilePlan, mock tiling/padding, Noul modes, per-question premise, errors, and bundle lookup")
+    func coreMLSystemOneTilingAndEdgeCasesPackFree() async throws {
+        // 1. Pure tilePlan checks across 0, 1, 2, 3, 4, 5, 7, 17
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 0, tileSize: 4).isEmpty)
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 1, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
+            == [ANETileSlice(start: 0, realCount: 1, batchCount: 1)])
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 2, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
+            == [ANETileSlice(start: 0, realCount: 2, batchCount: 2)])
+        // 3 -> 4 auto-pad on ANE, stays 3 when padBatch3To4=false
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
+            == [ANETileSlice(start: 0, realCount: 3, batchCount: 4)])
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, padPartialTiles: false, padBatch3To4: false)
+            == [ANETileSlice(start: 0, realCount: 3, batchCount: 3)])
+        // 7 -> [4, 3->4]
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 7, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
+            == [ANETileSlice(start: 0, realCount: 4, batchCount: 4), ANETileSlice(start: 4, realCount: 3, batchCount: 4)])
+        // 5 -> [4, 1] unpadded vs [4, 4] padded
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 5, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
+            == [ANETileSlice(start: 0, realCount: 4, batchCount: 4), ANETileSlice(start: 4, realCount: 1, batchCount: 1)])
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 5, tileSize: 4, padPartialTiles: true, padBatch3To4: true)
+            == [ANETileSlice(start: 0, realCount: 4, batchCount: 4), ANETileSlice(start: 4, realCount: 1, batchCount: 4)])
+        // 17 -> 4,4,4,4,1
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 17, tileSize: 4, padPartialTiles: false, padBatch3To4: true).map(\.batchCount)
+            == [4, 4, 4, 4, 1])
+
+        // 2. Mock engine end-to-end checks (3-option 3->4, padPartialTiles, >12 pairs, paired vs legacy Noul, per-question premise)
+        let vocab = [
+            "[PAD]", "[UNK]", "[CLS]", "[SEP]",
+            "mira", "waits", "gate", "focus", "danger", "north", "east", "stay", "yes", "no", "speak", "route",
+            "opt1", "opt2", "opt3", "opt4", "opt5", "opt6", "opt7", "opt8", "opt9", "opt10", "opt11", "opt12", "opt13",
+        ].joined(separator: "\n")
+        let tok = WordPieceTokenizer(vocabText: vocab)
+        let esc = EscalationHeadWeights(
+            logTemp: 0.0, temp: 1.0,
+            escFc1Weight: [[0.1, -0.2, 0.3, 0.1, 0.1, 0.1, 0.1]],
+            escFc1Bias: [0.0],
+            escFc2Weight: [[0.5]],
+            escFc2Bias: [0.0]
+        )
+
+        let mockTiled = MockPairScoringBackend()
+        let engTiled = CoreMLSystemOneEngine(
+            backend: mockTiled, tokenizer: tok, escHead: esc,
+            seqLen: 32, noulPaired: true, aneTileSize: 4, padPartialTiles: false, padBatch3To4: true
+        )
+        let mockUntiled = MockPairScoringBackend()
+        let engUntiled = CoreMLSystemOneEngine(
+            backend: mockUntiled, tokenizer: tok, escHead: esc,
+            seqLen: 32, noulPaired: true, aneTileSize: 12, padPartialTiles: false, padBatch3To4: false
+        )
+        let mockPadded = MockPairScoringBackend()
+        let engPadded = CoreMLSystemOneEngine(
+            backend: mockPadded, tokenizer: tok, escHead: esc,
+            seqLen: 32, noulPaired: true, aneTileSize: 4, padPartialTiles: true, padBatch3To4: true
+        )
+
+        // 3-option Choice exercises realCount==3 -> batchCount==4 padding and matches untiled exactly
+        let d3Single = try await engTiled.decide(
+            key: "route", questionText: "route", premise: "mira waits gate",
+            options: [("north", "north"), ("east", "east"), ("stay", "stay")]
+        )
+        let d3Untiled = try await engUntiled.decide(
+            key: "route", questionText: "route", premise: "mira waits gate",
+            options: [("north", "north"), ("east", "east"), ("stay", "stay")]
+        )
+        #expect(mockTiled.recordedBatches == [4])
+        #expect(mockUntiled.recordedBatches == [3])
+        #expect(d3Single.choice == d3Untiled.choice)
+        for (k, p) in d3Single.optionProbs {
+            #expect(abs(p - (d3Untiled.optionProbs[k] ?? -1)) < 1e-12)
+        }
+        #expect(abs(d3Single.escalateP - d3Untiled.escalateP) < 1e-12)
+
+        // decide == decideBatch([q])[0] exact match
+        let q3 = SystemOneQuestion(
+            key: "route", questionText: "route",
+            options: [
+                SystemOneOption(id: "north", text: "north"),
+                SystemOneOption(id: "east", text: "east"),
+                SystemOneOption(id: "stay", text: "stay"),
+            ]
+        )
+        let d3Batch = try await engTiled.decideBatch(premise: "mira waits gate", questions: [q3])
+        #expect(d3Batch.count == 1)
+        #expect(d3Batch[0].optionProbs == d3Single.optionProbs)
+
+        // 13-option single question (> maxBatch=12) exercises tiling and padPartialTiles=[4,4,4,4]
+        let opts13 = (1...13).map { SystemOneOption(id: "opt\($0)", text: "opt\($0)") }
+        let q13 = SystemOneQuestion(key: "many", questionText: "route", options: opts13)
+        let resUnpad = try await engTiled.decideBatch(premise: "mira waits gate", questions: [q13])[0]
+        let resPad = try await engPadded.decideBatch(premise: "mira waits gate", questions: [q13])[0]
+        #expect(mockPadded.recordedBatches == [4, 4, 4, 4])
+        #expect(resUnpad.choice == resPad.choice)
+        for (k, p) in resUnpad.optionProbs {
+            #expect(abs(p - (resPad.optionProbs[k] ?? -1)) < 1e-12)
+        }
+
+        // Per-question premise override changes scoring cleanly vs shared premise
+        let qShared = SystemOneQuestion(key: "r1", questionText: "route", options: q3.options)
+        let qCustom = SystemOneQuestion(key: "r2", questionText: "route", options: q3.options, premise: "focus danger mira waits gate")
+        let mixed = try await engTiled.decideBatch(premise: "mira waits gate", questions: [qShared, qCustom])
+        #expect(mixed.count == 2)
+        #expect(mixed[0].optionProbs != mixed[1].optionProbs)
+
+        // Legacy single-pair Noul (noulPaired = false) dispatches batch=1 and rejects non-yes/no custom options
+        let mockLegacy = MockPairScoringBackend()
+        let engLegacy = CoreMLSystemOneEngine(
+            backend: mockLegacy, tokenizer: tok, escHead: esc,
+            seqLen: 32, noulPaired: false, aneTileSize: 4
+        )
+        let legacyNoul = try await engLegacy.decideNoul(key: "speak", questionText: "speak", premise: "mira waits")
+        #expect(mockLegacy.recordedBatches == [1])
+        #expect(abs((legacyNoul.optionProbs["yes"] ?? 0) + (legacyNoul.optionProbs["no"] ?? 0) - 1.0) < 1e-12)
+        await #expect(throws: CoreMLSystemOneError.incompatibleNoulOptions(key: "bad_noul")) {
+            _ = try await engLegacy.decideBatch(
+                premise: "mira",
+                questions: [SystemOneQuestion(key: "bad_noul", questionText: "speak", options: [SystemOneOption(id: "a", text: "a")], isNoul: true)]
+            )
+        }
+
+        // Throwing validation on empty options and duplicate option IDs (never traps host app)
+        await #expect(throws: CoreMLSystemOneError.emptyOptions(key: "commit_flag")) {
+            _ = try await engTiled.decide(key: "commit_flag", questionText: "flag?", premise: "mira", options: [])
+        }
+        await #expect(throws: CoreMLSystemOneError.duplicateOptionIDs(key: "dup", duplicateID: "north")) {
+            _ = try await engTiled.decide(
+                key: "dup", questionText: "route", premise: "mira",
+                options: [("north", "north"), ("north", "east")]
+            )
+        }
+
+        // 3. backendLabel & .mlmodelc freshness/fallback discovery
+        #expect(CoreMLSystemOneEngine.backendLabel(for: .cpuAndNeuralEngine) == "coreml-ane")
+        #expect(CoreMLSystemOneEngine.backendLabel(for: .cpuOnly) == "coreml-cpu")
+        #expect(CoreMLSystemOneEngine.backendLabel(for: .cpuAndGPU) == "coreml-gpu")
+        #expect(CoreMLSystemOneEngine.backendLabel(for: .all) == "coreml-all")
+
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("arkavo-pkg-resolve-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        let int8Compiled = tmpDir.appendingPathComponent("h256_base_int8.mlmodelc")
+        try FileManager.default.createDirectory(at: int8Compiled, withIntermediateDirectories: true)
+        // With only int8 .mlmodelc present (no manifest), resolves to int8 .mlmodelc rather than falling back to fp16
+        #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: nil).lastPathComponent == "h256_base_int8.mlmodelc")
+        // Newer .mlpackage invalidates older sibling .mlmodelc
+        let oldDate = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: oldDate], ofItemAtPath: int8Compiled.path)
+        let int8Pkg = tmpDir.appendingPathComponent("h256_base_int8.mlpackage")
+        try FileManager.default.createDirectory(at: int8Pkg, withIntermediateDirectories: true)
+        #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: "h256_base_int8.mlpackage").lastPathComponent == "h256_base_int8.mlpackage")
     }
 
     private static func makeSyntheticJPEG(width: Int, height: Int) throws -> Data {
