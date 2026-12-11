@@ -13,6 +13,10 @@ struct PerceptionHubMacApp: App {
             envKey: "ARKAVO_VJEPA_COREML",
             defaultsKey: "vjepaModelPath"
         )
+        let predictorURL = Self.resolveURL(
+            envKey: "ARKAVO_WORLD_MODEL_COREML",
+            defaultsKey: "worldModelPath"
+        )
         let s1URL = Self.resolveURL(
             envKey: "ARKAVO_S1_COREML",
             defaultsKey: "systemOnePackPath"
@@ -21,6 +25,8 @@ struct PerceptionHubMacApp: App {
         _hub = State(initialValue: LiveSensorHub(
             vjepaModelURL: vjepaURL,
             vjepaComputeUnits: vjepaCU,
+            predictorModelURL: predictorURL,
+            predictorComputeUnits: .cpuAndNeuralEngine,
             systemOnePackURL: s1URL,
             systemOneComputeUnits: .cpuAndNeuralEngine
         ))

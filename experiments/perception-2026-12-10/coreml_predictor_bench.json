@@ -1,0 +1,40 @@
+{
+  "schema": "cognition/world-model-coreml/v2",
+  "arch": "ShiftEquivariantPredictor",
+  "arm": "visual_imu_action",
+  "package": "FutureStatePredictor.mlpackage",
+  "size_mib": 0.85,
+  "params": 425845,
+  "d_z": 768,
+  "d_imu": 62,
+  "ctx_steps": 4,
+  "horizons_s": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "l2_normalize_z": true,
+  "bench_mac": {
+    "ALL": {
+      "p50_ms": 0.064,
+      "p95_ms": 0.069,
+      "z_hat_cosine": 0.999997,
+      "z_hat_max_abs_diff": 0.000661,
+      "expected_err_abs_diff": 0.000267
+    },
+    "CPU_AND_GPU": {
+      "p50_ms": 0.054,
+      "p95_ms": 0.057,
+      "z_hat_cosine": 0.999997,
+      "z_hat_max_abs_diff": 0.000661,
+      "expected_err_abs_diff": 0.000267
+    },
+    "CPU_AND_NE": {
+      "p50_ms": 0.059,
+      "p95_ms": 0.064,
+      "z_hat_cosine": 0.999997,
+      "z_hat_max_abs_diff": 0.000661,
+      "expected_err_abs_diff": 0.000267
+    }
+  }
+}

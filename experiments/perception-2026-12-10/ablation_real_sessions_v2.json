@@ -1,0 +1,3734 @@
+{
+  "arch": "v2",
+  "split": {
+    "train_sessions": [
+      "iphone-live-20261208-175849-01",
+      "iphone-live-20261208-175949-02",
+      "iphone-live-20261208-180018-03",
+      "iphone-live-20261208-180218-02",
+      "iphone-live-20261208-180345-04",
+      "iphone-live-20261208-180429-05",
+      "iphone-live-20261208-180513-06",
+      "iphone-live-20261208-180556-07",
+      "iphone-live-20261208-180640-08",
+      "iphone-live-20261208-180723-09",
+      "iphone-live-20261208-180807-10",
+      "iphone-live-20261208-181522-12",
+      "iphone-live-20261208-181611-13",
+      "iphone-live-20261208-181652-14",
+      "iphone-live-20261208-181734-15",
+      "iphone-live-20261208-181816-16",
+      "iphone-live-20261208-181857-17"
+    ],
+    "val_sessions": [
+      "iphone-live-20261208-180135-01",
+      "iphone-live-20261208-180302-03",
+      "iphone-live-20261208-181939-18",
+      "iphone-live-20261208-182020-19"
+    ],
+    "test_sessions": [
+      "iphone-live-20261208-181341-04",
+      "iphone-live-20261208-181422-05",
+      "iphone-live-20261208-181431-07",
+      "iphone-live-20261208-181455-08",
+      "iphone-live-20261208-182102-20",
+      "env-multicam-20261208-182307-iphone-16-pro-max",
+      "env-multicam-20261208-182307-ipad-pro"
+    ],
+    "train_pairs": 6932,
+    "val_pairs": 1739,
+    "test_pairs_by_session": {
+      "iphone-live-20261208-181341-04": 457,
+      "iphone-live-20261208-181422-05": 34,
+      "iphone-live-20261208-181431-07": 228,
+      "iphone-live-20261208-181455-08": 63,
+      "iphone-live-20261208-182102-20": 414,
+      "env-multicam-20261208-182307-iphone-16-pro-max": 457,
+      "env-multicam-20261208-182307-ipad-pro": 439
+    }
+  },
+  "l2_normalize_z": true,
+  "motion_gyro_thresh_rad_s": 0.15,
+  "horizons_s": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "ctx_steps": 4,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "arms": {
+    "persistence": {
+      "params": 0,
+      "fp16_mb": 0.0,
+      "latency_ms": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "multi_seed_pooled": {
+        "0.5s": {
+          "l2_pct_red_mean": 0.0,
+          "l2_pct_red_std": 0.0,
+          "cos_pct_red_mean": 0.0,
+          "cos_pct_red_std": 0.0
+        },
+        "1.0s": {
+          "l2_pct_red_mean": 0.0,
+          "l2_pct_red_std": 0.0,
+          "cos_pct_red_mean": 0.0,
+          "cos_pct_red_std": 0.0
+        },
+        "2.0s": {
+          "l2_pct_red_mean": 0.0,
+          "l2_pct_red_std": 0.0,
+          "cos_pct_red_mean": 0.0,
+          "cos_pct_red_std": 0.0
+        }
+      },
+      "multi_seed_stratified": {
+        "active_ego_motion": {
+          "0.5s": {
+            "n": 85,
+            "l2_pct_red_mean": 0.0,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 0.0,
+            "cos_pct_red_std": 0.0
+          },
+          "1.0s": {
+            "n": 90,
+            "l2_pct_red_mean": 0.0,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 0.0,
+            "cos_pct_red_std": 0.0
+          },
+          "2.0s": {
+            "n": 95,
+            "l2_pct_red_mean": 0.0,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 0.0,
+            "cos_pct_red_std": 0.0
+          }
+        },
+        "stationary_camera": {
+          "0.5s": {
+            "n": 629,
+            "l2_pct_red_mean": 0.0,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 0.0,
+            "cos_pct_red_std": 0.0
+          },
+          "1.0s": {
+            "n": 613,
+            "l2_pct_red_mean": 0.0,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 0.0,
+            "cos_pct_red_std": 0.0
+          },
+          "2.0s": {
+            "n": 580,
+            "l2_pct_red_mean": 0.0,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 0.0,
+            "cos_pct_red_std": 0.0
+          }
+        }
+      },
+      "multi_seed_uncertainty": {},
+      "multi_seed_anomaly_auroc_0.5s": {
+        "l2_mean": null,
+        "l2_std": null,
+        "cos_mean": null,
+        "cos_std": null
+      },
+      "seed0_detail": {
+        "pooled_by_horizon": {
+          "0.5s": {
+            "n": 714,
+            "l2": {
+              "mean": 0.06609,
+              "base_mean": 0.06609,
+              "pct_reduction": 0.0,
+              "ci95_lo": 0.0,
+              "ci95_hi": 0.0
+            },
+            "cos": {
+              "mean": 0.00389,
+              "base_mean": 0.00389,
+              "pct_reduction": 0.0,
+              "ci95_lo": 0.0,
+              "ci95_hi": 0.0
+            }
+          },
+          "1.0s": {
+            "n": 703,
+            "l2": {
+              "mean": 0.07949,
+              "base_mean": 0.07949,
+              "pct_reduction": 0.0,
+              "ci95_lo": 0.0,
+              "ci95_hi": 0.0
+            },
+            "cos": {
+              "mean": 0.00584,
+              "base_mean": 0.00584,
+              "pct_reduction": 0.0,
+              "ci95_lo": 0.0,
+              "ci95_hi": 0.0
+            }
+          },
+          "2.0s": {
+            "n": 675,
+            "l2": {
+              "mean": 0.09236,
+              "base_mean": 0.09236,
+              "pct_reduction": 0.0,
+              "ci95_lo": 0.0,
+              "ci95_hi": 0.0
+            },
+            "cos": {
+              "mean": 0.00804,
+              "base_mean": 0.00804,
+              "pct_reduction": 0.0,
+              "ci95_lo": 0.0,
+              "ci95_hi": 0.0
+            }
+          }
+        },
+        "stratified_by_motion": {
+          "active_ego_motion": {
+            "0.5s": {
+              "n": 85,
+              "l2": {
+                "mean": 0.17823,
+                "base_mean": 0.17823,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01852,
+                "base_mean": 0.01852,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 90,
+              "l2": {
+                "mean": 0.21768,
+                "base_mean": 0.21768,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.02686,
+                "base_mean": 0.02686,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 95,
+              "l2": {
+                "mean": 0.24509,
+                "base_mean": 0.24509,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.03465,
+                "base_mean": 0.03465,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            }
+          },
+          "stationary_camera": {
+            "0.5s": {
+              "n": 629,
+              "l2": {
+                "mean": 0.05093,
+                "base_mean": 0.05093,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00191,
+                "base_mean": 0.00191,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 613,
+              "l2": {
+                "mean": 0.0592,
+                "base_mean": 0.0592,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00276,
+                "base_mean": 0.00276,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 580,
+              "l2": {
+                "mean": 0.06735,
+                "base_mean": 0.06735,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00368,
+                "base_mean": 0.00368,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            }
+          }
+        },
+        "per_session": {
+          "iphone-live-20261208-181341-04": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.07412,
+                "base_mean": 0.07412,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00358,
+                "base_mean": 0.00358,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.09025,
+                "base_mean": 0.09025,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00544,
+                "base_mean": 0.00544,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.10024,
+                "base_mean": 0.10024,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00652,
+                "base_mean": 0.00652,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "iphone-live-20261208-181422-05": {
+            "0.5s": {
+              "n": 14,
+              "l2": {
+                "mean": 0.0941,
+                "base_mean": 0.0941,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00469,
+                "base_mean": 0.00469,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 12,
+              "l2": {
+                "mean": 0.10978,
+                "base_mean": 0.10978,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00641,
+                "base_mean": 0.00641,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 8,
+              "l2": {
+                "mean": 0.14785,
+                "base_mean": 0.14785,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01118,
+                "base_mean": 0.01118,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 14
+            }
+          },
+          "iphone-live-20261208-181431-07": {
+            "0.5s": {
+              "n": 78,
+              "l2": {
+                "mean": 0.1063,
+                "base_mean": 0.1063,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00824,
+                "base_mean": 0.00824,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 77,
+              "l2": {
+                "mean": 0.1301,
+                "base_mean": 0.1301,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01196,
+                "base_mean": 0.01196,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 73,
+              "l2": {
+                "mean": 0.15273,
+                "base_mean": 0.15273,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01633,
+                "base_mean": 0.01633,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 78
+            }
+          },
+          "iphone-live-20261208-181455-08": {
+            "0.5s": {
+              "n": 23,
+              "l2": {
+                "mean": 0.11058,
+                "base_mean": 0.11058,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01046,
+                "base_mean": 0.01046,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 22,
+              "l2": {
+                "mean": 0.14727,
+                "base_mean": 0.14727,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01694,
+                "base_mean": 0.01694,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 18,
+              "l2": {
+                "mean": 0.16543,
+                "base_mean": 0.16543,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.02008,
+                "base_mean": 0.02008,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 23
+            }
+          },
+          "iphone-live-20261208-182102-20": {
+            "0.5s": {
+              "n": 140,
+              "l2": {
+                "mean": 0.03135,
+                "base_mean": 0.03135,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.0005,
+                "base_mean": 0.0005,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 139,
+              "l2": {
+                "mean": 0.03205,
+                "base_mean": 0.03205,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00052,
+                "base_mean": 0.00052,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 135,
+              "l2": {
+                "mean": 0.03207,
+                "base_mean": 0.03207,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00052,
+                "base_mean": 0.00052,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 140
+            }
+          },
+          "env-multicam-20261208-182307-iphone-16-pro-max": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.03497,
+                "base_mean": 0.03497,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.0008,
+                "base_mean": 0.0008,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.03951,
+                "base_mean": 0.03951,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00098,
+                "base_mean": 0.00098,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.04708,
+                "base_mean": 0.04708,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00136,
+                "base_mean": 0.00136,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "env-multicam-20261208-182307-ipad-pro": {
+            "0.5s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09219,
+                "base_mean": 0.09219,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.00724,
+                "base_mean": 0.00724,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "1.0s": {
+              "n": 147,
+              "l2": {
+                "mean": 0.11562,
+                "base_mean": 0.11562,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01145,
+                "base_mean": 0.01145,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "2.0s": {
+              "n": 143,
+              "l2": {
+                "mean": 0.14514,
+                "base_mean": 0.14514,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              },
+              "cos": {
+                "mean": 0.01775,
+                "base_mean": 0.01775,
+                "pct_reduction": 0.0,
+                "ci95_lo": 0.0,
+                "ci95_hi": 0.0
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 149
+            }
+          }
+        },
+        "pooled_anomaly_auroc": {
+          "0.5s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 714
+          },
+          "1.0s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 703
+          }
+        },
+        "uncertainty_calibration": {}
+      }
+    },
+    "moving_avg": {
+      "params": 0,
+      "fp16_mb": 0.0,
+      "latency_ms": {
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "multi_seed_pooled": {
+        "0.5s": {
+          "l2_pct_red_mean": -0.24,
+          "l2_pct_red_std": 0.0,
+          "cos_pct_red_mean": -7.38,
+          "cos_pct_red_std": 0.0
+        },
+        "1.0s": {
+          "l2_pct_red_mean": 3.58,
+          "l2_pct_red_std": 0.0,
+          "cos_pct_red_mean": 2.27,
+          "cos_pct_red_std": 0.0
+        },
+        "2.0s": {
+          "l2_pct_red_mean": 3.79,
+          "l2_pct_red_std": 0.0,
+          "cos_pct_red_mean": 3.01,
+          "cos_pct_red_std": 0.0
+        }
+      },
+      "multi_seed_stratified": {
+        "active_ego_motion": {
+          "0.5s": {
+            "n": 85,
+            "l2_pct_red_mean": -4.04,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": -7.11,
+            "cos_pct_red_std": 0.0
+          },
+          "1.0s": {
+            "n": 90,
+            "l2_pct_red_mean": 2.2,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 2.77,
+            "cos_pct_red_std": 0.0
+          },
+          "2.0s": {
+            "n": 95,
+            "l2_pct_red_mean": 2.55,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 3.01,
+            "cos_pct_red_std": 0.0
+          }
+        },
+        "stationary_camera": {
+          "0.5s": {
+            "n": 629,
+            "l2_pct_red_mean": 1.55,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": -7.75,
+            "cos_pct_red_std": 0.0
+          },
+          "1.0s": {
+            "n": 613,
+            "l2_pct_red_mean": 4.32,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 1.57,
+            "cos_pct_red_std": 0.0
+          },
+          "2.0s": {
+            "n": 580,
+            "l2_pct_red_mean": 4.54,
+            "l2_pct_red_std": 0.0,
+            "cos_pct_red_mean": 3.01,
+            "cos_pct_red_std": 0.0
+          }
+        }
+      },
+      "multi_seed_uncertainty": {},
+      "multi_seed_anomaly_auroc_0.5s": {
+        "l2_mean": null,
+        "l2_std": null,
+        "cos_mean": null,
+        "cos_std": null
+      },
+      "seed0_detail": {
+        "pooled_by_horizon": {
+          "0.5s": {
+            "n": 714,
+            "l2": {
+              "mean": 0.06625,
+              "base_mean": 0.06609,
+              "pct_reduction": -0.24,
+              "ci95_lo": -2.57,
+              "ci95_hi": 2.13
+            },
+            "cos": {
+              "mean": 0.00417,
+              "base_mean": 0.00389,
+              "pct_reduction": -7.38,
+              "ci95_lo": -14.33,
+              "ci95_hi": -0.97
+            }
+          },
+          "1.0s": {
+            "n": 703,
+            "l2": {
+              "mean": 0.07665,
+              "base_mean": 0.07949,
+              "pct_reduction": 3.58,
+              "ci95_lo": 1.58,
+              "ci95_hi": 5.47
+            },
+            "cos": {
+              "mean": 0.00571,
+              "base_mean": 0.00584,
+              "pct_reduction": 2.27,
+              "ci95_lo": -3.04,
+              "ci95_hi": 6.84
+            }
+          },
+          "2.0s": {
+            "n": 675,
+            "l2": {
+              "mean": 0.08886,
+              "base_mean": 0.09236,
+              "pct_reduction": 3.79,
+              "ci95_lo": 2.25,
+              "ci95_hi": 5.26
+            },
+            "cos": {
+              "mean": 0.0078,
+              "base_mean": 0.00804,
+              "pct_reduction": 3.01,
+              "ci95_lo": -0.42,
+              "ci95_hi": 6.35
+            }
+          }
+        },
+        "stratified_by_motion": {
+          "active_ego_motion": {
+            "0.5s": {
+              "n": 85,
+              "l2": {
+                "mean": 0.18543,
+                "base_mean": 0.17823,
+                "pct_reduction": -4.04,
+                "ci95_lo": -9.84,
+                "ci95_hi": 1.45
+              },
+              "cos": {
+                "mean": 0.01983,
+                "base_mean": 0.01852,
+                "pct_reduction": -7.11,
+                "ci95_lo": -18.54,
+                "ci95_hi": 3.74
+              }
+            },
+            "1.0s": {
+              "n": 90,
+              "l2": {
+                "mean": 0.2129,
+                "base_mean": 0.21768,
+                "pct_reduction": 2.2,
+                "ci95_lo": -1.61,
+                "ci95_hi": 6.17
+              },
+              "cos": {
+                "mean": 0.02611,
+                "base_mean": 0.02686,
+                "pct_reduction": 2.77,
+                "ci95_lo": -4.2,
+                "ci95_hi": 9.97
+              }
+            },
+            "2.0s": {
+              "n": 95,
+              "l2": {
+                "mean": 0.23884,
+                "base_mean": 0.24509,
+                "pct_reduction": 2.55,
+                "ci95_lo": -0.5,
+                "ci95_hi": 5.68
+              },
+              "cos": {
+                "mean": 0.03361,
+                "base_mean": 0.03465,
+                "pct_reduction": 3.01,
+                "ci95_lo": -2.04,
+                "ci95_hi": 8.24
+              }
+            }
+          },
+          "stationary_camera": {
+            "0.5s": {
+              "n": 629,
+              "l2": {
+                "mean": 0.05014,
+                "base_mean": 0.05093,
+                "pct_reduction": 1.55,
+                "ci95_lo": -0.92,
+                "ci95_hi": 3.94
+              },
+              "cos": {
+                "mean": 0.00206,
+                "base_mean": 0.00191,
+                "pct_reduction": -7.75,
+                "ci95_lo": -15.19,
+                "ci95_hi": -1.02
+              }
+            },
+            "1.0s": {
+              "n": 613,
+              "l2": {
+                "mean": 0.05664,
+                "base_mean": 0.0592,
+                "pct_reduction": 4.32,
+                "ci95_lo": 2.44,
+                "ci95_hi": 6.27
+              },
+              "cos": {
+                "mean": 0.00271,
+                "base_mean": 0.00276,
+                "pct_reduction": 1.57,
+                "ci95_lo": -3.09,
+                "ci95_hi": 6.21
+              }
+            },
+            "2.0s": {
+              "n": 580,
+              "l2": {
+                "mean": 0.06429,
+                "base_mean": 0.06735,
+                "pct_reduction": 4.54,
+                "ci95_lo": 2.99,
+                "ci95_hi": 6.14
+              },
+              "cos": {
+                "mean": 0.00357,
+                "base_mean": 0.00368,
+                "pct_reduction": 3.01,
+                "ci95_lo": -0.66,
+                "ci95_hi": 6.7
+              }
+            }
+          }
+        },
+        "per_session": {
+          "iphone-live-20261208-181341-04": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.07429,
+                "base_mean": 0.07412,
+                "pct_reduction": -0.24,
+                "ci95_lo": -4.6,
+                "ci95_hi": 3.87
+              },
+              "cos": {
+                "mean": 0.00369,
+                "base_mean": 0.00358,
+                "pct_reduction": -3.2,
+                "ci95_lo": -15.39,
+                "ci95_hi": 8.11
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.08599,
+                "base_mean": 0.09025,
+                "pct_reduction": 4.73,
+                "ci95_lo": 1.24,
+                "ci95_hi": 8.37
+              },
+              "cos": {
+                "mean": 0.0049,
+                "base_mean": 0.00544,
+                "pct_reduction": 9.99,
+                "ci95_lo": 1.46,
+                "ci95_hi": 18.85
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09742,
+                "base_mean": 0.10024,
+                "pct_reduction": 2.81,
+                "ci95_lo": 0.31,
+                "ci95_hi": 5.43
+              },
+              "cos": {
+                "mean": 0.0064,
+                "base_mean": 0.00652,
+                "pct_reduction": 1.94,
+                "ci95_lo": -3.24,
+                "ci95_hi": 8.05
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "iphone-live-20261208-181422-05": {
+            "0.5s": {
+              "n": 14,
+              "l2": {
+                "mean": 0.10641,
+                "base_mean": 0.0941,
+                "pct_reduction": -13.08,
+                "ci95_lo": -30.77,
+                "ci95_hi": 1.59
+              },
+              "cos": {
+                "mean": 0.00635,
+                "base_mean": 0.00469,
+                "pct_reduction": -35.32,
+                "ci95_lo": -78.4,
+                "ci95_hi": 1.76
+              }
+            },
+            "1.0s": {
+              "n": 12,
+              "l2": {
+                "mean": 0.12451,
+                "base_mean": 0.10978,
+                "pct_reduction": -13.41,
+                "ci95_lo": -29.96,
+                "ci95_hi": -0.98
+              },
+              "cos": {
+                "mean": 0.00821,
+                "base_mean": 0.00641,
+                "pct_reduction": -28.17,
+                "ci95_lo": -62.61,
+                "ci95_hi": -0.6
+              }
+            },
+            "2.0s": {
+              "n": 8,
+              "l2": {
+                "mean": 0.16094,
+                "base_mean": 0.14785,
+                "pct_reduction": -8.85,
+                "ci95_lo": -24.27,
+                "ci95_hi": 4.4
+              },
+              "cos": {
+                "mean": 0.01345,
+                "base_mean": 0.01118,
+                "pct_reduction": -20.31,
+                "ci95_lo": -54.29,
+                "ci95_hi": 8.48
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 14
+            }
+          },
+          "iphone-live-20261208-181431-07": {
+            "0.5s": {
+              "n": 78,
+              "l2": {
+                "mean": 0.10814,
+                "base_mean": 0.1063,
+                "pct_reduction": -1.73,
+                "ci95_lo": -7.39,
+                "ci95_hi": 3.33
+              },
+              "cos": {
+                "mean": 0.00844,
+                "base_mean": 0.00824,
+                "pct_reduction": -2.48,
+                "ci95_lo": -14.3,
+                "ci95_hi": 7.1
+              }
+            },
+            "1.0s": {
+              "n": 77,
+              "l2": {
+                "mean": 0.12722,
+                "base_mean": 0.1301,
+                "pct_reduction": 2.22,
+                "ci95_lo": -2.31,
+                "ci95_hi": 6.86
+              },
+              "cos": {
+                "mean": 0.01157,
+                "base_mean": 0.01196,
+                "pct_reduction": 3.23,
+                "ci95_lo": -5.18,
+                "ci95_hi": 11.61
+              }
+            },
+            "2.0s": {
+              "n": 73,
+              "l2": {
+                "mean": 0.14752,
+                "base_mean": 0.15273,
+                "pct_reduction": 3.41,
+                "ci95_lo": -0.75,
+                "ci95_hi": 7.72
+              },
+              "cos": {
+                "mean": 0.01538,
+                "base_mean": 0.01633,
+                "pct_reduction": 5.84,
+                "ci95_lo": -2.28,
+                "ci95_hi": 14.09
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 78
+            }
+          },
+          "iphone-live-20261208-181455-08": {
+            "0.5s": {
+              "n": 23,
+              "l2": {
+                "mean": 0.12116,
+                "base_mean": 0.11058,
+                "pct_reduction": -9.57,
+                "ci95_lo": -23.83,
+                "ci95_hi": 0.79
+              },
+              "cos": {
+                "mean": 0.01205,
+                "base_mean": 0.01046,
+                "pct_reduction": -15.21,
+                "ci95_lo": -55.86,
+                "ci95_hi": 4.37
+              }
+            },
+            "1.0s": {
+              "n": 22,
+              "l2": {
+                "mean": 0.14733,
+                "base_mean": 0.14727,
+                "pct_reduction": -0.04,
+                "ci95_lo": -7.99,
+                "ci95_hi": 6.59
+              },
+              "cos": {
+                "mean": 0.01652,
+                "base_mean": 0.01694,
+                "pct_reduction": 2.48,
+                "ci95_lo": -11.23,
+                "ci95_hi": 13.3
+              }
+            },
+            "2.0s": {
+              "n": 18,
+              "l2": {
+                "mean": 0.17156,
+                "base_mean": 0.16543,
+                "pct_reduction": -3.71,
+                "ci95_lo": -10.65,
+                "ci95_hi": 0.84
+              },
+              "cos": {
+                "mean": 0.02074,
+                "base_mean": 0.02008,
+                "pct_reduction": -3.28,
+                "ci95_lo": -13.38,
+                "ci95_hi": 2.03
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 23
+            }
+          },
+          "iphone-live-20261208-182102-20": {
+            "0.5s": {
+              "n": 140,
+              "l2": {
+                "mean": 0.02552,
+                "base_mean": 0.03135,
+                "pct_reduction": 18.61,
+                "ci95_lo": 17.24,
+                "ci95_hi": 19.99
+              },
+              "cos": {
+                "mean": 0.00033,
+                "base_mean": 0.0005,
+                "pct_reduction": 33.5,
+                "ci95_lo": 31.2,
+                "ci95_hi": 35.76
+              }
+            },
+            "1.0s": {
+              "n": 139,
+              "l2": {
+                "mean": 0.02575,
+                "base_mean": 0.03205,
+                "pct_reduction": 19.66,
+                "ci95_lo": 18.26,
+                "ci95_hi": 20.91
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 35.33,
+                "ci95_lo": 32.94,
+                "ci95_hi": 37.44
+              }
+            },
+            "2.0s": {
+              "n": 135,
+              "l2": {
+                "mean": 0.02585,
+                "base_mean": 0.03207,
+                "pct_reduction": 19.37,
+                "ci95_lo": 17.99,
+                "ci95_hi": 20.68
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 34.84,
+                "ci95_lo": 32.4,
+                "ci95_hi": 37.12
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 140
+            }
+          },
+          "env-multicam-20261208-182307-iphone-16-pro-max": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.03249,
+                "base_mean": 0.03497,
+                "pct_reduction": 7.09,
+                "ci95_lo": 2.47,
+                "ci95_hi": 11.83
+              },
+              "cos": {
+                "mean": 0.00066,
+                "base_mean": 0.0008,
+                "pct_reduction": 16.87,
+                "ci95_lo": 3.59,
+                "ci95_hi": 29.57
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.03709,
+                "base_mean": 0.03951,
+                "pct_reduction": 6.14,
+                "ci95_lo": 3.08,
+                "ci95_hi": 9.4
+              },
+              "cos": {
+                "mean": 0.00084,
+                "base_mean": 0.00098,
+                "pct_reduction": 13.78,
+                "ci95_lo": 6.11,
+                "ci95_hi": 21.15
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.04379,
+                "base_mean": 0.04708,
+                "pct_reduction": 6.98,
+                "ci95_lo": 3.63,
+                "ci95_hi": 10.43
+              },
+              "cos": {
+                "mean": 0.00115,
+                "base_mean": 0.00136,
+                "pct_reduction": 15.36,
+                "ci95_lo": 6.78,
+                "ci95_hi": 24.06
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "env-multicam-20261208-182307-ipad-pro": {
+            "0.5s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09709,
+                "base_mean": 0.09219,
+                "pct_reduction": -5.31,
+                "ci95_lo": -10.4,
+                "ci95_hi": 0.25
+              },
+              "cos": {
+                "mean": 0.00828,
+                "base_mean": 0.00724,
+                "pct_reduction": -14.42,
+                "ci95_lo": -28.89,
+                "ci95_hi": -0.36
+              }
+            },
+            "1.0s": {
+              "n": 147,
+              "l2": {
+                "mean": 0.11525,
+                "base_mean": 0.11562,
+                "pct_reduction": 0.32,
+                "ci95_lo": -3.76,
+                "ci95_hi": 4.43
+              },
+              "cos": {
+                "mean": 0.01181,
+                "base_mean": 0.01145,
+                "pct_reduction": -3.17,
+                "ci95_lo": -13.12,
+                "ci95_hi": 5.91
+              }
+            },
+            "2.0s": {
+              "n": 143,
+              "l2": {
+                "mean": 0.14198,
+                "base_mean": 0.14514,
+                "pct_reduction": 2.18,
+                "ci95_lo": -0.7,
+                "ci95_hi": 4.81
+              },
+              "cos": {
+                "mean": 0.01741,
+                "base_mean": 0.01775,
+                "pct_reduction": 1.94,
+                "ci95_lo": -3.67,
+                "ci95_hi": 7.06
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 149
+            }
+          }
+        },
+        "pooled_anomaly_auroc": {
+          "0.5s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 714
+          },
+          "1.0s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 703
+          }
+        },
+        "uncertainty_calibration": {}
+      }
+    },
+    "visual_only": {
+      "params": 417589,
+      "fp16_mb": 0.8,
+      "latency_ms": {
+        "p50": 0.32,
+        "p95": 0.337
+      },
+      "multi_seed_pooled": {
+        "0.5s": {
+          "l2_pct_red_mean": 3.32,
+          "l2_pct_red_std": 0.43,
+          "cos_pct_red_mean": 0.33,
+          "cos_pct_red_std": 0.76
+        },
+        "1.0s": {
+          "l2_pct_red_mean": 4.02,
+          "l2_pct_red_std": 0.61,
+          "cos_pct_red_mean": 3.27,
+          "cos_pct_red_std": 1.0
+        },
+        "2.0s": {
+          "l2_pct_red_mean": 4.49,
+          "l2_pct_red_std": 0.26,
+          "cos_pct_red_mean": 4.5,
+          "cos_pct_red_std": 0.79
+        }
+      },
+      "multi_seed_stratified": {
+        "active_ego_motion": {
+          "0.5s": {
+            "n": 85,
+            "l2_pct_red_mean": -1.39,
+            "l2_pct_red_std": 0.16,
+            "cos_pct_red_mean": -1.39,
+            "cos_pct_red_std": 0.34
+          },
+          "1.0s": {
+            "n": 90,
+            "l2_pct_red_mean": 1.65,
+            "l2_pct_red_std": 0.57,
+            "cos_pct_red_mean": 3.5,
+            "cos_pct_red_std": 0.59
+          },
+          "2.0s": {
+            "n": 95,
+            "l2_pct_red_mean": 2.02,
+            "l2_pct_red_std": 0.66,
+            "cos_pct_red_mean": 3.92,
+            "cos_pct_red_std": 1.29
+          }
+        },
+        "stationary_camera": {
+          "0.5s": {
+            "n": 629,
+            "l2_pct_red_mean": 5.54,
+            "l2_pct_red_std": 0.55,
+            "cos_pct_red_mean": 2.59,
+            "cos_pct_red_std": 1.81
+          },
+          "1.0s": {
+            "n": 613,
+            "l2_pct_red_mean": 5.3,
+            "l2_pct_red_std": 0.66,
+            "cos_pct_red_mean": 2.92,
+            "cos_pct_red_std": 1.62
+          },
+          "2.0s": {
+            "n": 580,
+            "l2_pct_red_mean": 5.97,
+            "l2_pct_red_std": 0.16,
+            "cos_pct_red_mean": 5.4,
+            "cos_pct_red_std": 0.38
+          }
+        }
+      },
+      "multi_seed_uncertainty": {
+        "0.5s": {
+          "pearson_r_mean": 0.7631,
+          "pearson_r_std": 0.0043,
+          "mae_mean": 0.02142
+        },
+        "1.0s": {
+          "pearson_r_mean": 0.7379,
+          "pearson_r_std": 0.0094,
+          "mae_mean": 0.02932
+        },
+        "2.0s": {
+          "pearson_r_mean": 0.6331,
+          "pearson_r_std": 0.0041,
+          "mae_mean": 0.03841
+        }
+      },
+      "multi_seed_anomaly_auroc_0.5s": {
+        "l2_mean": null,
+        "l2_std": null,
+        "cos_mean": null,
+        "cos_std": null
+      },
+      "seed0_detail": {
+        "pooled_by_horizon": {
+          "0.5s": {
+            "n": 714,
+            "l2": {
+              "mean": 0.06427,
+              "base_mean": 0.06609,
+              "pct_reduction": 2.76,
+              "ci95_lo": 1.21,
+              "ci95_hi": 4.4
+            },
+            "cos": {
+              "mean": 0.00391,
+              "base_mean": 0.00389,
+              "pct_reduction": -0.73,
+              "ci95_lo": -5.07,
+              "ci95_hi": 3.35
+            }
+          },
+          "1.0s": {
+            "n": 703,
+            "l2": {
+              "mean": 0.07657,
+              "base_mean": 0.07949,
+              "pct_reduction": 3.68,
+              "ci95_lo": 1.94,
+              "ci95_hi": 5.31
+            },
+            "cos": {
+              "mean": 0.00568,
+              "base_mean": 0.00584,
+              "pct_reduction": 2.87,
+              "ci95_lo": -1.58,
+              "ci95_hi": 7.0
+            }
+          },
+          "2.0s": {
+            "n": 675,
+            "l2": {
+              "mean": 0.08855,
+              "base_mean": 0.09236,
+              "pct_reduction": 4.13,
+              "ci95_lo": 2.58,
+              "ci95_hi": 5.63
+            },
+            "cos": {
+              "mean": 0.00776,
+              "base_mean": 0.00804,
+              "pct_reduction": 3.55,
+              "ci95_lo": -0.06,
+              "ci95_hi": 6.95
+            }
+          }
+        },
+        "stratified_by_motion": {
+          "active_ego_motion": {
+            "0.5s": {
+              "n": 85,
+              "l2": {
+                "mean": 0.1811,
+                "base_mean": 0.17823,
+                "pct_reduction": -1.61,
+                "ci95_lo": -5.14,
+                "ci95_hi": 1.75
+              },
+              "cos": {
+                "mean": 0.01879,
+                "base_mean": 0.01852,
+                "pct_reduction": -1.45,
+                "ci95_lo": -8.22,
+                "ci95_hi": 4.92
+              }
+            },
+            "1.0s": {
+              "n": 90,
+              "l2": {
+                "mean": 0.21525,
+                "base_mean": 0.21768,
+                "pct_reduction": 1.12,
+                "ci95_lo": -2.29,
+                "ci95_hi": 4.65
+              },
+              "cos": {
+                "mean": 0.02603,
+                "base_mean": 0.02686,
+                "pct_reduction": 3.08,
+                "ci95_lo": -3.06,
+                "ci95_hi": 9.04
+              }
+            },
+            "2.0s": {
+              "n": 95,
+              "l2": {
+                "mean": 0.24218,
+                "base_mean": 0.24509,
+                "pct_reduction": 1.18,
+                "ci95_lo": -1.79,
+                "ci95_hi": 4.24
+              },
+              "cos": {
+                "mean": 0.03376,
+                "base_mean": 0.03465,
+                "pct_reduction": 2.57,
+                "ci95_lo": -2.51,
+                "ci95_hi": 7.65
+              }
+            }
+          },
+          "stationary_camera": {
+            "0.5s": {
+              "n": 629,
+              "l2": {
+                "mean": 0.04848,
+                "base_mean": 0.05093,
+                "pct_reduction": 4.82,
+                "ci95_lo": 2.99,
+                "ci95_hi": 6.63
+              },
+              "cos": {
+                "mean": 0.0019,
+                "base_mean": 0.00191,
+                "pct_reduction": 0.21,
+                "ci95_lo": -5.31,
+                "ci95_hi": 5.35
+              }
+            },
+            "1.0s": {
+              "n": 613,
+              "l2": {
+                "mean": 0.0562,
+                "base_mean": 0.0592,
+                "pct_reduction": 5.06,
+                "ci95_lo": 3.27,
+                "ci95_hi": 6.93
+              },
+              "cos": {
+                "mean": 0.00269,
+                "base_mean": 0.00276,
+                "pct_reduction": 2.56,
+                "ci95_lo": -2.68,
+                "ci95_hi": 7.66
+              }
+            },
+            "2.0s": {
+              "n": 580,
+              "l2": {
+                "mean": 0.06338,
+                "base_mean": 0.06735,
+                "pct_reduction": 5.89,
+                "ci95_lo": 4.37,
+                "ci95_hi": 7.47
+              },
+              "cos": {
+                "mean": 0.0035,
+                "base_mean": 0.00368,
+                "pct_reduction": 5.06,
+                "ci95_lo": 1.0,
+                "ci95_hi": 9.25
+              }
+            }
+          }
+        },
+        "per_session": {
+          "iphone-live-20261208-181341-04": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.0712,
+                "base_mean": 0.07412,
+                "pct_reduction": 3.94,
+                "ci95_lo": 0.79,
+                "ci95_hi": 7.27
+              },
+              "cos": {
+                "mean": 0.00336,
+                "base_mean": 0.00358,
+                "pct_reduction": 5.96,
+                "ci95_lo": -3.56,
+                "ci95_hi": 15.48
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.08528,
+                "base_mean": 0.09025,
+                "pct_reduction": 5.51,
+                "ci95_lo": 1.66,
+                "ci95_hi": 9.42
+              },
+              "cos": {
+                "mean": 0.00481,
+                "base_mean": 0.00544,
+                "pct_reduction": 11.57,
+                "ci95_lo": 2.0,
+                "ci95_hi": 21.12
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09664,
+                "base_mean": 0.10024,
+                "pct_reduction": 3.58,
+                "ci95_lo": 1.24,
+                "ci95_hi": 6.24
+              },
+              "cos": {
+                "mean": 0.00636,
+                "base_mean": 0.00652,
+                "pct_reduction": 2.54,
+                "ci95_lo": -2.59,
+                "ci95_hi": 8.99
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "iphone-live-20261208-181422-05": {
+            "0.5s": {
+              "n": 14,
+              "l2": {
+                "mean": 0.10099,
+                "base_mean": 0.0941,
+                "pct_reduction": -7.32,
+                "ci95_lo": -15.94,
+                "ci95_hi": 0.94
+              },
+              "cos": {
+                "mean": 0.0056,
+                "base_mean": 0.00469,
+                "pct_reduction": -19.47,
+                "ci95_lo": -39.62,
+                "ci95_hi": 1.56
+              }
+            },
+            "1.0s": {
+              "n": 12,
+              "l2": {
+                "mean": 0.12334,
+                "base_mean": 0.10978,
+                "pct_reduction": -12.35,
+                "ci95_lo": -27.66,
+                "ci95_hi": 0.22
+              },
+              "cos": {
+                "mean": 0.00829,
+                "base_mean": 0.00641,
+                "pct_reduction": -29.44,
+                "ci95_lo": -67.31,
+                "ci95_hi": 2.29
+              }
+            },
+            "2.0s": {
+              "n": 8,
+              "l2": {
+                "mean": 0.15594,
+                "base_mean": 0.14785,
+                "pct_reduction": -5.47,
+                "ci95_lo": -18.55,
+                "ci95_hi": 6.47
+              },
+              "cos": {
+                "mean": 0.01283,
+                "base_mean": 0.01118,
+                "pct_reduction": -14.77,
+                "ci95_lo": -45.86,
+                "ci95_hi": 13.4
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 14
+            }
+          },
+          "iphone-live-20261208-181431-07": {
+            "0.5s": {
+              "n": 78,
+              "l2": {
+                "mean": 0.10831,
+                "base_mean": 0.1063,
+                "pct_reduction": -1.89,
+                "ci95_lo": -5.85,
+                "ci95_hi": 1.77
+              },
+              "cos": {
+                "mean": 0.00851,
+                "base_mean": 0.00824,
+                "pct_reduction": -3.33,
+                "ci95_lo": -11.68,
+                "ci95_hi": 3.09
+              }
+            },
+            "1.0s": {
+              "n": 77,
+              "l2": {
+                "mean": 0.13362,
+                "base_mean": 0.1301,
+                "pct_reduction": -2.71,
+                "ci95_lo": -6.77,
+                "ci95_hi": 1.22
+              },
+              "cos": {
+                "mean": 0.01273,
+                "base_mean": 0.01196,
+                "pct_reduction": -6.42,
+                "ci95_lo": -14.82,
+                "ci95_hi": 0.58
+              }
+            },
+            "2.0s": {
+              "n": 73,
+              "l2": {
+                "mean": 0.15539,
+                "base_mean": 0.15273,
+                "pct_reduction": -1.74,
+                "ci95_lo": -6.35,
+                "ci95_hi": 2.77
+              },
+              "cos": {
+                "mean": 0.01701,
+                "base_mean": 0.01633,
+                "pct_reduction": -4.13,
+                "ci95_lo": -13.6,
+                "ci95_hi": 4.49
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 78
+            }
+          },
+          "iphone-live-20261208-181455-08": {
+            "0.5s": {
+              "n": 23,
+              "l2": {
+                "mean": 0.1198,
+                "base_mean": 0.11058,
+                "pct_reduction": -8.34,
+                "ci95_lo": -18.32,
+                "ci95_hi": -0.56
+              },
+              "cos": {
+                "mean": 0.01197,
+                "base_mean": 0.01046,
+                "pct_reduction": -14.5,
+                "ci95_lo": -44.23,
+                "ci95_hi": -1.83
+              }
+            },
+            "1.0s": {
+              "n": 22,
+              "l2": {
+                "mean": 0.15766,
+                "base_mean": 0.14727,
+                "pct_reduction": -7.06,
+                "ci95_lo": -18.5,
+                "ci95_hi": 0.16
+              },
+              "cos": {
+                "mean": 0.01846,
+                "base_mean": 0.01694,
+                "pct_reduction": -8.99,
+                "ci95_lo": -32.68,
+                "ci95_hi": 2.01
+              }
+            },
+            "2.0s": {
+              "n": 18,
+              "l2": {
+                "mean": 0.17717,
+                "base_mean": 0.16543,
+                "pct_reduction": -7.1,
+                "ci95_lo": -16.5,
+                "ci95_hi": -1.52
+              },
+              "cos": {
+                "mean": 0.02153,
+                "base_mean": 0.02008,
+                "pct_reduction": -7.23,
+                "ci95_lo": -24.18,
+                "ci95_hi": -0.01
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 23
+            }
+          },
+          "iphone-live-20261208-182102-20": {
+            "0.5s": {
+              "n": 140,
+              "l2": {
+                "mean": 0.02561,
+                "base_mean": 0.03135,
+                "pct_reduction": 18.31,
+                "ci95_lo": 17.06,
+                "ci95_hi": 19.54
+              },
+              "cos": {
+                "mean": 0.00033,
+                "base_mean": 0.0005,
+                "pct_reduction": 33.07,
+                "ci95_lo": 30.99,
+                "ci95_hi": 35.1
+              }
+            },
+            "1.0s": {
+              "n": 139,
+              "l2": {
+                "mean": 0.02586,
+                "base_mean": 0.03205,
+                "pct_reduction": 19.32,
+                "ci95_lo": 18.04,
+                "ci95_hi": 20.46
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 34.76,
+                "ci95_lo": 32.57,
+                "ci95_hi": 36.69
+              }
+            },
+            "2.0s": {
+              "n": 135,
+              "l2": {
+                "mean": 0.02593,
+                "base_mean": 0.03207,
+                "pct_reduction": 19.14,
+                "ci95_lo": 17.79,
+                "ci95_hi": 20.47
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 34.48,
+                "ci95_lo": 32.07,
+                "ci95_hi": 36.74
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 140
+            }
+          },
+          "env-multicam-20261208-182307-iphone-16-pro-max": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.03154,
+                "base_mean": 0.03497,
+                "pct_reduction": 9.81,
+                "ci95_lo": 6.2,
+                "ci95_hi": 13.6
+              },
+              "cos": {
+                "mean": 0.00062,
+                "base_mean": 0.0008,
+                "pct_reduction": 22.03,
+                "ci95_lo": 11.55,
+                "ci95_hi": 32.82
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.0361,
+                "base_mean": 0.03951,
+                "pct_reduction": 8.65,
+                "ci95_lo": 6.41,
+                "ci95_hi": 11.09
+              },
+              "cos": {
+                "mean": 0.0008,
+                "base_mean": 0.00098,
+                "pct_reduction": 17.91,
+                "ci95_lo": 12.03,
+                "ci95_hi": 24.42
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.04323,
+                "base_mean": 0.04708,
+                "pct_reduction": 8.19,
+                "ci95_lo": 5.25,
+                "ci95_hi": 11.44
+              },
+              "cos": {
+                "mean": 0.00112,
+                "base_mean": 0.00136,
+                "pct_reduction": 17.61,
+                "ci95_lo": 10.05,
+                "ci95_hi": 25.65
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "env-multicam-20261208-182307-ipad-pro": {
+            "0.5s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09234,
+                "base_mean": 0.09219,
+                "pct_reduction": -0.15,
+                "ci95_lo": -3.0,
+                "ci95_hi": 3.0
+              },
+              "cos": {
+                "mean": 0.00747,
+                "base_mean": 0.00724,
+                "pct_reduction": -3.2,
+                "ci95_lo": -10.65,
+                "ci95_hi": 4.5
+              }
+            },
+            "1.0s": {
+              "n": 147,
+              "l2": {
+                "mean": 0.11173,
+                "base_mean": 0.11562,
+                "pct_reduction": 3.37,
+                "ci95_lo": 0.26,
+                "ci95_hi": 6.3
+              },
+              "cos": {
+                "mean": 0.01087,
+                "base_mean": 0.01145,
+                "pct_reduction": 5.03,
+                "ci95_lo": -1.97,
+                "ci95_hi": 11.55
+              }
+            },
+            "2.0s": {
+              "n": 143,
+              "l2": {
+                "mean": 0.1374,
+                "base_mean": 0.14514,
+                "pct_reduction": 5.33,
+                "ci95_lo": 2.65,
+                "ci95_hi": 7.84
+              },
+              "cos": {
+                "mean": 0.01638,
+                "base_mean": 0.01775,
+                "pct_reduction": 7.74,
+                "ci95_lo": 2.52,
+                "ci95_hi": 12.71
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 149
+            }
+          }
+        },
+        "pooled_anomaly_auroc": {
+          "0.5s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 714
+          },
+          "1.0s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 703
+          }
+        },
+        "uncertainty_calibration": {
+          "0.5s": {
+            "pearson_r": 0.767,
+            "mae": 0.02319,
+            "mean_pred_err": 0.04341,
+            "mean_actual_err": 0.06427,
+            "active_ratio_actual_over_pred": 2.348,
+            "stationary_ratio_actual_over_pred": 1.281
+          },
+          "1.0s": {
+            "pearson_r": 0.744,
+            "mae": 0.03158,
+            "mean_pred_err": 0.04773,
+            "mean_actual_err": 0.07657,
+            "active_ratio_actual_over_pred": 2.752,
+            "stationary_ratio_actual_over_pred": 1.326
+          },
+          "2.0s": {
+            "pearson_r": 0.6277,
+            "mae": 0.04189,
+            "mean_pred_err": 0.04903,
+            "mean_actual_err": 0.08855,
+            "active_ratio_actual_over_pred": 3.691,
+            "stationary_ratio_actual_over_pred": 1.518
+          }
+        }
+      }
+    },
+    "visual_imu_past": {
+      "params": 424437,
+      "fp16_mb": 0.81,
+      "latency_ms": {
+        "p50": 0.324,
+        "p95": 0.384
+      },
+      "multi_seed_pooled": {
+        "0.5s": {
+          "l2_pct_red_mean": 2.9,
+          "l2_pct_red_std": 0.69,
+          "cos_pct_red_mean": 0.86,
+          "cos_pct_red_std": 1.81
+        },
+        "1.0s": {
+          "l2_pct_red_mean": 3.77,
+          "l2_pct_red_std": 0.14,
+          "cos_pct_red_mean": 3.32,
+          "cos_pct_red_std": 0.55
+        },
+        "2.0s": {
+          "l2_pct_red_mean": 3.56,
+          "l2_pct_red_std": 0.12,
+          "cos_pct_red_mean": 2.92,
+          "cos_pct_red_std": 0.57
+        }
+      },
+      "multi_seed_stratified": {
+        "active_ego_motion": {
+          "0.5s": {
+            "n": 85,
+            "l2_pct_red_mean": 0.43,
+            "l2_pct_red_std": 1.41,
+            "cos_pct_red_mean": 2.97,
+            "cos_pct_red_std": 2.7
+          },
+          "1.0s": {
+            "n": 90,
+            "l2_pct_red_mean": 3.63,
+            "l2_pct_red_std": 0.7,
+            "cos_pct_red_mean": 7.39,
+            "cos_pct_red_std": 1.63
+          },
+          "2.0s": {
+            "n": 95,
+            "l2_pct_red_mean": 2.18,
+            "l2_pct_red_std": 0.59,
+            "cos_pct_red_mean": 4.46,
+            "cos_pct_red_std": 1.37
+          }
+        },
+        "stationary_camera": {
+          "0.5s": {
+            "n": 629,
+            "l2_pct_red_mean": 4.07,
+            "l2_pct_red_std": 0.65,
+            "cos_pct_red_mean": -1.9,
+            "cos_pct_red_std": 1.66
+          },
+          "1.0s": {
+            "n": 613,
+            "l2_pct_red_mean": 3.85,
+            "l2_pct_red_std": 0.52,
+            "cos_pct_red_mean": -2.49,
+            "cos_pct_red_std": 1.33
+          },
+          "2.0s": {
+            "n": 580,
+            "l2_pct_red_mean": 4.38,
+            "l2_pct_red_std": 0.27,
+            "cos_pct_red_mean": 0.55,
+            "cos_pct_red_std": 0.96
+          }
+        }
+      },
+      "multi_seed_uncertainty": {
+        "0.5s": {
+          "pearson_r_mean": 0.7328,
+          "pearson_r_std": 0.0081,
+          "mae_mean": 0.02304
+        },
+        "1.0s": {
+          "pearson_r_mean": 0.7115,
+          "pearson_r_std": 0.016,
+          "mae_mean": 0.03177
+        },
+        "2.0s": {
+          "pearson_r_mean": 0.609,
+          "pearson_r_std": 0.0051,
+          "mae_mean": 0.04331
+        }
+      },
+      "multi_seed_anomaly_auroc_0.5s": {
+        "l2_mean": null,
+        "l2_std": null,
+        "cos_mean": null,
+        "cos_std": null
+      },
+      "seed0_detail": {
+        "pooled_by_horizon": {
+          "0.5s": {
+            "n": 714,
+            "l2": {
+              "mean": 0.06458,
+              "base_mean": 0.06609,
+              "pct_reduction": 2.28,
+              "ci95_lo": 0.5,
+              "ci95_hi": 4.13
+            },
+            "cos": {
+              "mean": 0.00389,
+              "base_mean": 0.00389,
+              "pct_reduction": -0.13,
+              "ci95_lo": -4.82,
+              "ci95_hi": 4.26
+            }
+          },
+          "1.0s": {
+            "n": 703,
+            "l2": {
+              "mean": 0.07662,
+              "base_mean": 0.07949,
+              "pct_reduction": 3.61,
+              "ci95_lo": 1.5,
+              "ci95_hi": 5.6
+            },
+            "cos": {
+              "mean": 0.00563,
+              "base_mean": 0.00584,
+              "pct_reduction": 3.61,
+              "ci95_lo": -1.48,
+              "ci95_hi": 8.33
+            }
+          },
+          "2.0s": {
+            "n": 675,
+            "l2": {
+              "mean": 0.08909,
+              "base_mean": 0.09236,
+              "pct_reduction": 3.54,
+              "ci95_lo": 1.82,
+              "ci95_hi": 5.22
+            },
+            "cos": {
+              "mean": 0.00779,
+              "base_mean": 0.00804,
+              "pct_reduction": 3.16,
+              "ci95_lo": -1.09,
+              "ci95_hi": 7.18
+            }
+          }
+        },
+        "stratified_by_motion": {
+          "active_ego_motion": {
+            "0.5s": {
+              "n": 85,
+              "l2": {
+                "mean": 0.1775,
+                "base_mean": 0.17823,
+                "pct_reduction": 0.41,
+                "ci95_lo": -3.23,
+                "ci95_hi": 4.0
+              },
+              "cos": {
+                "mean": 0.01797,
+                "base_mean": 0.01852,
+                "pct_reduction": 2.96,
+                "ci95_lo": -3.52,
+                "ci95_hi": 9.34
+              }
+            },
+            "1.0s": {
+              "n": 90,
+              "l2": {
+                "mean": 0.20785,
+                "base_mean": 0.21768,
+                "pct_reduction": 4.52,
+                "ci95_lo": 0.71,
+                "ci95_hi": 7.98
+              },
+              "cos": {
+                "mean": 0.02439,
+                "base_mean": 0.02686,
+                "pct_reduction": 9.17,
+                "ci95_lo": 2.91,
+                "ci95_hi": 15.3
+              }
+            },
+            "2.0s": {
+              "n": 95,
+              "l2": {
+                "mean": 0.23831,
+                "base_mean": 0.24509,
+                "pct_reduction": 2.77,
+                "ci95_lo": -0.49,
+                "ci95_hi": 6.03
+              },
+              "cos": {
+                "mean": 0.03268,
+                "base_mean": 0.03465,
+                "pct_reduction": 5.7,
+                "ci95_lo": 0.21,
+                "ci95_hi": 11.0
+              }
+            }
+          },
+          "stationary_camera": {
+            "0.5s": {
+              "n": 629,
+              "l2": {
+                "mean": 0.04932,
+                "base_mean": 0.05093,
+                "pct_reduction": 3.17,
+                "ci95_lo": 0.9,
+                "ci95_hi": 5.25
+              },
+              "cos": {
+                "mean": 0.00199,
+                "base_mean": 0.00191,
+                "pct_reduction": -4.2,
+                "ci95_lo": -10.57,
+                "ci95_hi": 1.51
+              }
+            },
+            "1.0s": {
+              "n": 613,
+              "l2": {
+                "mean": 0.05735,
+                "base_mean": 0.0592,
+                "pct_reduction": 3.12,
+                "ci95_lo": 0.89,
+                "ci95_hi": 5.4
+              },
+              "cos": {
+                "mean": 0.00288,
+                "base_mean": 0.00276,
+                "pct_reduction": -4.34,
+                "ci95_lo": -10.94,
+                "ci95_hi": 2.15
+              }
+            },
+            "2.0s": {
+              "n": 580,
+              "l2": {
+                "mean": 0.06465,
+                "base_mean": 0.06735,
+                "pct_reduction": 4.0,
+                "ci95_lo": 1.99,
+                "ci95_hi": 5.94
+              },
+              "cos": {
+                "mean": 0.00371,
+                "base_mean": 0.00368,
+                "pct_reduction": -0.76,
+                "ci95_lo": -6.75,
+                "ci95_hi": 4.51
+              }
+            }
+          }
+        },
+        "per_session": {
+          "iphone-live-20261208-181341-04": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.0715,
+                "base_mean": 0.07412,
+                "pct_reduction": 3.53,
+                "ci95_lo": 0.1,
+                "ci95_hi": 6.92
+              },
+              "cos": {
+                "mean": 0.00343,
+                "base_mean": 0.00358,
+                "pct_reduction": 4.13,
+                "ci95_lo": -6.6,
+                "ci95_hi": 14.29
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.08455,
+                "base_mean": 0.09025,
+                "pct_reduction": 6.32,
+                "ci95_lo": 2.84,
+                "ci95_hi": 10.02
+              },
+              "cos": {
+                "mean": 0.00476,
+                "base_mean": 0.00544,
+                "pct_reduction": 12.6,
+                "ci95_lo": 3.21,
+                "ci95_hi": 21.89
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.0965,
+                "base_mean": 0.10024,
+                "pct_reduction": 3.73,
+                "ci95_lo": 1.16,
+                "ci95_hi": 6.43
+              },
+              "cos": {
+                "mean": 0.00645,
+                "base_mean": 0.00652,
+                "pct_reduction": 1.17,
+                "ci95_lo": -4.87,
+                "ci95_hi": 8.63
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "iphone-live-20261208-181422-05": {
+            "0.5s": {
+              "n": 14,
+              "l2": {
+                "mean": 0.10556,
+                "base_mean": 0.0941,
+                "pct_reduction": -12.18,
+                "ci95_lo": -25.01,
+                "ci95_hi": -2.3
+              },
+              "cos": {
+                "mean": 0.00586,
+                "base_mean": 0.00469,
+                "pct_reduction": -25.05,
+                "ci95_lo": -55.42,
+                "ci95_hi": -4.8
+              }
+            },
+            "1.0s": {
+              "n": 12,
+              "l2": {
+                "mean": 0.13229,
+                "base_mean": 0.10978,
+                "pct_reduction": -20.5,
+                "ci95_lo": -39.49,
+                "ci95_hi": -7.66
+              },
+              "cos": {
+                "mean": 0.00909,
+                "base_mean": 0.00641,
+                "pct_reduction": -41.89,
+                "ci95_lo": -86.0,
+                "ci95_hi": -15.56
+              }
+            },
+            "2.0s": {
+              "n": 8,
+              "l2": {
+                "mean": 0.15481,
+                "base_mean": 0.14785,
+                "pct_reduction": -4.71,
+                "ci95_lo": -18.73,
+                "ci95_hi": 6.6
+              },
+              "cos": {
+                "mean": 0.01227,
+                "base_mean": 0.01118,
+                "pct_reduction": -9.78,
+                "ci95_lo": -39.91,
+                "ci95_hi": 12.68
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 14
+            }
+          },
+          "iphone-live-20261208-181431-07": {
+            "0.5s": {
+              "n": 78,
+              "l2": {
+                "mean": 0.10811,
+                "base_mean": 0.1063,
+                "pct_reduction": -1.71,
+                "ci95_lo": -6.8,
+                "ci95_hi": 2.74
+              },
+              "cos": {
+                "mean": 0.00828,
+                "base_mean": 0.00824,
+                "pct_reduction": -0.51,
+                "ci95_lo": -10.45,
+                "ci95_hi": 6.79
+              }
+            },
+            "1.0s": {
+              "n": 77,
+              "l2": {
+                "mean": 0.13479,
+                "base_mean": 0.1301,
+                "pct_reduction": -3.61,
+                "ci95_lo": -10.59,
+                "ci95_hi": 2.69
+              },
+              "cos": {
+                "mean": 0.01271,
+                "base_mean": 0.01196,
+                "pct_reduction": -6.25,
+                "ci95_lo": -20.55,
+                "ci95_hi": 4.92
+              }
+            },
+            "2.0s": {
+              "n": 73,
+              "l2": {
+                "mean": 0.15719,
+                "base_mean": 0.15273,
+                "pct_reduction": -2.92,
+                "ci95_lo": -9.19,
+                "ci95_hi": 2.83
+              },
+              "cos": {
+                "mean": 0.01715,
+                "base_mean": 0.01633,
+                "pct_reduction": -4.98,
+                "ci95_lo": -18.09,
+                "ci95_hi": 5.88
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 78
+            }
+          },
+          "iphone-live-20261208-181455-08": {
+            "0.5s": {
+              "n": 23,
+              "l2": {
+                "mean": 0.11518,
+                "base_mean": 0.11058,
+                "pct_reduction": -4.16,
+                "ci95_lo": -15.89,
+                "ci95_hi": 4.62
+              },
+              "cos": {
+                "mean": 0.01086,
+                "base_mean": 0.01046,
+                "pct_reduction": -3.85,
+                "ci95_lo": -28.61,
+                "ci95_hi": 11.65
+              }
+            },
+            "1.0s": {
+              "n": 22,
+              "l2": {
+                "mean": 0.14702,
+                "base_mean": 0.14727,
+                "pct_reduction": 0.17,
+                "ci95_lo": -9.09,
+                "ci95_hi": 8.01
+              },
+              "cos": {
+                "mean": 0.0165,
+                "base_mean": 0.01694,
+                "pct_reduction": 2.6,
+                "ci95_lo": -15.26,
+                "ci95_hi": 15.93
+              }
+            },
+            "2.0s": {
+              "n": 18,
+              "l2": {
+                "mean": 0.17571,
+                "base_mean": 0.16543,
+                "pct_reduction": -6.21,
+                "ci95_lo": -15.3,
+                "ci95_hi": -0.69
+              },
+              "cos": {
+                "mean": 0.02145,
+                "base_mean": 0.02008,
+                "pct_reduction": -6.79,
+                "ci95_lo": -23.52,
+                "ci95_hi": 0.78
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 23
+            }
+          },
+          "iphone-live-20261208-182102-20": {
+            "0.5s": {
+              "n": 140,
+              "l2": {
+                "mean": 0.0256,
+                "base_mean": 0.03135,
+                "pct_reduction": 18.35,
+                "ci95_lo": 16.92,
+                "ci95_hi": 19.85
+              },
+              "cos": {
+                "mean": 0.00033,
+                "base_mean": 0.0005,
+                "pct_reduction": 33.09,
+                "ci95_lo": 30.64,
+                "ci95_hi": 35.57
+              }
+            },
+            "1.0s": {
+              "n": 139,
+              "l2": {
+                "mean": 0.02587,
+                "base_mean": 0.03205,
+                "pct_reduction": 19.27,
+                "ci95_lo": 17.71,
+                "ci95_hi": 20.68
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 34.72,
+                "ci95_lo": 32.04,
+                "ci95_hi": 37.07
+              }
+            },
+            "2.0s": {
+              "n": 135,
+              "l2": {
+                "mean": 0.02604,
+                "base_mean": 0.03207,
+                "pct_reduction": 18.78,
+                "ci95_lo": 17.21,
+                "ci95_hi": 20.3
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 33.87,
+                "ci95_lo": 31.09,
+                "ci95_hi": 36.43
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 140
+            }
+          },
+          "env-multicam-20261208-182307-iphone-16-pro-max": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.0318,
+                "base_mean": 0.03497,
+                "pct_reduction": 9.07,
+                "ci95_lo": 4.94,
+                "ci95_hi": 13.52
+              },
+              "cos": {
+                "mean": 0.00063,
+                "base_mean": 0.0008,
+                "pct_reduction": 20.89,
+                "ci95_lo": 9.3,
+                "ci95_hi": 32.42
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.03679,
+                "base_mean": 0.03951,
+                "pct_reduction": 6.9,
+                "ci95_lo": 4.11,
+                "ci95_hi": 9.82
+              },
+              "cos": {
+                "mean": 0.00083,
+                "base_mean": 0.00098,
+                "pct_reduction": 15.38,
+                "ci95_lo": 8.63,
+                "ci95_hi": 21.99
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.04342,
+                "base_mean": 0.04708,
+                "pct_reduction": 7.78,
+                "ci95_lo": 4.49,
+                "ci95_hi": 11.41
+              },
+              "cos": {
+                "mean": 0.00113,
+                "base_mean": 0.00136,
+                "pct_reduction": 17.13,
+                "ci95_lo": 8.7,
+                "ci95_hi": 25.8
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "env-multicam-20261208-182307-ipad-pro": {
+            "0.5s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09366,
+                "base_mean": 0.09219,
+                "pct_reduction": -1.59,
+                "ci95_lo": -4.97,
+                "ci95_hi": 1.92
+              },
+              "cos": {
+                "mean": 0.00755,
+                "base_mean": 0.00724,
+                "pct_reduction": -4.31,
+                "ci95_lo": -12.65,
+                "ci95_hi": 3.68
+              }
+            },
+            "1.0s": {
+              "n": 147,
+              "l2": {
+                "mean": 0.11226,
+                "base_mean": 0.11562,
+                "pct_reduction": 2.9,
+                "ci95_lo": -0.67,
+                "ci95_hi": 6.54
+              },
+              "cos": {
+                "mean": 0.01094,
+                "base_mean": 0.01145,
+                "pct_reduction": 4.49,
+                "ci95_lo": -3.4,
+                "ci95_hi": 11.91
+              }
+            },
+            "2.0s": {
+              "n": 143,
+              "l2": {
+                "mean": 0.13914,
+                "base_mean": 0.14514,
+                "pct_reduction": 4.14,
+                "ci95_lo": 1.36,
+                "ci95_hi": 6.78
+              },
+              "cos": {
+                "mean": 0.0164,
+                "base_mean": 0.01775,
+                "pct_reduction": 7.65,
+                "ci95_lo": 2.19,
+                "ci95_hi": 12.85
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 149
+            }
+          }
+        },
+        "pooled_anomaly_auroc": {
+          "0.5s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 714
+          },
+          "1.0s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 703
+          }
+        },
+        "uncertainty_calibration": {
+          "0.5s": {
+            "pearson_r": 0.7281,
+            "mae": 0.02398,
+            "mean_pred_err": 0.04303,
+            "mean_actual_err": 0.06458,
+            "active_ratio_actual_over_pred": 2.31,
+            "stationary_ratio_actual_over_pred": 1.327
+          },
+          "1.0s": {
+            "pearson_r": 0.6894,
+            "mae": 0.03353,
+            "mean_pred_err": 0.04485,
+            "mean_actual_err": 0.07662,
+            "active_ratio_actual_over_pred": 2.776,
+            "stationary_ratio_actual_over_pred": 1.494
+          },
+          "2.0s": {
+            "pearson_r": 0.6056,
+            "mae": 0.04565,
+            "mean_pred_err": 0.04488,
+            "mean_actual_err": 0.08909,
+            "active_ratio_actual_over_pred": 3.869,
+            "stationary_ratio_actual_over_pred": 1.662
+          }
+        }
+      }
+    },
+    "visual_imu_action": {
+      "params": 425845,
+      "fp16_mb": 0.81,
+      "latency_ms": {
+        "p50": 0.317,
+        "p95": 0.339
+      },
+      "multi_seed_pooled": {
+        "0.5s": {
+          "l2_pct_red_mean": 2.18,
+          "l2_pct_red_std": 1.42,
+          "cos_pct_red_mean": -1.03,
+          "cos_pct_red_std": 3.18
+        },
+        "1.0s": {
+          "l2_pct_red_mean": 3.47,
+          "l2_pct_red_std": 0.92,
+          "cos_pct_red_mean": 2.92,
+          "cos_pct_red_std": 1.82
+        },
+        "2.0s": {
+          "l2_pct_red_mean": 4.36,
+          "l2_pct_red_std": 1.12,
+          "cos_pct_red_mean": 7.39,
+          "cos_pct_red_std": 2.5
+        }
+      },
+      "multi_seed_stratified": {
+        "active_ego_motion": {
+          "0.5s": {
+            "n": 85,
+            "l2_pct_red_mean": -2.69,
+            "l2_pct_red_std": 2.3,
+            "cos_pct_red_mean": -1.35,
+            "cos_pct_red_std": 3.69
+          },
+          "1.0s": {
+            "n": 90,
+            "l2_pct_red_mean": 1.98,
+            "l2_pct_red_std": 1.35,
+            "cos_pct_red_mean": 5.76,
+            "cos_pct_red_std": 2.08
+          },
+          "2.0s": {
+            "n": 95,
+            "l2_pct_red_mean": 1.85,
+            "l2_pct_red_std": 1.72,
+            "cos_pct_red_mean": 7.99,
+            "cos_pct_red_std": 2.76
+          }
+        },
+        "stationary_camera": {
+          "0.5s": {
+            "n": 629,
+            "l2_pct_red_mean": 4.48,
+            "l2_pct_red_std": 1.01,
+            "cos_pct_red_mean": -0.61,
+            "cos_pct_red_std": 2.8
+          },
+          "1.0s": {
+            "n": 613,
+            "l2_pct_red_mean": 4.28,
+            "l2_pct_red_std": 0.7,
+            "cos_pct_red_mean": -1.14,
+            "cos_pct_red_std": 2.12
+          },
+          "2.0s": {
+            "n": 580,
+            "l2_pct_red_mean": 5.86,
+            "l2_pct_red_std": 0.88,
+            "cos_pct_red_mean": 6.47,
+            "cos_pct_red_std": 2.36
+          }
+        }
+      },
+      "multi_seed_uncertainty": {
+        "0.5s": {
+          "pearson_r_mean": 0.8069,
+          "pearson_r_std": 0.0079,
+          "mae_mean": 0.02229
+        },
+        "1.0s": {
+          "pearson_r_mean": 0.8182,
+          "pearson_r_std": 0.0154,
+          "mae_mean": 0.0296
+        },
+        "2.0s": {
+          "pearson_r_mean": 0.8113,
+          "pearson_r_std": 0.0158,
+          "mae_mean": 0.03706
+        }
+      },
+      "multi_seed_anomaly_auroc_0.5s": {
+        "l2_mean": null,
+        "l2_std": null,
+        "cos_mean": null,
+        "cos_std": null
+      },
+      "seed0_detail": {
+        "pooled_by_horizon": {
+          "0.5s": {
+            "n": 714,
+            "l2": {
+              "mean": 0.06373,
+              "base_mean": 0.06609,
+              "pct_reduction": 3.57,
+              "ci95_lo": 1.74,
+              "ci95_hi": 5.47
+            },
+            "cos": {
+              "mean": 0.0038,
+              "base_mean": 0.00389,
+              "pct_reduction": 2.13,
+              "ci95_lo": -3.76,
+              "ci95_hi": 7.37
+            }
+          },
+          "1.0s": {
+            "n": 703,
+            "l2": {
+              "mean": 0.07597,
+              "base_mean": 0.07949,
+              "pct_reduction": 4.42,
+              "ci95_lo": 2.29,
+              "ci95_hi": 6.41
+            },
+            "cos": {
+              "mean": 0.00556,
+              "base_mean": 0.00584,
+              "pct_reduction": 4.86,
+              "ci95_lo": -0.99,
+              "ci95_hi": 9.96
+            }
+          },
+          "2.0s": {
+            "n": 675,
+            "l2": {
+              "mean": 0.08719,
+              "base_mean": 0.09236,
+              "pct_reduction": 5.59,
+              "ci95_lo": 3.84,
+              "ci95_hi": 7.16
+            },
+            "cos": {
+              "mean": 0.00719,
+              "base_mean": 0.00804,
+              "pct_reduction": 10.59,
+              "ci95_lo": 5.87,
+              "ci95_hi": 14.69
+            }
+          }
+        },
+        "stratified_by_motion": {
+          "active_ego_motion": {
+            "0.5s": {
+              "n": 85,
+              "l2": {
+                "mean": 0.17937,
+                "base_mean": 0.17823,
+                "pct_reduction": -0.64,
+                "ci95_lo": -5.35,
+                "ci95_hi": 4.02
+              },
+              "cos": {
+                "mean": 0.01825,
+                "base_mean": 0.01852,
+                "pct_reduction": 1.47,
+                "ci95_lo": -8.56,
+                "ci95_hi": 10.38
+              }
+            },
+            "1.0s": {
+              "n": 90,
+              "l2": {
+                "mean": 0.21084,
+                "base_mean": 0.21768,
+                "pct_reduction": 3.14,
+                "ci95_lo": -1.38,
+                "ci95_hi": 7.66
+              },
+              "cos": {
+                "mean": 0.02499,
+                "base_mean": 0.02686,
+                "pct_reduction": 6.97,
+                "ci95_lo": -1.71,
+                "ci95_hi": 14.72
+              }
+            },
+            "2.0s": {
+              "n": 95,
+              "l2": {
+                "mean": 0.23492,
+                "base_mean": 0.24509,
+                "pct_reduction": 4.15,
+                "ci95_lo": 0.16,
+                "ci95_hi": 7.73
+              },
+              "cos": {
+                "mean": 0.03057,
+                "base_mean": 0.03465,
+                "pct_reduction": 11.79,
+                "ci95_lo": 4.63,
+                "ci95_hi": 17.78
+              }
+            }
+          },
+          "stationary_camera": {
+            "0.5s": {
+              "n": 629,
+              "l2": {
+                "mean": 0.0481,
+                "base_mean": 0.05093,
+                "pct_reduction": 5.56,
+                "ci95_lo": 3.74,
+                "ci95_hi": 7.26
+              },
+              "cos": {
+                "mean": 0.00185,
+                "base_mean": 0.00191,
+                "pct_reduction": 2.99,
+                "ci95_lo": -1.91,
+                "ci95_hi": 7.62
+              }
+            },
+            "1.0s": {
+              "n": 613,
+              "l2": {
+                "mean": 0.05617,
+                "base_mean": 0.0592,
+                "pct_reduction": 5.11,
+                "ci95_lo": 3.08,
+                "ci95_hi": 7.02
+              },
+              "cos": {
+                "mean": 0.00271,
+                "base_mean": 0.00276,
+                "pct_reduction": 1.84,
+                "ci95_lo": -4.56,
+                "ci95_hi": 7.68
+              }
+            },
+            "2.0s": {
+              "n": 580,
+              "l2": {
+                "mean": 0.063,
+                "base_mean": 0.06735,
+                "pct_reduction": 6.46,
+                "ci95_lo": 5.03,
+                "ci95_hi": 7.87
+              },
+              "cos": {
+                "mean": 0.00336,
+                "base_mean": 0.00368,
+                "pct_reduction": 8.75,
+                "ci95_lo": 4.43,
+                "ci95_hi": 12.73
+              }
+            }
+          }
+        },
+        "per_session": {
+          "iphone-live-20261208-181341-04": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.07029,
+                "base_mean": 0.07412,
+                "pct_reduction": 5.17,
+                "ci95_lo": 2.19,
+                "ci95_hi": 8.12
+              },
+              "cos": {
+                "mean": 0.00328,
+                "base_mean": 0.00358,
+                "pct_reduction": 8.42,
+                "ci95_lo": -1.1,
+                "ci95_hi": 17.63
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.08296,
+                "base_mean": 0.09025,
+                "pct_reduction": 8.08,
+                "ci95_lo": 4.93,
+                "ci95_hi": 11.63
+              },
+              "cos": {
+                "mean": 0.00452,
+                "base_mean": 0.00544,
+                "pct_reduction": 17.01,
+                "ci95_lo": 7.98,
+                "ci95_hi": 26.02
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09433,
+                "base_mean": 0.10024,
+                "pct_reduction": 5.89,
+                "ci95_lo": 3.4,
+                "ci95_hi": 8.45
+              },
+              "cos": {
+                "mean": 0.00585,
+                "base_mean": 0.00652,
+                "pct_reduction": 10.29,
+                "ci95_lo": 4.29,
+                "ci95_hi": 16.86
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "iphone-live-20261208-181422-05": {
+            "0.5s": {
+              "n": 14,
+              "l2": {
+                "mean": 0.10654,
+                "base_mean": 0.0941,
+                "pct_reduction": -13.22,
+                "ci95_lo": -26.38,
+                "ci95_hi": -2.21
+              },
+              "cos": {
+                "mean": 0.006,
+                "base_mean": 0.00469,
+                "pct_reduction": -27.83,
+                "ci95_lo": -59.12,
+                "ci95_hi": -5.04
+              }
+            },
+            "1.0s": {
+              "n": 12,
+              "l2": {
+                "mean": 0.13252,
+                "base_mean": 0.10978,
+                "pct_reduction": -20.71,
+                "ci95_lo": -38.73,
+                "ci95_hi": -6.05
+              },
+              "cos": {
+                "mean": 0.00908,
+                "base_mean": 0.00641,
+                "pct_reduction": -41.75,
+                "ci95_lo": -85.14,
+                "ci95_hi": -10.77
+              }
+            },
+            "2.0s": {
+              "n": 8,
+              "l2": {
+                "mean": 0.15972,
+                "base_mean": 0.14785,
+                "pct_reduction": -8.03,
+                "ci95_lo": -19.85,
+                "ci95_hi": 2.32
+              },
+              "cos": {
+                "mean": 0.013,
+                "base_mean": 0.01118,
+                "pct_reduction": -16.24,
+                "ci95_lo": -42.68,
+                "ci95_hi": 4.56
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 14
+            }
+          },
+          "iphone-live-20261208-181431-07": {
+            "0.5s": {
+              "n": 78,
+              "l2": {
+                "mean": 0.10745,
+                "base_mean": 0.1063,
+                "pct_reduction": -1.09,
+                "ci95_lo": -6.25,
+                "ci95_hi": 3.8
+              },
+              "cos": {
+                "mean": 0.00831,
+                "base_mean": 0.00824,
+                "pct_reduction": -0.92,
+                "ci95_lo": -14.42,
+                "ci95_hi": 9.95
+              }
+            },
+            "1.0s": {
+              "n": 77,
+              "l2": {
+                "mean": 0.1351,
+                "base_mean": 0.1301,
+                "pct_reduction": -3.84,
+                "ci95_lo": -11.32,
+                "ci95_hi": 2.75
+              },
+              "cos": {
+                "mean": 0.01288,
+                "base_mean": 0.01196,
+                "pct_reduction": -7.72,
+                "ci95_lo": -24.96,
+                "ci95_hi": 5.52
+              }
+            },
+            "2.0s": {
+              "n": 73,
+              "l2": {
+                "mean": 0.14822,
+                "base_mean": 0.15273,
+                "pct_reduction": 2.95,
+                "ci95_lo": -2.56,
+                "ci95_hi": 8.05
+              },
+              "cos": {
+                "mean": 0.01496,
+                "base_mean": 0.01633,
+                "pct_reduction": 8.41,
+                "ci95_lo": -3.54,
+                "ci95_hi": 18.15
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 78
+            }
+          },
+          "iphone-live-20261208-181455-08": {
+            "0.5s": {
+              "n": 23,
+              "l2": {
+                "mean": 0.1148,
+                "base_mean": 0.11058,
+                "pct_reduction": -3.81,
+                "ci95_lo": -16.25,
+                "ci95_hi": 4.99
+              },
+              "cos": {
+                "mean": 0.01102,
+                "base_mean": 0.01046,
+                "pct_reduction": -5.4,
+                "ci95_lo": -47.03,
+                "ci95_hi": 12.6
+              }
+            },
+            "1.0s": {
+              "n": 22,
+              "l2": {
+                "mean": 0.14917,
+                "base_mean": 0.14727,
+                "pct_reduction": -1.29,
+                "ci95_lo": -8.81,
+                "ci95_hi": 5.28
+              },
+              "cos": {
+                "mean": 0.01732,
+                "base_mean": 0.01694,
+                "pct_reduction": -2.27,
+                "ci95_lo": -21.91,
+                "ci95_hi": 10.6
+              }
+            },
+            "2.0s": {
+              "n": 18,
+              "l2": {
+                "mean": 0.16071,
+                "base_mean": 0.16543,
+                "pct_reduction": 2.85,
+                "ci95_lo": -5.44,
+                "ci95_hi": 9.47
+              },
+              "cos": {
+                "mean": 0.01777,
+                "base_mean": 0.02008,
+                "pct_reduction": 11.49,
+                "ci95_lo": -6.12,
+                "ci95_hi": 23.62
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 23
+            }
+          },
+          "iphone-live-20261208-182102-20": {
+            "0.5s": {
+              "n": 140,
+              "l2": {
+                "mean": 0.02552,
+                "base_mean": 0.03135,
+                "pct_reduction": 18.6,
+                "ci95_lo": 17.34,
+                "ci95_hi": 19.9
+              },
+              "cos": {
+                "mean": 0.00033,
+                "base_mean": 0.0005,
+                "pct_reduction": 33.52,
+                "ci95_lo": 31.35,
+                "ci95_hi": 35.69
+              }
+            },
+            "1.0s": {
+              "n": 139,
+              "l2": {
+                "mean": 0.02577,
+                "base_mean": 0.03205,
+                "pct_reduction": 19.6,
+                "ci95_lo": 18.22,
+                "ci95_hi": 20.85
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 35.24,
+                "ci95_lo": 32.86,
+                "ci95_hi": 37.32
+              }
+            },
+            "2.0s": {
+              "n": 135,
+              "l2": {
+                "mean": 0.0259,
+                "base_mean": 0.03207,
+                "pct_reduction": 19.23,
+                "ci95_lo": 17.93,
+                "ci95_hi": 20.45
+              },
+              "cos": {
+                "mean": 0.00034,
+                "base_mean": 0.00052,
+                "pct_reduction": 34.62,
+                "ci95_lo": 32.26,
+                "ci95_hi": 36.76
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 140
+            }
+          },
+          "env-multicam-20261208-182307-iphone-16-pro-max": {
+            "0.5s": {
+              "n": 155,
+              "l2": {
+                "mean": 0.0316,
+                "base_mean": 0.03497,
+                "pct_reduction": 9.64,
+                "ci95_lo": 6.06,
+                "ci95_hi": 13.44
+              },
+              "cos": {
+                "mean": 0.00063,
+                "base_mean": 0.0008,
+                "pct_reduction": 21.43,
+                "ci95_lo": 11.14,
+                "ci95_hi": 31.8
+              }
+            },
+            "1.0s": {
+              "n": 153,
+              "l2": {
+                "mean": 0.03648,
+                "base_mean": 0.03951,
+                "pct_reduction": 7.69,
+                "ci95_lo": 4.97,
+                "ci95_hi": 10.46
+              },
+              "cos": {
+                "mean": 0.00081,
+                "base_mean": 0.00098,
+                "pct_reduction": 16.62,
+                "ci95_lo": 9.99,
+                "ci95_hi": 23.46
+              }
+            },
+            "2.0s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.04373,
+                "base_mean": 0.04708,
+                "pct_reduction": 7.12,
+                "ci95_lo": 4.35,
+                "ci95_hi": 10.13
+              },
+              "cos": {
+                "mean": 0.00115,
+                "base_mean": 0.00136,
+                "pct_reduction": 15.38,
+                "ci95_lo": 8.0,
+                "ci95_hi": 23.23
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 155
+            }
+          },
+          "env-multicam-20261208-182307-ipad-pro": {
+            "0.5s": {
+              "n": 149,
+              "l2": {
+                "mean": 0.09143,
+                "base_mean": 0.09219,
+                "pct_reduction": 0.83,
+                "ci95_lo": -2.86,
+                "ci95_hi": 4.68
+              },
+              "cos": {
+                "mean": 0.00724,
+                "base_mean": 0.00724,
+                "pct_reduction": -0.01,
+                "ci95_lo": -10.52,
+                "ci95_hi": 9.62
+              }
+            },
+            "1.0s": {
+              "n": 147,
+              "l2": {
+                "mean": 0.11075,
+                "base_mean": 0.11562,
+                "pct_reduction": 4.22,
+                "ci95_lo": 0.52,
+                "ci95_hi": 7.84
+              },
+              "cos": {
+                "mean": 0.01064,
+                "base_mean": 0.01145,
+                "pct_reduction": 7.09,
+                "ci95_lo": -2.16,
+                "ci95_hi": 14.99
+              }
+            },
+            "2.0s": {
+              "n": 143,
+              "l2": {
+                "mean": 0.13845,
+                "base_mean": 0.14514,
+                "pct_reduction": 4.61,
+                "ci95_lo": 1.25,
+                "ci95_hi": 7.43
+              },
+              "cos": {
+                "mean": 0.01571,
+                "base_mean": 0.01775,
+                "pct_reduction": 11.5,
+                "ci95_lo": 3.75,
+                "ci95_hi": 17.66
+              }
+            },
+            "anomaly_auroc_0.5s": {
+              "l2_auroc": null,
+              "cos_auroc": null,
+              "n_pos": 0,
+              "n_total": 149
+            }
+          }
+        },
+        "pooled_anomaly_auroc": {
+          "0.5s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 714
+          },
+          "1.0s": {
+            "l2_auroc": null,
+            "cos_auroc": null,
+            "n_pos": 0,
+            "n_total": 703
+          }
+        },
+        "uncertainty_calibration": {
+          "0.5s": {
+            "pearson_r": 0.8158,
+            "mae": 0.02027,
+            "mean_pred_err": 0.04805,
+            "mean_actual_err": 0.06373,
+            "active_ratio_actual_over_pred": 1.586,
+            "stationary_ratio_actual_over_pred": 1.228
+          },
+          "1.0s": {
+            "pearson_r": 0.8227,
+            "mae": 0.02646,
+            "mean_pred_err": 0.05322,
+            "mean_actual_err": 0.07597,
+            "active_ratio_actual_over_pred": 1.775,
+            "stationary_ratio_actual_over_pred": 1.278
+          },
+          "2.0s": {
+            "pearson_r": 0.7976,
+            "mae": 0.03215,
+            "mean_pred_err": 0.05943,
+            "mean_actual_err": 0.08719,
+            "active_ratio_actual_over_pred": 1.916,
+            "stationary_ratio_actual_over_pred": 1.303
+          }
+        }
+      }
+    }
+  },
+  "paired_imu_gain_seed0": {
+    "0.5s": {
+      "imu_action_vs_visual_only_l2": {
+        "mean": 0.06373,
+        "base_mean": 0.06427,
+        "pct_reduction": 0.84,
+        "ci95_lo": -0.41,
+        "ci95_hi": 2.02
+      },
+      "imu_past_vs_visual_only_l2": {
+        "mean": 0.06458,
+        "base_mean": 0.06427,
+        "pct_reduction": -0.49,
+        "ci95_lo": -1.51,
+        "ci95_hi": 0.52
+      },
+      "imu_action_vs_moving_avg_l2": {
+        "mean": 0.06373,
+        "base_mean": 0.06625,
+        "pct_reduction": 3.81,
+        "ci95_lo": 2.55,
+        "ci95_hi": 5.02
+      },
+      "visual_only_vs_moving_avg_l2": {
+        "mean": 0.06427,
+        "base_mean": 0.06625,
+        "pct_reduction": 2.99,
+        "ci95_lo": 1.59,
+        "ci95_hi": 4.38
+      }
+    },
+    "1.0s": {
+      "imu_action_vs_visual_only_l2": {
+        "mean": 0.07597,
+        "base_mean": 0.07657,
+        "pct_reduction": 0.77,
+        "ci95_lo": -0.64,
+        "ci95_hi": 2.08
+      },
+      "imu_past_vs_visual_only_l2": {
+        "mean": 0.07662,
+        "base_mean": 0.07657,
+        "pct_reduction": -0.07,
+        "ci95_lo": -1.36,
+        "ci95_hi": 1.04
+      },
+      "imu_action_vs_moving_avg_l2": {
+        "mean": 0.07597,
+        "base_mean": 0.07665,
+        "pct_reduction": 0.88,
+        "ci95_lo": -0.56,
+        "ci95_hi": 2.16
+      },
+      "visual_only_vs_moving_avg_l2": {
+        "mean": 0.07657,
+        "base_mean": 0.07665,
+        "pct_reduction": 0.1,
+        "ci95_lo": -1.19,
+        "ci95_hi": 1.36
+      }
+    },
+    "2.0s": {
+      "imu_action_vs_visual_only_l2": {
+        "mean": 0.08719,
+        "base_mean": 0.08855,
+        "pct_reduction": 1.53,
+        "ci95_lo": 0.11,
+        "ci95_hi": 2.93
+      },
+      "imu_past_vs_visual_only_l2": {
+        "mean": 0.08909,
+        "base_mean": 0.08855,
+        "pct_reduction": -0.61,
+        "ci95_lo": -1.64,
+        "ci95_hi": 0.37
+      },
+      "imu_action_vs_moving_avg_l2": {
+        "mean": 0.08719,
+        "base_mean": 0.08886,
+        "pct_reduction": 1.87,
+        "ci95_lo": 0.43,
+        "ci95_hi": 3.29
+      },
+      "visual_only_vs_moving_avg_l2": {
+        "mean": 0.08855,
+        "base_mean": 0.08886,
+        "pct_reduction": 0.35,
+        "ci95_lo": -0.7,
+        "ci95_hi": 1.37
+      }
+    }
+  },
+  "paired_imu_gain_active_ego_seed0": {
+    "0.5s": {
+      "n": 85,
+      "imu_action_vs_visual_only_l2": {
+        "mean": 0.17937,
+        "base_mean": 0.1811,
+        "pct_reduction": 0.96,
+        "ci95_lo": -2.06,
+        "ci95_hi": 3.66
+      },
+      "imu_past_vs_visual_only_l2": {
+        "mean": 0.1775,
+        "base_mean": 0.1811,
+        "pct_reduction": 1.99,
+        "ci95_lo": 0.05,
+        "ci95_hi": 3.99
+      },
+      "imu_action_vs_moving_avg_l2": {
+        "mean": 0.17937,
+        "base_mean": 0.18543,
+        "pct_reduction": 3.27,
+        "ci95_lo": 0.06,
+        "ci95_hi": 6.38
+      }
+    },
+    "1.0s": {
+      "n": 90,
+      "imu_action_vs_visual_only_l2": {
+        "mean": 0.21084,
+        "base_mean": 0.21525,
+        "pct_reduction": 2.05,
+        "ci95_lo": -1.04,
+        "ci95_hi": 5.04
+      },
+      "imu_past_vs_visual_only_l2": {
+        "mean": 0.20785,
+        "base_mean": 0.21525,
+        "pct_reduction": 3.44,
+        "ci95_lo": 1.12,
+        "ci95_hi": 5.64
+      },
+      "imu_action_vs_moving_avg_l2": {
+        "mean": 0.21084,
+        "base_mean": 0.2129,
+        "pct_reduction": 0.97,
+        "ci95_lo": -2.44,
+        "ci95_hi": 4.09
+      }
+    },
+    "2.0s": {
+      "n": 95,
+      "imu_action_vs_visual_only_l2": {
+        "mean": 0.23492,
+        "base_mean": 0.24218,
+        "pct_reduction": 3.0,
+        "ci95_lo": -0.11,
+        "ci95_hi": 5.9
+      },
+      "imu_past_vs_visual_only_l2": {
+        "mean": 0.23831,
+        "base_mean": 0.24218,
+        "pct_reduction": 1.6,
+        "ci95_lo": -0.49,
+        "ci95_hi": 3.69
+      },
+      "imu_action_vs_moving_avg_l2": {
+        "mean": 0.23492,
+        "base_mean": 0.23884,
+        "pct_reduction": 1.64,
+        "ci95_lo": -2.07,
+        "ci95_hi": 5.03
+      }
+    }
+  }
+}

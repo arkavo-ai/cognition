@@ -4,9 +4,9 @@ Thursday's sensory intelligence and V-JEPA 2.1 track (plan §8, §8.2). All meas
 
 > **Licence posture:** V-JEPA 2.1 checkpoints (`vjepa2_1_vitb_dist_vitG_384.pt`, `vjepa2_1_vitl_dist_vitG_384.pt`) are **research-only** pending Meta's explicit checkpoint-weights licence statement (see [`datasets/licences.md`](../../datasets/licences.md)).
 >
-> **Data & interpretation caveat:** Thursday's staged physical iPhone recordings (20–30 min, no bystanders) **were not done**. Section 4 below uses a synthetic generator (`world-model/synth_sensor_sessions.py`) where each frame is a crop of a static drawn canvas steered directly by the integrated gyro and "unexpected movement" is a scripted 1.5 s red-object burst labelled by the same script. Because IMU explains all camera motion by construction, `visual + IMU` winning is guaranteed by the generator; held-out evaluation is only 2 sessions from the same script, and `±` is variance across 3 random seeds, not across sessions. **Section 4 verifies only that the end-to-end pipeline runs; it does NOT demonstrate that the world model helps on real physical video.**
+> **Data & interpretation caveat:** Section 4 below is the earlier synthetic pipeline validation (`synth-01..08`). **Section 5** adds the first real physical iPhone 16 Pro Max + iPad Pro video ablation across **28 encoded team-staged recordings** (`18.05 min` total in gitignored `datasets/raw/`), exposing why the legacy `v1` predictor failed on unseen real viewpoints and evaluating the new pose-/viewpoint-invariant `ShiftEquivariantPredictor` (`v2`) + Core ML ANE export. All 28 real sessions have `markerCount = 0`, so real-video unexpected-movement AUROC remains pending marked recordings.
 >
-> **CI note:** No GitHub Actions test CI runs on this repo yet (only Gitar runs); all test counts are locally executed.
+> **CI note:** GitHub Actions CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs `perception/selftest.py` on Ubuntu and macOS arm64; Swift `apple/` tests run locally.
 
 ---
 
@@ -101,4 +101,66 @@ We report **both** causal past-only IMU (`visual_imu_past`, `[t-K, t]`) and ego-
 - `visual_imu_action` vs `visual_only`: **`+15.48% [+13.48, +17.49]`** at 0.5 s, **`+14.96% [+12.37, +17.29]`** at 1.0 s, **`+15.85% [+13.00, +18.40]`** at 2.0 s.
 - `visual_imu_past` vs `visual_only`: **`+11.68% [+9.85, +13.47]`** at 0.5 s, **`+3.75% [+1.92, +5.60]`** at 1.0 s, **`-5.32% [-7.86, -2.82]`** at 2.0 s (overfitting past angular velocity hurts once camera direction reverses over 2 s).
 
-**Takeaway (pipeline check only):** These synthetic results verify that the full data → frozen V-JEPA 2.1 → MLX predictor → paired-bootstrap/AUROC harness executes cleanly end-to-end. They do **not** show that the world model or IMU conditioning helps on real video, because `synth_sensor_sessions.py` steers a static canvas crop directly from the integrated gyro (making IMU predictive by construction), uses scripted 1.5 s burst labels from the same script, and scores only 2 held-out sessions (with `±` reflecting seed variance, not session variance). Real team-staged physical iPhone recordings remain required before claiming any JEPA prediction gain.
+**Takeaway (pipeline check only):** These synthetic results verify that the full data → frozen V-JEPA 2.1 → MLX predictor → paired-bootstrap/AUROC harness executes cleanly end-to-end. They do **not** show that the world model or IMU conditioning helps on real video, because `synth_sensor_sessions.py` steers a static canvas crop directly from the integrated gyro (making IMU predictive by construction), uses scripted 1.5 s burst labels from the same script, and scores only 2 held-out sessions (with `±` reflecting seed variance, not session variance). Real physical results are in Section 5 below.
+
+---
+
+## 5. Real Physical iPhone / iPad Video Ablation & Core ML Export (2026-12-10)
+
+Encoded **28 usable real sessions** (`32` manifests discovered under gitignored `datasets/raw/`, `4` skipped with `< 16` camera frames; `18.05 min` total, `7,607` camera frames @ 7.2–8.0 Hz, `108,241` Core Motion IMU samples @ 100 Hz, `0` event markers) with frozen Meta V-JEPA 2.1 ViT-B/16 (`T=2, 384×384`, MLX fp32, `15.8–18.7 ms p50` per tubelet).
+
+**Strict block-separated whole-session split (zero viewpoint/temporal leakage across recording blocks, plus zero-shot unseen device holdout):**
+- **Train (`17` sessions, `6,932` pairs):** Block 1 (`175849-01`, `175949-02`, `180018-03`, stationary camera w/ active scene motion) + Block 2 (`180218-02` heavy handheld `55.1%` moving + `180345-04..180807-10`) + Block 4 (`181522-12..181857-17`). All iPhone 16 Pro Max.
+- **Val (`4` sessions, `1,739` pairs):** `180135-01` (active scene motion), `180302-03` (handheld pickup), `181939-18`, `182020-19`.
+- **Test (`7` completely unseen sessions, `2,092` pairs across 3 horizons):** entire Block 3 handheld burst (`181341-04`, `181422-05`, `181431-07`, `181455-08`) + `182102-20` + entire Block 5 simultaneous multi-cam (`env-multicam-20261208-182307-iphone-16-pro-max` static room + **`env-multicam-20261208-182307-ipad-pro` unseen device w/ handheld pans**).
+
+### 5.1 Root-Cause Diagnosis: Why Legacy `v1` (`FutureStatePredictor`) Failed on Real Video
+
+Running legacy `v1` ([`ablation_real_sessions.json`](ablation_real_sessions.json)) on the real split regressed **below persistence at every horizon**:
+- `visual_only`: **`-3.78 ± 0.71%` / `-3.79 ± 1.70%` / `-3.90 ± 1.91%`** pooled L2.
+- `visual_imu_past`: **`-6.30 ± 1.39%` / `-5.52 ± 0.50%` / `-5.18 ± 1.14%`** pooled L2.
+- `visual_imu_action`: **`-5.26 ± 0.31%` / `-3.66 ± 0.19%` / `-2.78 ± 0.33%`** pooled L2 — and **`-20.84% / -21.71% / -17.16%`** on the unseen static viewpoint `env-multicam-20261208-182307-iphone-16-pro-max`!
+
+Three structural bugs were exposed by real video (hidden by the synthetic canvas generator):
+1. **Viewpoint memorization:** `v1` fed absolute `(z - z_mean) / z_std` into a 1.55M MLP/GRU, pulling unseen viewpoints toward the training-set mean room vector.
+2. **Static pose/compass leakage in IMU:** `summarize_imu_window` included raw `attitude_quat` and `gravity`, causing `visual_imu_past` to memorize training desk orientations and degrade stationary unseen cameras (`-8.69%` vs `-5.45%` visual-only).
+3. **Per-channel `z_std` loss distortion:** normalizing by per-channel `z_std` amplified low-variance room channels.
+
+### 5.2 `ShiftEquivariantPredictor` (`v2`) Real-Video Ablation (`ablation_real_sessions_v2.json`)
+
+[`ShiftEquivariantPredictor`](../../world-model/predictor.py) (`v2`, **426K params / 0.81 MiB FP16**, pure ANE-native `Linear/LayerNorm/GELU/matmul`, L2-normalized `z` matching `CoreMLVJEPAEngine`):
+- Reads **only** frame offsets `z_{t-k} - z_t` and step velocities `z_{t-k+1} - z_{t-k}` (strictly invariant to adding any unseen room embedding `c`).
+- Reads **only** 20-dim pose-/compass-invariant IMU kinematics (`int_gyro`, `mean_gyro`, `gyro_rms`, `int_accel`, `mean_accel`, `accel_rms`, `delta_gravity`, canonical body-frame `rel_rotvec`), identically zero on any motionless device at any orientation.
+- Outputs both `z_hat(t + Δ)` (adaptive temporal filter + zero-init gated Δz residual) and a stop-gradient **`expected_err(t, Δ)`** head for ego-motion-compensated surprise.
+
+#### Pooled Held-Out Real Sessions (7 Unseen Sessions, 3 Seeds Mean ± Std, L2-Normalized V-JEPA Space)
+
+| Arm | Params (FP16) | 0.5 s L2 red | 1.0 s L2 red | 2.0 s L2 red | 2.0 s Cos red | `expected_err` Pearson `r` (0.5 / 1.0 / 2.0 s) | MLX p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `persistence` | 0 | `0.00%` | `0.00%` | `0.00%` | `0.00%` | — | `0.000 ms` |
+| `moving_avg` (4-step) | 0 | `-0.24%` | `+3.58%` | `+3.79%` | `+3.01%` | — | `0.000 ms` |
+| `visual_only` (`v2`) | 418K (0.80 MB) | **`+3.32 ± 0.43%`** | **`+4.02 ± 0.61%`** | **`+4.49 ± 0.26%`** | `+4.50 ± 0.79%` | `0.763 / 0.738 / 0.633` | `0.337 ms` |
+| `visual_imu_past` (`v2`) | 424K (0.81 MB) | `+2.90 ± 0.69%` | `+3.77 ± 0.14%` | `+3.56 ± 0.12%` | `+2.92 ± 0.57%` | `0.733 / 0.712 / 0.609` | `0.384 ms` |
+| `visual_imu_action` (`v2`) | 426K (0.81 MB) | `+2.18 ± 1.42%` | `+3.47 ± 0.92%` | `+4.36 ± 1.12%` | **`+7.39 ± 2.50%`** | **`0.807 / 0.818 / 0.811`** | `0.339 ms` |
+| *Seed 0 exported (`visual_imu_action`)* | *426K (0.81 MB)* | *`+3.57% [+1.74, +5.47]`* | *`+4.42% [+2.29, +6.41]`* | *`+5.59% [+3.84, +7.16]`* | *`+10.59% [+5.87, +14.69]`* | *`0.816 / 0.823 / 0.798`* | *`0.339 ms`* |
+
+#### Key Real-Video Findings (Honest Assessment vs. Plan §8.2)
+1. **Plan §8.2 `≥ 10%` pooled L2 target is NOT yet met on real handheld video:** `v2` reverses `v1`'s `-5.3%` failure into statistically significant positive reductions over both `persistence` (`+3.6% / +4.4% / +5.6%` seed-0, `+2.2% / +3.5% / +4.4%` 3-seed mean) and `moving_avg` (`+3.81% [+2.55, +5.02]` at 0.5 s; `+1.87% [+0.43, +3.29]` at 2.0 s), and reaches `+9.6%` L2 / `+21.4%` cos on the unseen static iPhone viewpoint and `+18.6..+19.6%` L2 / `+35%` cos on calm stationary sessions — but pooled real-video L2 remains below `10%` because (a) only 1 of 17 training sessions (`180218-02`) has heavy handheld motion, and (b) panning into unseen parts of a real 3D room has irreducible mean visual novelty.
+2. **Where IMU delivers a large, unambiguous real-world win — ego-motion uncertainty & pan suppression:**
+   - Predicting expected latent drift (`expected_err`): `visual_imu_action` jumps Pearson `r` from **`0.633 → 0.811`** at `2.0 s` (`+0.178`, `0.738 → 0.818` at `1.0 s`, `0.763 → 0.807` at `0.5 s`), cutting the active-pan over-surprise ratio (`actual / expected`) from `3.69× → 1.92×` at `2.0 s`.
+   - **Zero-shot unseen device (`env-multicam-20261208-182307-ipad-pro`, trained 100% on iPhone):** during high-gyro pans (`gyro > 0.3 rad/s`, `n=23`), raw prediction L2 spikes **`3.60×`** (`0.0606 → 0.2180`), while `expected_err` automatically scales **`3.21×`** (`0.0381 → 0.1223`, Pearson `r = 0.8118`), collapsing the normalized surprise ratio spike from **`3.60×` down to `1.16×`** (`1.54 → 1.79`).
+   - On `active_ego_motion` (`gyro_rms > 0.15 rad/s`), seed-0 `visual_imu_past` beats `visual_only` with 95% CIs clear of zero at `0.5 s` (`+1.99% [+0.05, +3.99]`) and `1.0 s` (`+3.44% [+1.12, +5.64]`), and `visual_imu_action` beats `visual_only` pooled at `2.0 s` (`+1.53% [+0.11, +2.93]`).
+3. **Synthetic sanity check ([`ablation_synth_v2.json`](ablation_synth_v2.json)):** On `synth-01..08`, the 3.6× smaller `v2` architecture also outperforms `v1` on 0.5 s & 1.0 s L2 (`+23.33% / +26.19% / +19.85%` vs `v1`'s `+17.92% / +22.90% / +23.76%`, while `moving_avg` scores `-11.04%` at 0.5 s) and matches anomaly AUROC (`0.683` vs `0.691`).
+4. **Remaining gap:** All 28 real sessions have `markerCount = 0`, so real-video unexpected-movement AUROC still requires a short batch of team-staged sessions with `emitMarker` timestamps (plus 4–6 more handheld training sessions to reduce `visual_imu_action` seed variance).
+
+### 5.3 Core ML Export & Swift 6 Runtime Integration ([`coreml_predictor_bench.json`](coreml_predictor_bench.json))
+
+Exported `visual_imu_action` (`v2`, seed 0) via [`world-model/export_coreml.py`](../../world-model/export_coreml.py) into `FutureStatePredictor.mlpackage` (**`0.85 MiB`**, FP16 MLProgram, iOS 18+ / macOS 15+) and integrated it into [`apple/Sources/ArkavoCognitionCore/CoreMLFutureStatePredictor.swift`](../../apple/Sources/ArkavoCognitionCore/CoreMLFutureStatePredictor.swift) + [`LiveSensorHub.swift`](../../apple/Sources/ArkavoCognitionCore/LiveSensorHub.swift):
+
+| Compute Unit (M4 Max) | p50 (ms) | p95 (ms) | `z_hat` Cosine vs PyTorch | Max `\|Δz\|` | `\|Δ expected_err\|` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `ALL` | `0.064` | `0.069` | `0.999997` | `0.000661` | `0.000267` |
+| `CPU_AND_GPU` | `0.054` | `0.057` | `0.999997` | `0.000661` | `0.000267` |
+| **`CPU_AND_NE` (default)** | **`0.059`** | **`0.064`** | **`0.999997`** | **`0.000661`** | **`0.000267`** |
+
+- **End-to-end MLX ↔ PyTorch ↔ Core ML ↔ Swift parity:** Verified on 4 real unseen iPad Pro fixtures (2 calm + 2 peak-gyro pan windows): MLX ↔ PyTorch `cos = 1.000000` (`max|Δz| = 1e-6`), and Swift `CoreMLFutureStatePredictor` passes `cos > 0.9999` and `|Δ expected_err| < 0.002` inside `swift test --package-path apple` (8/8 tests pass with all three Core ML models live).

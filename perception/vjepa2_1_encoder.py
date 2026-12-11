@@ -249,6 +249,30 @@ def encode_session(
     }
 
 
+def discover_session_dirs(
+    sessions_root: pathlib.Path,
+    *,
+    recursive: bool = False,
+    exclude_names: set[str] | None = None,
+) -> list[pathlib.Path]:
+    """Return sorted session directories containing `manifest.json`."""
+    exclude = exclude_names or set()
+    found: list[pathlib.Path] = []
+    if recursive:
+        for manifest in sorted(sessions_root.rglob("manifest.json")):
+            rel_parts = manifest.parent.relative_to(sessions_root).parts
+            if any(part in exclude for part in rel_parts):
+                continue
+            found.append(manifest.parent)
+    else:
+        for sub in sorted(sessions_root.iterdir()):
+            if sub.name in exclude:
+                continue
+            if sub.is_dir() and (sub / "manifest.json").exists():
+                found.append(sub)
+    return found
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sessions-dir", required=True, help="Directory containing session subdirs")
@@ -257,11 +281,22 @@ def main() -> None:
     ap.add_argument("--variant", default="vitb", choices=["vitb", "vitl"])
     ap.add_argument("--img-size", type=int, default=384)
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "fp16", "bf16"])
+    ap.add_argument("--recursive", action="store_true", help="Recursively discover nested session manifests")
+    ap.add_argument("--exclude", nargs="*", default=[], help="Subdirectory names to skip (e.g. synth-validation)")
+    ap.add_argument("--min-frames", type=int, default=16, help="Skip sessions with fewer camera frames than this")
+    ap.add_argument("--overwrite", action="store_true", help="Re-encode even if .npz already exists")
     args = ap.parse_args()
 
     sessions_root = pathlib.Path(args.sessions_dir)
     out_root = pathlib.Path(args.out_dir)
     out_root.mkdir(parents=True, exist_ok=True)
+
+    session_dirs = discover_session_dirs(
+        sessions_root,
+        recursive=args.recursive,
+        exclude_names=set(args.exclude),
+    )
+    print(f"Discovered {len(session_dirs)} session manifests under {sessions_root}", flush=True)
 
     enc, embed_dim = load_vjepa2_1_mlx_encoder(
         pathlib.Path(args.ckpt),
@@ -272,43 +307,89 @@ def main() -> None:
     print(f"Loaded V-JEPA 2.1 {args.variant} (D={embed_dim}, dtype={args.dtype})", flush=True)
 
     summary = []
-    for sub in sorted(sessions_root.iterdir()):
-        if not (sub.is_dir() and (sub / "manifest.json").exists()):
+    skipped = []
+    for sub in session_dirs:
+        manifest = json.loads((sub / "manifest.json").read_text())
+        cam_count = int((manifest.get("audit") or {}).get("cameraCount", -1))
+        sid = str(manifest.get("sessionId") or sub.name)
+        if 0 <= cam_count < args.min_frames:
+            skipped.append({"session_id": sid, "dir": str(sub), "reason": f"cameraCount={cam_count} < {args.min_frames}"})
+            print(f"  SKIP {sid}: cameraCount={cam_count} (< {args.min_frames})", flush=True)
             continue
-        res = encode_session(sub, enc, embed_dim, img_size=args.img_size, dtype_name=args.dtype)
-        out_path = out_root / f"{res['session_id']}.npz"
-        np.savez_compressed(
-            out_path,
-            z_mean=res["z_mean"],
-            z_grid4=res["z_grid4"],
-            imu_step=res["imu_step"],
-            imu_t=res["imu_t"],
-            imu_vec=res["imu_vec"],
-            t_start=res["t_start"],
-            t_end=res["t_end"],
-            t_mid=res["t_mid"],
-            anomaly=res["anomaly"],
-            encode_ms=res["encode_ms"],
+
+        out_path = out_root / f"{sid}.npz"
+        if out_path.exists() and not args.overwrite:
+            cached = np.load(str(out_path))
+            z_m = cached["z_mean"].astype(np.float32)
+            t_s = cached["t_start"].astype(np.float64)
+            t_e = cached["t_end"].astype(np.float64)
+            anom = cached["anomaly"].astype(np.int32)
+            enc_ms = cached["encode_ms"].astype(np.float32)
+            imu_v = cached["imu_vec"].astype(np.float32)
+        else:
+            res = encode_session(sub, enc, embed_dim, img_size=args.img_size, dtype_name=args.dtype)
+            if len(res["t_mid"]) == 0:
+                skipped.append({"session_id": sid, "dir": str(sub), "reason": "0 tubelets"})
+                continue
+            np.savez_compressed(
+                out_path,
+                z_mean=res["z_mean"],
+                z_grid4=res["z_grid4"],
+                imu_step=res["imu_step"],
+                imu_t=res["imu_t"],
+                imu_vec=res["imu_vec"],
+                t_start=res["t_start"],
+                t_end=res["t_end"],
+                t_mid=res["t_mid"],
+                anomaly=res["anomaly"],
+                encode_ms=res["encode_ms"],
+            )
+            z_m = res["z_mean"]
+            t_s = res["t_start"]
+            t_e = res["t_end"]
+            anom = res["anomaly"]
+            enc_ms = res["encode_ms"]
+            imu_v = res["imu_vec"]
+
+        p50 = float(np.median(enc_ms)) if len(enc_ms) else 0.0
+        p95 = float(np.percentile(enc_ms, 95)) if len(enc_ms) else 0.0
+        dz = np.linalg.norm(np.diff(z_m, axis=0), axis=-1) if len(z_m) > 1 else np.zeros(1, dtype=np.float32)
+        z_normed = z_m / (np.linalg.norm(z_m, axis=-1, keepdims=True) + 1e-8)
+        cos_step = (
+            1.0 - np.clip(np.sum(z_normed[1:] * z_normed[:-1], axis=-1), -1.0, 1.0)
+            if len(z_m) > 1
+            else np.zeros(1, dtype=np.float32)
         )
-        p50 = float(np.median(res["encode_ms"]))
-        p95 = float(np.percentile(res["encode_ms"], 95))
-        summary.append(
-            {
-                "session_id": res["session_id"],
-                "steps": int(len(res["t_mid"])),
-                "duration_s": round(float(res["t_end"][-1] - res["t_start"][0]), 2),
-                "anomaly_steps": int(res["anomaly"].sum()),
-                "encode_p50_ms": round(p50, 2),
-                "encode_p95_ms": round(p95, 2),
-            }
-        )
+        gyro_mag = np.linalg.norm(imu_v[:, 6:9], axis=-1) if len(imu_v) else np.zeros(1, dtype=np.float32)
+        row = {
+            "session_id": sid,
+            "device_model": manifest.get("deviceModel", "unknown"),
+            "start_unix_s": manifest.get("startUnixSeconds"),
+            "steps": int(len(z_m)),
+            "duration_s": round(float(t_e[-1] - t_s[0]), 2),
+            "anomaly_steps": int(anom.sum()),
+            "encode_p50_ms": round(p50, 2),
+            "encode_p95_ms": round(p95, 2),
+            "step_dz_l2_mean": round(float(dz.mean()), 4),
+            "step_dz_l2_p95": round(float(np.percentile(dz, 95)), 4),
+            "step_cos_dist_mean": round(float(cos_step.mean()), 5),
+            "step_cos_dist_p95": round(float(np.percentile(cos_step, 95)), 5),
+            "gyro_mean_rad_s": round(float(gyro_mag.mean()), 4),
+            "gyro_p95_rad_s": round(float(np.percentile(gyro_mag, 95)), 4),
+            "gyro_frac_moving": round(float((gyro_mag > 0.15).mean()), 4),
+        }
+        summary.append(row)
         print(
-            f"  {res['session_id']}: {len(res['t_mid'])} tubelets "
-            f"({res['anomaly'].sum()} anomaly)  encode p50={p50:.1f} ms p95={p95:.1f} ms",
+            f"  {sid:44s}: {row['steps']:3d} tubelets | dur={row['duration_s']:4.1f}s | "
+            f"dz_l2={row['step_dz_l2_mean']:.2f} (p95={row['step_dz_l2_p95']:.2f}) | "
+            f"cos={row['step_cos_dist_mean']:.4f} | gyro={row['gyro_mean_rad_s']:.3f} "
+            f"move={row['gyro_frac_moving']*100:4.1f}% | p50={p50:.1f}ms",
             flush=True,
         )
 
-    (out_root / "extract_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    out_summary = {"encoded": summary, "skipped": skipped}
+    (out_root / "extract_summary.json").write_text(json.dumps(out_summary, indent=2) + "\n")
+    print(f"Encoded {len(summary)} sessions (skipped {len(skipped)}) -> {out_root}", flush=True)
 
 
 if __name__ == "__main__":

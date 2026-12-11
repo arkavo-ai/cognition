@@ -46,5 +46,6 @@ uv run --python 3.13 --with mlx --with numpy \
 
 | Dataset batch | Origin | Sessions | Total duration | Consent / licence | Status |
 | --- | --- | --- | --- | --- | --- |
-| `synth-validation` | `world-model/synth_sensor_sessions.py` (physics-coupled handheld camera + 6-DoF IMU sim) | 8 (`synth-01..08`) | 320 s (5.3 min) | Synthetic internal pipeline validation | Pipeline validated with real frozen V-JEPA 2.1 ViT-B/16 |
-| `staged-iphone` | Team-staged iPhone 16 Pro Max via `ArkavoSensorStream` | *(pending team recording)* | Target 20–30 min | Internal staged research, no bystanders | Ready to ingest |
+| `synth-validation` | `world-model/synth_sensor_sessions.py` (physics-coupled handheld camera + 6-DoF IMU sim) | 8 (`synth-01..08`) | 320 s (5.3 min) | Synthetic internal pipeline validation | Pipeline validated with real frozen V-JEPA 2.1 ViT-B/16 (`v1` & `v2`) |
+| `real-sessions` (`iphone-live-*` + `env-multicam-20261208-182307`) | Team-staged iPhone 16 Pro Max (27) & iPad Pro (1) via `ArkavoSensorStream` (`4` additional empty/short clips skipped) | 28 encoded (`17` train / `4` val / `7` unseen test) | 1,083 s (18.05 min) | Internal staged research, no bystanders (`markerCount = 0`) | Encoded with V-JEPA 2.1 ViT-B/16; `v1` & `v2` ablations + Core ML `FutureStatePredictor.mlpackage` exported ([report](../../experiments/perception-2026-12-10/README.md)) |
+| `staged-iphone-marked` | Team-staged iPhone/iPad clips with `unexpected_movement_start`/`end` markers (`emitMarker`) & varied handheld scenes | *(pending marked recording)* | Target 6–10 clips | Internal staged research, no bystanders | Needed for real-video unexpected-movement AUROC and richer handheld training diversity |
