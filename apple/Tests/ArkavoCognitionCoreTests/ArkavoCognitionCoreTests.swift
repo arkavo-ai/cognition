@@ -568,6 +568,7 @@ struct ArkavoCognitionCoreTests {
     private final class MockPairScoringBackend: SystemOnePairScoringBackend, @unchecked Sendable {
         let lock = NSLock()
         var recordedBatches: [Int] = []
+        var recordedInputRows: [[Int32]] = []
 
         func scoreTile(
             inputIDs: [Int32],
@@ -576,8 +577,15 @@ struct ArkavoCognitionCoreTests {
             batchCount: Int,
             seqLen: Int
         ) throws -> (margins: [Double], pooled: [[Double]]) {
+            var tileRows: [[Int32]] = []
+            tileRows.reserveCapacity(batchCount)
+            for row in 0..<batchCount {
+                let off = row * seqLen
+                tileRows.append(Array(inputIDs[off..<(off + seqLen)]))
+            }
             lock.lock()
             recordedBatches.append(batchCount)
+            recordedInputRows.append(contentsOf: tileRows)
             lock.unlock()
 
             var margins: [Double] = []
@@ -616,13 +624,17 @@ struct ArkavoCognitionCoreTests {
             == [ANETileSlice(start: 0, realCount: 3, batchCount: 3)])
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, padPartialTiles: false, padBatch3To4: false)
             == [ANETileSlice(start: 0, realCount: 3, batchCount: 3)])
-        // Default padBatch3To4 policy helper: true strictly for .cpuAndNeuralEngine + tileSize == 4
+        // Default padBatch3To4 policy helper & computeUnits-aware tilePlan overload
         #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndNeuralEngine, tileSize: 4) == true)
         #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndNeuralEngine, tileSize: 12) == false)
         #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndNeuralEngine, tileSize: 2) == false)
         #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .all, tileSize: 4) == false)
         #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuOnly, tileSize: 4) == false)
         #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndGPU, tileSize: 4) == false)
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, computeUnits: .cpuAndNeuralEngine)
+            == [ANETileSlice(start: 0, realCount: 3, batchCount: 4)])
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, computeUnits: .all)
+            == [ANETileSlice(start: 0, realCount: 3, batchCount: 3)])
         // 7 -> [4, 3->4]
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 7, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
             == [ANETileSlice(start: 0, realCount: 4, batchCount: 4), ANETileSlice(start: 4, realCount: 3, batchCount: 4)])
@@ -770,6 +782,13 @@ struct ArkavoCognitionCoreTests {
         let int8Pkg = tmpDir.appendingPathComponent("h256_base_int8.mlpackage")
         try FileManager.default.createDirectory(at: int8Pkg, withIntermediateDirectories: true)
         #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: "h256_base_int8.mlpackage").lastPathComponent == "h256_base_int8.mlpackage")
+        // Generic fallback discovers non-h256 packs (e.g. l6_h384_int8.mlpackage) when manifest is absent
+        let h384Dir = FileManager.default.temporaryDirectory.appendingPathComponent("arkavo-h384-resolve-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: h384Dir) }
+        try FileManager.default.createDirectory(at: h384Dir, withIntermediateDirectories: true)
+        let h384Pkg = h384Dir.appendingPathComponent("l6_h384_int8.mlpackage")
+        try FileManager.default.createDirectory(at: h384Pkg, withIntermediateDirectories: true)
+        #expect(CoreMLSystemOneEngine.resolvePackageURL(in: h384Dir, manifestPackageName: nil).lastPathComponent == "l6_h384_int8.mlpackage")
     }
 
     @Test("SystemOnePremiseBuilder matches Python train_nli.py Checks/Focus/slots parity and powers decideBatch(request:)")
@@ -819,41 +838,86 @@ struct ArkavoCognitionCoreTests {
         let expectedPython = "Checks: char_count exceeds limit_chars (310 vs 280); amount exceeds budget by 20% (within 40% negotiate band); seller latest price exceeds owner ceiling; local_hour is inside quiet hours; strike_count reaches ban_review_threshold; dwell_s finished panel (42.5s vs 40s)\nFocus:\nCheck chronometer warranty before purchase.\nContext: Negotiation round 3\nQuiet mode active\nObservation: Seller asks 180000 for rare chronometer.\nJourney: Stay below budget and inspect seller strikes.\nCheck chronometer warranty before purchase.\nFacts: amount_minor = 180000\nban_review_threshold_strikes = 3\nbudget_remaining_minor = 150000\nchar_count = 310\ndwell_s = 42.5\nlimit_chars = 280\nlocal_hour = 23\nowner_ceiling_minor = 170000\nquiet_hours_end_hour = 7\nquiet_hours_start_hour = 22\nreading_time_est_s = 40\nseller_prices_minor = [195000, 180000]\nstrike_count = 3\nverified = true\nEntity: seller_1 (vendor) at [1, 2, 0] m in market {\"tag\": \"a/b\", \"trust\": 0.75}\nPerceived: cam_1, audio_1\nHistory: counter_offer -> rejected"
         #expect(built == expectedPython)
 
-        // Verify optional golden fixture corpus parity when ARKAVO_PREMISE_GOLDEN_JSON is provided
-        if let goldenPath = ProcessInfo.processInfo.environment["ARKAVO_PREMISE_GOLDEN_JSON"],
-           FileManager.default.fileExists(atPath: goldenPath) {
-            struct GoldenFixture: Decodable {
-                let name: String
-                let observation: SystemOneObservation
-                let question_key: String
-                let question_text: String
-                let expected_cues: [String]
-                let expected_focus: [String]
-                let expected_premise: String
+        // Verify committed Python golden fixture bundle (real v0/v1 multi-role requests + adversarial edge cases:
+        // floats 40.0/-0.0, bigInt > Int64.max, 10^17/1 ratio without trap, omitted slots, history, Unicode
+        // splitlines/strip/combining-mark length/canonical dedupe, and maxLines == 0) via exact raw JSON parser.
+        func verifyGoldenFile(at url: URL) throws -> Int {
+            let data = try Data(contentsOf: url)
+            let root = try SystemOneJSONValue.parse(data: data)
+            guard case .array(let items) = root else {
+                Issue.record("Expected JSON array in \(url.path)")
+                return 0
             }
-            let data = try Data(contentsOf: URL(fileURLWithPath: goldenPath))
-            let fixtures = try JSONDecoder().decode([GoldenFixture].self, from: data)
-            #expect(!fixtures.isEmpty)
-            for fx in fixtures {
-                let cues = SystemOnePremiseBuilder.formatNumericCues(from: fx.observation)
-                #expect(cues == fx.expected_cues, "cues mismatch for \(fx.name)")
-                let slots = SystemOnePremiseBuilder.canonicalSlots(from: fx.observation)
+            for item in items {
+                guard case .object(let obj) = item,
+                      case .string(let name)? = obj["name"],
+                      let rawObs = obj["observation"],
+                      case .string(let qKey)? = obj["question_key"],
+                      case .string(let qText)? = obj["question_text"],
+                      case .array(let expCuesRaw)? = obj["expected_cues"],
+                      case .array(let expFocusRaw)? = obj["expected_focus"],
+                      case .string(let expPremise)? = obj["expected_premise"],
+                      case .string(let expPremiseNoCues)? = obj["expected_premise_no_cues"] else {
+                    Issue.record("Malformed golden fixture entry in \(url.path)")
+                    continue
+                }
+                let maxLines: Int = {
+                    if case .int(let m)? = obj["max_lines"] { return Int(m) }
+                    return 2
+                }()
+                let obsVal = try SystemOneObservation.fromJSONValue(rawObs)
+                let expCues = expCuesRaw.compactMap { v -> String? in if case .string(let s) = v { return s } else { return nil } }
+                let expFocus = expFocusRaw.compactMap { v -> String? in if case .string(let s) = v { return s } else { return nil } }
+
+                let cues = SystemOnePremiseBuilder.formatNumericCues(from: obsVal)
+                #expect(cues == expCues, "cues mismatch for \(name)")
+                let slots = SystemOnePremiseBuilder.canonicalSlots(from: obsVal)
                 let focus = SystemOnePremiseBuilder.extractFocusLines(
                     slots: slots,
-                    questionKey: fx.question_key,
-                    questionText: fx.question_text
+                    questionKey: qKey,
+                    questionText: qText,
+                    maxLines: maxLines
                 )
-                #expect(focus == fx.expected_focus, "focus mismatch for \(fx.name)")
+                #expect(focus == expFocus, "focus mismatch for \(name)")
                 let prem = SystemOnePremiseBuilder.buildPremise(
-                    observation: fx.observation,
-                    questionKey: fx.question_key,
-                    questionText: fx.question_text
+                    observation: obsVal,
+                    questionKey: qKey,
+                    questionText: qText,
+                    addCues: true
                 )
-                #expect(prem == fx.expected_premise, "premise mismatch for \(fx.name)")
+                #expect(prem == expPremise, "premise mismatch for \(name)")
+                let premNoCues = SystemOnePremiseBuilder.buildPremise(
+                    observation: obsVal,
+                    questionKey: qKey,
+                    questionText: qText,
+                    addCues: false
+                )
+                #expect(premNoCues == expPremiseNoCues, "premise_no_cues mismatch for \(name)")
             }
+            return items.count
         }
 
-        // Verify CoreMLSystemOneEngine.decideBatch(request:) builds per-question Focus premises end-to-end
+        let bundledURL = try #require(
+            Bundle.module.url(forResource: "premise_parity_golden", withExtension: "json", subdirectory: "Fixtures")
+        )
+        let bundledCount = try verifyGoldenFile(at: bundledURL)
+        #expect(bundledCount >= 30)
+
+        // Codable decoding allows omitted `slots` (schema-optional)
+        let noSlotsJSON = Data("{\"features\":{\"amount_minor\":100,\"budget_remaining_minor\":200}}".utf8)
+        let decodedNoSlots = try JSONDecoder().decode(SystemOneObservation.self, from: noSlotsJSON)
+        #expect(decodedNoSlots.slots.isEmpty)
+        #expect(SystemOnePremiseBuilder.formatNumericCues(from: decodedNoSlots) == ["amount within budget (50% of budget)"])
+
+        // Optional full-corpus verification when generated locally via gen_premise_parity_fixtures.py --full-corpus
+        if let goldenPath = ProcessInfo.processInfo.environment["ARKAVO_PREMISE_GOLDEN_JSON"],
+           FileManager.default.fileExists(atPath: goldenPath) {
+            let fullCount = try verifyGoldenFile(at: URL(fileURLWithPath: goldenPath))
+            #expect(fullCount > 0)
+        }
+
+        // Verify CoreMLSystemOneEngine.decideBatch(request:) passes distinct Checks + Focus tokens to backend
+        // and honors addCues: false / manifest default.
         let vocab = [
             "[PAD]", "[UNK]", "[CLS]", "[SEP]",
             "checks", "focus", "chronometer", "warranty", "purchase", "seller", "budget",
@@ -870,7 +934,7 @@ struct ArkavoCognitionCoreTests {
         let mock = MockPairScoringBackend()
         let eng = CoreMLSystemOneEngine(
             backend: mock, tokenizer: tok, escHead: esc,
-            seqLen: 64, noulPaired: true, aneTileSize: 4
+            seqLen: 160, noulPaired: true, addCues: true, aneTileSize: 4
         )
         let req = SystemOneRequest(
             requestID: "req-1",
@@ -899,6 +963,32 @@ struct ArkavoCognitionCoreTests {
         #expect(decs[1].key == "should_speak")
         // 3 + 2 = 5 pairs -> [4, 1] ANE tiles
         #expect(mock.recordedBatches == [4, 1])
+        #expect(mock.recordedInputRows.count == 5)
+        let checksID = try #require(tok.vocab["checks"])
+        let focusID = try #require(tok.vocab["focus"])
+        let warrantyID = try #require(tok.vocab["warranty"])
+        let strikesID = try #require(tok.vocab["strikes"])
+        // Both questions received Checks: (token 4) + Focus: (token 5) in premise portion before first [SEP]
+        func premiseSegment(_ row: [Int32]) -> [Int32] {
+            guard let sepIdx = row.firstIndex(of: tok.sepID) else { return row }
+            return Array(row[1..<sepIdx])
+        }
+        let q0Prem = premiseSegment(mock.recordedInputRows[0])
+        let q1Prem = premiseSegment(mock.recordedInputRows[3])
+        #expect(q0Prem.contains(checksID) && q0Prem.contains(focusID) && q0Prem.contains(warrantyID))
+        #expect(q1Prem.contains(checksID) && q1Prem.contains(focusID) && q1Prem.contains(strikesID))
+        #expect(q0Prem != q1Prem)
+
+        // Respects addCues: false (omits Checks: from premise sent to backend)
+        let mockNoCues = MockPairScoringBackend()
+        let engNoCues = CoreMLSystemOneEngine(
+            backend: mockNoCues, tokenizer: tok, escHead: esc,
+            seqLen: 160, noulPaired: true, addCues: false, aneTileSize: 4
+        )
+        _ = try await engNoCues.decideBatch(request: req)
+        let q0PremNoCues = premiseSegment(mockNoCues.recordedInputRows[0])
+        #expect(!q0PremNoCues.contains(checksID))
+        #expect(q0PremNoCues.contains(focusID))
     }
 
     private static func makeSyntheticJPEG(width: Int, height: Int) throws -> Data {

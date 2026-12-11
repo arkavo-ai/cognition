@@ -24,6 +24,9 @@ let package = Package(
                 "ArkavoCognitionCore",
                 .product(name: "ArkavoSensorStream", package: "ArkavoSensorStream"),
             ],
+            resources: [
+                .copy("Fixtures"),
+            ],
             swiftSettings: [.enableUpcomingFeature("ApproachableConcurrency")]
         ),
     ],

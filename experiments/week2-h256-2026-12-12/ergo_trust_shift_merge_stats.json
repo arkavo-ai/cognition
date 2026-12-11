@@ -9,6 +9,16 @@
     "pred_files": [
       "datasets/e2b-s1/rebalanced/stage2-all-trust-shift.ergo.pred.jsonl"
     ],
+    "pred_headers": [
+      {
+        "teacher": "hf-router:Amazon-FMR/Ergo:wafer",
+        "use": "training-permitted (caller verified ToS): HF Router pinned to wafer",
+        "samples": 3,
+        "temperature": 0.7,
+        "reasoning_effort": "low",
+        "started": "2026-12-11T13:44:52Z"
+      }
+    ],
     "pred_total_cost_usd": 1.5981,
     "keys": {
       "trust_shift": {
@@ -23,6 +33,8 @@
         "missing_fallback": 1,
         "split_votes": 187,
         "split_rate": 0.3469,
+        "matched_old_split_votes": 247,
+        "matched_old_split_rate": 0.5157,
         "ties_broken_first_opt": 3,
         "matched_old_dist": {
           "same": 252,
@@ -55,6 +67,16 @@
     "pred_files": [
       "datasets/e2b-s1/rebalanced/stage2-all-trust-shift.ergo.pred.jsonl"
     ],
+    "pred_headers": [
+      {
+        "teacher": "hf-router:Amazon-FMR/Ergo:wafer",
+        "use": "training-permitted (caller verified ToS): HF Router pinned to wafer",
+        "samples": 3,
+        "temperature": 0.7,
+        "reasoning_effort": "low",
+        "started": "2026-12-11T13:44:52Z"
+      }
+    ],
     "pred_total_cost_usd": 1.5981,
     "keys": {
       "trust_shift": {
@@ -69,6 +91,8 @@
         "missing_fallback": 0,
         "split_votes": 96,
         "split_rate": 0.365,
+        "matched_old_split_votes": 125,
+        "matched_old_split_rate": 0.5459,
         "ties_broken_first_opt": 1,
         "matched_old_dist": {
           "same": 116,

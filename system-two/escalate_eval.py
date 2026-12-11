@@ -587,7 +587,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
 
-    if not args.no_log_dev_look:
+    if not args.no_log_dev_look and pathlib.Path(args.key).name == "character.key.jsonl":
         dev_looks = ROOT / "experiments" / "system-one-2026-12-09" / "dev-looks.jsonl"
         dev_looks.parent.mkdir(parents=True, exist_ok=True)
         entry = {

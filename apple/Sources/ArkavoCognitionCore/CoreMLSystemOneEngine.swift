@@ -217,9 +217,9 @@ internal final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unc
     }
 }
 
-/// Pure-Swift Core ML System One inference engine (`h256_base_int8.mlpackage`, 12.30 MiB).
+/// Pure-Swift Core ML System One inference engine (`h256_base_int8.mlpackage` / `l6_h384_int8.mlpackage`).
 ///
-/// Runs the clean-MIT XtremeDistil-L6-H256 pairwise NLI model directly on Apple Neural Engine
+/// Runs pairwise NLI `.mlpackage` packs (e.g. XtremeDistil-L6-H256 / L6-H384) directly on Apple Neural Engine
 /// (`MLComputeUnits.cpuAndNeuralEngine`) with zero GPU contention and zero Python dependency.
 /// Under `.cpuAndNeuralEngine`, tiles option pairs into ANE-optimal chunks (`aneTileSize = 4` by
 /// default, auto-padding `batch=3 -> 4`) to avoid the ~2x ANE latency cliff at `batch >= 5`
@@ -229,6 +229,7 @@ internal final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unc
 public actor CoreMLSystemOneEngine {
     public let seqLen: Int
     public let noulPaired: Bool
+    public let addCues: Bool
     public let maxBatch: Int
     public let aneTileSize: Int
     public let padPartialTiles: Bool
@@ -251,6 +252,7 @@ public actor CoreMLSystemOneEngine {
         let manifestURL = packDirectory.appendingPathComponent("manifest.json")
         var resolvedSeqLen = seqLen ?? 384
         var resolvedNoulPaired = false
+        var resolvedAddCues = true
         var resolvedMaxBatch = 12
         var manifestPackageName: String?
         if let mData = try? Data(contentsOf: manifestURL),
@@ -261,6 +263,9 @@ public actor CoreMLSystemOneEngine {
             if let paired = mObj["noul_paired"] as? Bool {
                 resolvedNoulPaired = paired
             }
+            if let cues = mObj["add_cues"] as? Bool {
+                resolvedAddCues = cues
+            }
             if let mb = mObj["max_batch"] as? Int, mb >= 1 {
                 resolvedMaxBatch = mb
             }
@@ -270,6 +275,7 @@ public actor CoreMLSystemOneEngine {
         }
         self.seqLen = resolvedSeqLen
         self.noulPaired = resolvedNoulPaired
+        self.addCues = resolvedAddCues
         self.maxBatch = resolvedMaxBatch
         let isANE = (computeUnits == .cpuAndNeuralEngine)
         let defaultTile = isANE ? 4 : resolvedMaxBatch
@@ -301,6 +307,7 @@ public actor CoreMLSystemOneEngine {
         escHead: EscalationHeadWeights,
         seqLen: Int = 64,
         noulPaired: Bool = true,
+        addCues: Bool = true,
         maxBatch: Int = 12,
         aneTileSize: Int = 4,
         padPartialTiles: Bool = false,
@@ -313,6 +320,7 @@ public actor CoreMLSystemOneEngine {
         self.escHead = escHead
         self.seqLen = seqLen
         self.noulPaired = noulPaired
+        self.addCues = addCues
         self.maxBatch = maxBatch
         self.aneTileSize = max(1, min(aneTileSize, maxBatch))
         self.padPartialTiles = padPartialTiles
@@ -362,6 +370,23 @@ public actor CoreMLSystemOneEngine {
             start += realCount
         }
         return slices
+    }
+
+    /// Compute-unit-aware overload of ``tilePlan(pairCount:tileSize:padPartialTiles:padBatch3To4:)``
+    /// that derives `padBatch3To4` via ``defaultPadBatch3To4(computeUnits:tileSize:)``.
+    public static func tilePlan(
+        pairCount: Int,
+        tileSize: Int,
+        computeUnits: MLComputeUnits,
+        padPartialTiles: Bool = false
+    ) -> [ANETileSlice] {
+        let clampedTile = max(1, tileSize)
+        return tilePlan(
+            pairCount: pairCount,
+            tileSize: clampedTile,
+            padPartialTiles: padPartialTiles,
+            padBatch3To4: defaultPadBatch3To4(computeUnits: computeUnits, tileSize: clampedTile)
+        )
     }
 
     /// Executes one or more tiled forward passes over pre-encoded token pairs.
@@ -554,31 +579,25 @@ public actor CoreMLSystemOneEngine {
         return decisions
     }
 
-    /// Scores a structured multi-question ``SystemOneRequest`` with automatic `Checks:` numeric cues,
-    /// per-question `Focus:` line retrieval, and canonical slot ordering matching `system-one/train_nli.py`.
+    /// Scores a structured multi-question ``SystemOneRequest`` with automatic `Checks:` numeric cues
+    /// (defaulting to the pack manifest's ``addCues`` setting), per-question `Focus:` line retrieval,
+    /// and canonical slot ordering matching `system-one/train_nli.py`.
     public func decideBatch(
         request: SystemOneRequest,
-        addCues: Bool = true,
+        addCues: Bool? = nil,
         slotOrder: [String] = SystemOnePremiseBuilder.defaultSlotOrder
     ) throws -> [SystemOneDecision] {
         guard !request.questions.isEmpty else { return [] }
+        let effAddCues = addCues ?? self.addCues
         let slots = SystemOnePremiseBuilder.canonicalSlots(from: request.observation)
-        let sharedBase = SystemOnePremiseBuilder.buildPremise(
-            canonicalSlots: slots,
-            observation: request.observation,
-            questionKey: nil,
-            questionText: nil,
-            addCues: addCues,
-            slotOrder: slotOrder
-        )
+        let cues = effAddCues ? SystemOnePremiseBuilder.formatNumericCues(from: request.observation) : []
         let prepared = request.questions.map { q -> SystemOneQuestion in
             if q.premise != nil { return q }
             let qPremise = SystemOnePremiseBuilder.buildPremise(
                 canonicalSlots: slots,
-                observation: request.observation,
+                cues: cues,
                 questionKey: q.key,
                 questionText: q.questionText,
-                addCues: addCues,
                 slotOrder: slotOrder
             )
             return SystemOneQuestion(
@@ -589,7 +608,7 @@ public actor CoreMLSystemOneEngine {
                 premise: qPremise
             )
         }
-        return try decideBatch(premise: sharedBase, questions: prepared)
+        return try decideBatch(premise: "", questions: prepared)
     }
 
     /// Scores a binary yes/no (`noul`) question, matching the pack's `noul_paired` manifest mode.
@@ -658,7 +677,23 @@ public actor CoreMLSystemOneEngine {
         let int8Pkg = packDirectory.appendingPathComponent("h256_base_int8.mlpackage")
         if let chosen = pickFresh(int8Pkg) { return chosen }
         let fp16Pkg = packDirectory.appendingPathComponent("h256_base_fp16.mlpackage")
-        return pickFresh(fp16Pkg) ?? fp16Pkg
+        if let chosen = pickFresh(fp16Pkg) { return chosen }
+        // Generic fallback for non-H256 packs (e.g. l6_h384_int8.mlpackage) when manifest.json is absent.
+        if let entries = try? fm.contentsOfDirectory(at: packDirectory, includingPropertiesForKeys: nil) {
+            let pkgs = entries
+                .filter { $0.pathExtension == "mlpackage" }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            if let firstPkg = pkgs.first, let chosen = pickFresh(firstPkg) {
+                return chosen
+            }
+            let compiled = entries
+                .filter { $0.pathExtension == "mlmodelc" }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            if let firstCompiled = compiled.first {
+                return firstCompiled
+            }
+        }
+        return fp16Pkg
     }
 
     private static func computeEscalateP(

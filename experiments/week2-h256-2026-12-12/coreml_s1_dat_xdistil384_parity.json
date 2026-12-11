@@ -1,6 +1,21 @@
 {
   "pack": "experiments/week2-h256-2026-12-12/packs/xdistil384-ergo-dat-coreml",
   "package": "l6_h384_int8.mlpackage",
+  "size_mib": 21.8,
+  "export_bench_mac_batch4": {
+    "ALL": {
+      "p50_ms": 11.42,
+      "p95_ms": 11.64,
+      "max_margin_abs_diff": 0.14809,
+      "pooled_cosine": 0.999945
+    },
+    "CPU_AND_NE": {
+      "p50_ms": 11.42,
+      "p95_ms": 11.54,
+      "max_margin_abs_diff": 0.14809,
+      "pooled_cosine": 0.999945
+    }
+  },
   "weights_sha256": "3a1bc1624674140baeafb7c563738eb489857656cd08448b9f5d67b659135886",
   "model_mlmodel_sha256": "aa3933fa52b27923f3bad76ad60ea6624abc4397b2ced3cf2c40af88e06e9f4a",
   "compute_unit_preference": "CPU_AND_NE",

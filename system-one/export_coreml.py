@@ -1,7 +1,7 @@
-"""Export clean-MIT PairwiseNLISystemOne (XtremeDistil-L6-H256) to Core ML (.mlpackage) for Apple Neural Engine.
+"""Export PairwiseNLISystemOne (XtremeDistil-L6-H256 / L6-H384) to Core ML (.mlpackage) for Apple Neural Engine.
 
 Produces a self-contained Apple-native pack directory containing:
-  - `h256_base_int8.mlpackage` (Core ML MLProgram, FP16 compute + INT8 linear weight quantization, ~13 MiB)
+  - `<model_prefix>_int8.mlpackage` (Core ML MLProgram, FP16 compute + INT8 linear weight quantization)
   - `vocab.txt` (WordPiece vocabulary for zero-dependency Swift tokenization)
   - `esc_head.json` (tiny 2-layer escalation MLP weights, ~65 KB)
   - `manifest.json` (parity & latency provenance)
@@ -118,7 +118,7 @@ def main() -> None:
     ap.add_argument("--max-batch", type=int, default=12)
     ap.add_argument("--no-int8", action="store_true", help="Keep FP16 weights instead of INT8 linear quantization")
     ap.add_argument("--pkg-prefix", default=None, help="Output .mlpackage filename prefix (default: h256_base for L=6/H=256 else l{L}_h{H})")
-    ap.add_argument("--licence", default="MIT", help="Verified SPDX/licence string to record in manifest.json")
+    ap.add_argument("--licence", required=True, help="Verified SPDX/licence provenance string to record in manifest.json (from datasets/licences.md)")
     args = ap.parse_args()
 
     summary = json.loads((args.run / "summary.json").read_text())
@@ -243,7 +243,9 @@ def main() -> None:
         )
 
     size_mib = round(dir_size_mib(pkg_path), 2)
-    noul_paired = str((summary.get("args") or {}).get("noul_paired", "False")).lower() == "true"
+    run_args = summary.get("args") or {}
+    noul_paired = str(run_args.get("noul_paired", "False")).lower() == "true"
+    add_cues = str(run_args.get("add_cues", "True")).lower() == "true"
     manifest = {
         "schema": "cognition/system-one-coreml/v2" if noul_paired else "cognition/system-one-coreml/v1",
         "repo": repo,
@@ -257,6 +259,7 @@ def main() -> None:
         "max_batch": args.max_batch,
         "quantized": not args.no_int8,
         "noul_paired": noul_paired,
+        "add_cues": add_cues,
         "bench_mac_batch4": bench_results,
     }
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

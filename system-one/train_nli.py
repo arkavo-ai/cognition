@@ -140,7 +140,7 @@ def extract_focus_lines(slots: dict[str, str], q: dict, max_lines: int = 2) -> l
     out or truncated. Zero domain/key-specific hardcoding.
     """
     q_toks = _tok_set(q.get("text") or "") | _tok_set(q["key"].replace(".", " ").replace("_", " "))
-    if not q_toks:
+    if not q_toks or max_lines <= 0:
         return []
     scored: list[tuple[float, str]] = []
     for sname in ("journey", "facts", "observation", "memory"):

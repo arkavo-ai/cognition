@@ -36,14 +36,14 @@ import run_h256_ergospeak as RHE  # noqa: E402
 ENCODER_ARMS: dict[str, dict[str, Any]] = {
     "h256_ergo_da": {
         "repo": "microsoft/xtremedistil-l6-h256-uncased",
-        "licence": "MIT (LICENSE file)",
+        "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat — see datasets/licences.md)",
         "lr": 1e-4,
         "epochs": 6,
         "batch": 16,
         "score_weight": 1.4,
         "emd_weight": 0.15,
         "label_smooth": 0.0,
-        "desc": "Baseline clean-MIT L6-H256 (12.77M, 13.0 MiB MLX INT8 / 12.3 MiB Core ML INT8)",
+        "desc": "MIT XtremeDistil-L6-H256 (12.77M, 13.00 MiB MLX INT8 / 12.30 MiB Core ML INT8)",
     },
     "minilm384_lr5e5": {
         "repo": "nreimers/MiniLM-L6-H384-uncased",
@@ -54,7 +54,7 @@ ENCODER_ARMS: dict[str, dict[str, Any]] = {
         "score_weight": 1.4,
         "emd_weight": 0.15,
         "label_smooth": 0.0,
-        "desc": "Clean-MIT MiniLM-L6-H384 (22.74M, ~22.8 MiB MLX INT8) lr=5e-5",
+        "desc": "MIT MiniLM-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=5e-5",
     },
     "minilm384_lr1e4": {
         "repo": "nreimers/MiniLM-L6-H384-uncased",
@@ -65,29 +65,29 @@ ENCODER_ARMS: dict[str, dict[str, Any]] = {
         "score_weight": 1.4,
         "emd_weight": 0.15,
         "label_smooth": 0.0,
-        "desc": "Clean-MIT MiniLM-L6-H384 (22.74M, ~22.8 MiB MLX INT8) lr=1e-4",
+        "desc": "MIT MiniLM-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=1e-4",
     },
     "xdistil384_lr5e5": {
         "repo": "microsoft/xtremedistil-l6-h384-uncased",
-        "licence": "MIT (LICENSE file; XtremeDistilTransformers)",
+        "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat — see datasets/licences.md)",
         "lr": 5e-5,
         "epochs": 6,
         "batch": 16,
         "score_weight": 1.4,
         "emd_weight": 0.15,
         "label_smooth": 0.0,
-        "desc": "MIT XtremeDistil-L6-H384 (22.74M, ~22.8 MiB MLX INT8) lr=5e-5",
+        "desc": "MIT XtremeDistil-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=5e-5",
     },
     "xdistil384_lr1e4": {
         "repo": "microsoft/xtremedistil-l6-h384-uncased",
-        "licence": "MIT (LICENSE file; XtremeDistilTransformers)",
+        "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat — see datasets/licences.md)",
         "lr": 1e-4,
         "epochs": 6,
         "batch": 16,
         "score_weight": 1.4,
         "emd_weight": 0.15,
         "label_smooth": 0.0,
-        "desc": "MIT XtremeDistil-L6-H384 (22.74M, ~22.8 MiB MLX INT8) lr=1e-4",
+        "desc": "MIT XtremeDistil-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=1e-4",
     },
 }
 
@@ -174,15 +174,19 @@ def main() -> int:
     held_tgts = [args.stage2_held_targets, *RHE.HELD_TGTS[1:]]
     train_tgts = [args.stage2_train_targets, *RHE.TRAIN_TGTS[1:]]
 
+    def _rel(p: pathlib.Path) -> str:
+        rp = p.resolve()
+        return str(rp.relative_to(ROOT)) if rp.is_relative_to(ROOT) else str(p)
+
     summary: dict[str, Any] = {
         "std_ddof": 1,
         "val_only": bool(args.val_only),
         "frozen_validation_split": {
-            "files": [str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p) for p in held_tgts],
+            "files": [_rel(p) for p in held_tgts],
             "sha256": {p.name: _sha256_file(p) for p in held_tgts},
         },
         "train_split": {
-            "stage2_train_targets": str(args.stage2_train_targets),
+            "stage2_train_targets": _rel(args.stage2_train_targets),
             "stage2_train_sha256": _sha256_file(args.stage2_train_targets),
             "num_target_files": len(train_tgts),
         },

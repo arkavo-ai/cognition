@@ -2,10 +2,15 @@ import Foundation
 
 /// Recursive JSON value matching Python's `json.dumps(..., ensure_ascii=False, sort_keys=True, separators=(", ", ": "))`
 /// for exact cross-language premise parity with `system-one/data.py` (`canonical_slots`) and `train_cross.py` (`format_numeric_cues`).
+///
+/// Use ``parse(data:)`` (or ``SystemOneObservation/decode(from:)``) when exact JSON int-vs-float
+/// distinction (`40` vs `40.0`) or arbitrary-precision integers exceeding `Int64.max` must be preserved.
 public enum SystemOneJSONValue: Sendable, Equatable, Codable {
     case null
     case bool(Bool)
     case int(Int64)
+    /// Arbitrary-precision decimal integer literal exceeding `Int64` bounds (rendered verbatim without exponent notation).
+    case bigInt(String)
     case double(Double)
     case string(String)
     case array([SystemOneJSONValue])
@@ -41,6 +46,12 @@ public enum SystemOneJSONValue: Sendable, Equatable, Codable {
         case .null: try container.encodeNil()
         case .bool(let b): try container.encode(b)
         case .int(let i): try container.encode(i)
+        case .bigInt(let raw):
+            if let d = Double(raw) {
+                try container.encode(d)
+            } else {
+                try container.encode(raw)
+            }
         case .double(let d): try container.encode(d)
         case .string(let s): try container.encode(s)
         case .array(let a): try container.encode(a)
@@ -48,10 +59,12 @@ public enum SystemOneJSONValue: Sendable, Equatable, Codable {
         }
     }
 
-    /// Returns numeric value for int/double cases, returning `nil` for booleans (matching Python `isinstance(v, (int, float)) and not isinstance(v, bool)`).
+    /// Returns numeric value for int/bigInt/double cases, returning `nil` for booleans
+    /// (matching Python `isinstance(v, (int, float)) and not isinstance(v, bool)`).
     public var numericDouble: Double? {
         switch self {
         case .int(let i): return Double(i)
+        case .bigInt(let raw): return Double(raw)
         case .double(let d): return d
         default: return nil
         }
@@ -66,6 +79,8 @@ public enum SystemOneJSONValue: Sendable, Equatable, Codable {
             return b ? "true" : "false"
         case .int(let i):
             return String(i)
+        case .bigInt(let raw):
+            return raw
         case .double(let d):
             return Self.formatPythonFloat(d)
         case .string(let s):
@@ -73,11 +88,27 @@ public enum SystemOneJSONValue: Sendable, Equatable, Codable {
         case .array(let items):
             return "[" + items.map { $0.compactJSON() }.joined(separator: ", ") + "]"
         case .object(let dict):
-            let pairs = dict.keys.sorted().map { key in
+            // Python sorts dict keys by Unicode code-point order (`unicodeScalars.lexicographicallyPrecedes`).
+            let sortedKeys = dict.keys.sorted { a, b in
+                a.unicodeScalars.lexicographicallyPrecedes(b.unicodeScalars)
+            }
+            let pairs = sortedKeys.map { key in
                 "\(Self.escapeJSONString(key)): \(dict[key]!.compactJSON())"
             }
             return "{" + pairs.joined(separator: ", ") + "}"
         }
+    }
+
+    /// Exact RFC 8259 JSON parser preserving `40` (`.int`) vs `40.0` (`.double`) and arbitrary-precision
+    /// integers exceeding `Int64` (`.bigInt`) without Foundation `NSNumber` float/int coalescing.
+    public static func parse(data: Data) throws -> SystemOneJSONValue {
+        var parser = RawJSONParser(bytes: Array(data))
+        let value = try parser.parseValue()
+        parser.skipWhitespace()
+        guard parser.index == parser.bytes.count else {
+            throw RawJSONError.trailingBytes(offset: parser.index)
+        }
+        return value
     }
 
     private static func formatPythonFloat(_ d: Double) -> String {
@@ -110,6 +141,218 @@ public enum SystemOneJSONValue: Sendable, Equatable, Codable {
         }
         out += "\""
         return out
+    }
+}
+
+public enum RawJSONError: Error, Equatable, Sendable {
+    case unexpectedEndOfInput
+    case unexpectedByte(UInt8, offset: Int)
+    case invalidEscape(offset: Int)
+    case invalidNumber(offset: Int)
+    case invalidUTF8(offset: Int)
+    case trailingBytes(offset: Int)
+    case missingField(String)
+    case typeMismatch(field: String, expected: String)
+}
+
+private struct RawJSONParser {
+    let bytes: [UInt8]
+    var index: Int = 0
+
+    mutating func skipWhitespace() {
+        while index < bytes.count {
+            switch bytes[index] {
+            case 0x20, 0x09, 0x0A, 0x0D: index += 1
+            default: return
+            }
+        }
+    }
+
+    mutating func parseValue() throws -> SystemOneJSONValue {
+        skipWhitespace()
+        guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
+        switch bytes[index] {
+        case 0x7B: return try parseObject()  // {
+        case 0x5B: return try parseArray()   // [
+        case 0x22: return .string(try parseString())  // "
+        case 0x74: return try parseLiteral("true", value: .bool(true))
+        case 0x66: return try parseLiteral("false", value: .bool(false))
+        case 0x6E: return try parseLiteral("null", value: .null)
+        case 0x2D, 0x30...0x39: return try parseNumber()
+        default: throw RawJSONError.unexpectedByte(bytes[index], offset: index)
+        }
+    }
+
+    mutating func parseLiteral(_ expected: String, value: SystemOneJSONValue) throws -> SystemOneJSONValue {
+        let utf8 = Array(expected.utf8)
+        guard index + utf8.count <= bytes.count else { throw RawJSONError.unexpectedEndOfInput }
+        for i in 0..<utf8.count where bytes[index + i] != utf8[i] {
+            throw RawJSONError.unexpectedByte(bytes[index + i], offset: index + i)
+        }
+        index += utf8.count
+        return value
+    }
+
+    mutating func parseArray() throws -> SystemOneJSONValue {
+        index += 1  // '['
+        skipWhitespace()
+        var items: [SystemOneJSONValue] = []
+        if index < bytes.count && bytes[index] == 0x5D {
+            index += 1
+            return .array(items)
+        }
+        while true {
+            items.append(try parseValue())
+            skipWhitespace()
+            guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
+            if bytes[index] == 0x5D {
+                index += 1
+                return .array(items)
+            }
+            guard bytes[index] == 0x2C else { throw RawJSONError.unexpectedByte(bytes[index], offset: index) }
+            index += 1
+        }
+    }
+
+    mutating func parseObject() throws -> SystemOneJSONValue {
+        index += 1  // '{'
+        skipWhitespace()
+        var dict: [String: SystemOneJSONValue] = [:]
+        if index < bytes.count && bytes[index] == 0x7D {
+            index += 1
+            return .object(dict)
+        }
+        while true {
+            skipWhitespace()
+            guard index < bytes.count, bytes[index] == 0x22 else {
+                throw index < bytes.count ? RawJSONError.unexpectedByte(bytes[index], offset: index) : RawJSONError.unexpectedEndOfInput
+            }
+            let key = try parseString()
+            skipWhitespace()
+            guard index < bytes.count, bytes[index] == 0x3A else {
+                throw index < bytes.count ? RawJSONError.unexpectedByte(bytes[index], offset: index) : RawJSONError.unexpectedEndOfInput
+            }
+            index += 1
+            dict[key] = try parseValue()
+            skipWhitespace()
+            guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
+            if bytes[index] == 0x7D {
+                index += 1
+                return .object(dict)
+            }
+            guard bytes[index] == 0x2C else { throw RawJSONError.unexpectedByte(bytes[index], offset: index) }
+            index += 1
+        }
+    }
+
+    mutating func parseString() throws -> String {
+        let startOffset = index
+        index += 1  // opening '"'
+        var rawBytes: [UInt8] = []
+        while index < bytes.count {
+            let b = bytes[index]
+            if b == 0x22 {
+                index += 1
+                guard let s = String(bytes: rawBytes, encoding: .utf8) else {
+                    throw RawJSONError.invalidUTF8(offset: startOffset)
+                }
+                return s
+            }
+            if b == 0x5C {
+                index += 1
+                guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
+                let esc = bytes[index]
+                index += 1
+                switch esc {
+                case 0x22: rawBytes.append(0x22)
+                case 0x5C: rawBytes.append(0x5C)
+                case 0x2F: rawBytes.append(0x2F)
+                case 0x62: rawBytes.append(0x08)
+                case 0x66: rawBytes.append(0x0C)
+                case 0x6E: rawBytes.append(0x0A)
+                case 0x72: rawBytes.append(0x0D)
+                case 0x74: rawBytes.append(0x09)
+                case 0x75:
+                    let codeUnit = try parseHex4()
+                    var scalarVal = UInt32(codeUnit)
+                    if (0xD800...0xDBFF).contains(codeUnit) {
+                        // Surrogate pair
+                        guard index + 1 < bytes.count, bytes[index] == 0x5C, bytes[index + 1] == 0x75 else {
+                            throw RawJSONError.invalidEscape(offset: index)
+                        }
+                        index += 2
+                        let low = try parseHex4()
+                        guard (0xDC00...0xDFFF).contains(low) else {
+                            throw RawJSONError.invalidEscape(offset: index)
+                        }
+                        scalarVal = 0x10000 + ((UInt32(codeUnit) - 0xD800) << 10) + (UInt32(low) - 0xDC00)
+                    }
+                    guard let scalar = UnicodeScalar(scalarVal) else {
+                        throw RawJSONError.invalidEscape(offset: index)
+                    }
+                    rawBytes.append(contentsOf: String(scalar).utf8)
+                default:
+                    throw RawJSONError.invalidEscape(offset: index - 1)
+                }
+            } else {
+                rawBytes.append(b)
+                index += 1
+            }
+        }
+        throw RawJSONError.unexpectedEndOfInput
+    }
+
+    mutating func parseHex4() throws -> UInt16 {
+        guard index + 4 <= bytes.count else { throw RawJSONError.unexpectedEndOfInput }
+        var val: UInt16 = 0
+        for _ in 0..<4 {
+            let b = bytes[index]
+            index += 1
+            let digit: UInt16
+            switch b {
+            case 0x30...0x39: digit = UInt16(b - 0x30)
+            case 0x41...0x46: digit = UInt16(b - 0x41 + 10)
+            case 0x61...0x66: digit = UInt16(b - 0x61 + 10)
+            default: throw RawJSONError.invalidEscape(offset: index - 1)
+            }
+            val = (val << 4) | digit
+        }
+        return val
+    }
+
+    mutating func parseNumber() throws -> SystemOneJSONValue {
+        let start = index
+        var isFloat = false
+        if index < bytes.count && bytes[index] == 0x2D { index += 1 }
+        let digitStart = index
+        while index < bytes.count && (0x30...0x39).contains(bytes[index]) { index += 1 }
+        guard index > digitStart else { throw RawJSONError.invalidNumber(offset: start) }
+        if index < bytes.count && bytes[index] == 0x2E {
+            isFloat = true
+            index += 1
+            let fracStart = index
+            while index < bytes.count && (0x30...0x39).contains(bytes[index]) { index += 1 }
+            guard index > fracStart else { throw RawJSONError.invalidNumber(offset: start) }
+        }
+        if index < bytes.count && (bytes[index] == 0x65 || bytes[index] == 0x45) {
+            isFloat = true
+            index += 1
+            if index < bytes.count && (bytes[index] == 0x2B || bytes[index] == 0x2D) { index += 1 }
+            let expStart = index
+            while index < bytes.count && (0x30...0x39).contains(bytes[index]) { index += 1 }
+            guard index > expStart else { throw RawJSONError.invalidNumber(offset: start) }
+        }
+        guard let token = String(bytes: bytes[start..<index], encoding: .ascii) else {
+            throw RawJSONError.invalidNumber(offset: start)
+        }
+        if isFloat {
+            guard let d = Double(token) else { throw RawJSONError.invalidNumber(offset: start) }
+            return .double(d)
+        }
+        if let i = Int64(token) {
+            return .int(i)
+        }
+        return .bigInt(token)
     }
 }
 
@@ -189,6 +432,115 @@ public struct SystemOneObservation: Sendable, Equatable, Codable {
         self.witness = witness
         self.history = history
     }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.slots = try c.decodeIfPresent([SystemOneSlot].self, forKey: .slots) ?? []
+        self.features = try c.decodeIfPresent([String: SystemOneJSONValue].self, forKey: .features)
+        self.entities = try c.decodeIfPresent([SystemOneEntity].self, forKey: .entities)
+        self.witness = try c.decodeIfPresent([String].self, forKey: .witness)
+        self.history = try c.decodeIfPresent([SystemOneHistoryEntry].self, forKey: .history)
+    }
+
+    /// Exact-parity JSON decoder using ``SystemOneJSONValue/parse(data:)`` so `40` vs `40.0` and
+    /// integers exceeding `Int64.max` match Python's `json.loads` / `json.dumps` verbatim.
+    public static func decode(from data: Data) throws -> SystemOneObservation {
+        let root = try SystemOneJSONValue.parse(data: data)
+        return try fromJSONValue(root)
+    }
+
+    public static func fromJSONValue(_ value: SystemOneJSONValue) throws -> SystemOneObservation {
+        guard case .object(let obj) = value else {
+            throw RawJSONError.typeMismatch(field: "observation", expected: "object")
+        }
+        var slots: [SystemOneSlot] = []
+        if let rawSlots = obj["slots"], rawSlots != .null {
+            guard case .array(let arr) = rawSlots else {
+                throw RawJSONError.typeMismatch(field: "slots", expected: "array")
+            }
+            for item in arr {
+                guard case .object(let so) = item,
+                      case .string(let sName)? = so["slot"],
+                      case .string(let sText)? = so["text"] else {
+                    throw RawJSONError.typeMismatch(field: "slots[]", expected: "{slot, text}")
+                }
+                slots.append(SystemOneSlot(slot: sName, text: sText))
+            }
+        }
+        var features: [String: SystemOneJSONValue]?
+        if let rawFeats = obj["features"], rawFeats != .null {
+            guard case .object(let fo) = rawFeats else {
+                throw RawJSONError.typeMismatch(field: "features", expected: "object")
+            }
+            features = fo
+        }
+        var entities: [SystemOneEntity]?
+        if let rawEnts = obj["entities"], rawEnts != .null {
+            guard case .array(let arr) = rawEnts else {
+                throw RawJSONError.typeMismatch(field: "entities", expected: "array")
+            }
+            var parsed: [SystemOneEntity] = []
+            for item in arr {
+                guard case .object(let eo) = item,
+                      case .string(let eid)? = eo["id"],
+                      case .string(let ekind)? = eo["kind"] else {
+                    throw RawJSONError.typeMismatch(field: "entities[]", expected: "{id, kind}")
+                }
+                var spatial: SystemOneEntitySpatial?
+                if let rawSp = eo["spatial"], rawSp != .null {
+                    guard case .object(let spo) = rawSp,
+                          case .string(let frame)? = spo["frame"],
+                          case .string(let units)? = spo["units"],
+                          case .array(let pos)? = spo["position"] else {
+                        throw RawJSONError.typeMismatch(field: "entities[].spatial", expected: "{frame, units, position}")
+                    }
+                    spatial = SystemOneEntitySpatial(frame: frame, units: units, position: pos)
+                }
+                var attrs: [String: SystemOneJSONValue]?
+                if let rawAttrs = eo["attributes"], rawAttrs != .null {
+                    guard case .object(let ao) = rawAttrs else {
+                        throw RawJSONError.typeMismatch(field: "entities[].attributes", expected: "object")
+                    }
+                    attrs = ao
+                }
+                parsed.append(SystemOneEntity(id: eid, kind: ekind, spatial: spatial, attributes: attrs))
+            }
+            entities = parsed
+        }
+        var witness: [String]?
+        if let rawWit = obj["witness"], rawWit != .null {
+            guard case .array(let arr) = rawWit else {
+                throw RawJSONError.typeMismatch(field: "witness", expected: "array")
+            }
+            witness = try arr.map { item in
+                guard case .string(let s) = item else {
+                    throw RawJSONError.typeMismatch(field: "witness[]", expected: "string")
+                }
+                return s
+            }
+        }
+        var history: [SystemOneHistoryEntry]?
+        if let rawHist = obj["history"], rawHist != .null {
+            guard case .array(let arr) = rawHist else {
+                throw RawJSONError.typeMismatch(field: "history", expected: "array")
+            }
+            history = try arr.map { item in
+                guard case .object(let ho) = item,
+                      case .string(let act)? = ho["action"],
+                      case .string(let out)? = ho["outcome"] else {
+                    throw RawJSONError.typeMismatch(field: "history[]", expected: "{action, outcome}")
+                }
+                return SystemOneHistoryEntry(action: act, outcome: out)
+            }
+        }
+        return SystemOneObservation(
+            slots: slots,
+            features: features,
+            entities: entities,
+            witness: witness,
+            history: history
+        )
+    }
 }
 
 /// Full structured decision request for ``CoreMLSystemOneEngine/decideBatch(request:addCues:slotOrder:)``.
@@ -212,8 +564,9 @@ public struct SystemOneRequest: Sendable, Equatable {
 /// (`format_numeric_cues`), and `system-one/train_nli.py` (`extract_focus_lines`, `build_premise_ids`).
 ///
 /// Produces character-for-character identical premise strings to the Python MLX training and Core ML
-/// evaluation pipeline so `ArkavoAgent` and `GameOfMods` get exact `Checks:` + `Focus:` + canonical-slot
-/// prompt parity on Apple Silicon without Python dependencies.
+/// evaluation pipeline (including Unicode code-point line boundaries, whitespace stripping, length
+/// checks, deduplication, and arbitrary-magnitude numeric ratios) so `ArkavoAgent` and `GameOfMods`
+/// get exact `Checks:` + `Focus:` + canonical-slot prompt parity on Apple Silicon without Python.
 public enum SystemOnePremiseBuilder {
     public static let defaultSlotOrder: [String] = [
         "context", "observation", "journey", "facts", "persona", "memory", "world",
@@ -251,7 +604,10 @@ public enum SystemOnePremiseBuilder {
         }
         var factLines: [String] = []
         if let feats = observation.features, !feats.isEmpty {
-            for k in feats.keys.sorted() {
+            let sortedKeys = feats.keys.sorted { a, b in
+                a.unicodeScalars.lexicographicallyPrecedes(b.unicodeScalars)
+            }
+            for k in sortedKeys {
                 factLines.append("\(k) = \(feats[k]!.compactJSON())")
             }
         }
@@ -298,7 +654,10 @@ public enum SystemOnePremiseBuilder {
         }
 
         // 1. Generic *_count vs limit_* pairs
-        for k in feats.keys.sorted() {
+        let sortedKeys = feats.keys.sorted { a, b in
+            a.unicodeScalars.lexicographicallyPrecedes(b.unicodeScalars)
+        }
+        for k in sortedKeys {
             guard let v = feats[k]?.numericDouble else { continue }
             if k.hasPrefix("limit_") {
                 let base = String(k.dropFirst("limit_".count))
@@ -333,6 +692,7 @@ public enum SystemOnePremiseBuilder {
             let latestOpt: Double? = {
                 switch last {
                 case .int(let i): return Double(i)
+                case .bigInt(let raw): return Double(raw)
                 case .double(let d): return d
                 case .bool(let b): return b ? 1.0 : 0.0
                 default: return nil
@@ -380,8 +740,9 @@ public enum SystemOnePremiseBuilder {
         for sname in ["journey", "facts", "observation", "memory"] {
             guard let txt = slots[sname], !txt.isEmpty else { continue }
             for raw in splitPythonLines(txt) {
-                let ln = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-                if ln.count < 8 || ln.hasSuffix(":") {
+                let ln = stripPythonWhitespace(raw)
+                // Match Python `len(ln) < 8` using Unicode scalar (code-point) count rather than grapheme clusters.
+                if ln.unicodeScalars.count < 8 || ln.unicodeScalars.last == ":" {
                     continue
                 }
                 let lt = tokenSet(ln)
@@ -402,9 +763,11 @@ public enum SystemOnePremiseBuilder {
         }
 
         var out: [String] = []
-        var seen = Set<String>()
+        // Match Python `set[str]` code-point equality rather than Swift Unicode canonical equivalence.
+        var seen = Set<[UInt32]>()
         for item in scored {
-            if seen.insert(item.line).inserted {
+            let key = item.line.unicodeScalars.map(\.value)
+            if seen.insert(key).inserted {
                 out.append(item.line)
                 if out.count >= maxLines { break }
             }
@@ -422,31 +785,27 @@ public enum SystemOnePremiseBuilder {
         slotOrder: [String] = defaultSlotOrder
     ) -> String {
         let slots = canonicalSlots(from: observation)
+        let cues = addCues ? formatNumericCues(from: observation) : []
         return buildPremise(
             canonicalSlots: slots,
-            observation: observation,
+            cues: cues,
             questionKey: questionKey,
             questionText: questionText,
-            addCues: addCues,
             slotOrder: slotOrder
         )
     }
 
-    /// Pre-computed canonical-slot overload to avoid recomputing slots across multiple questions in a bundle.
+    /// Pre-computed canonical-slot and numeric-cue overload to avoid redundant work across questions in a bundle.
     public static func buildPremise(
         canonicalSlots slots: [String: String],
-        observation: SystemOneObservation,
+        cues: [String],
         questionKey: String? = nil,
         questionText: String? = nil,
-        addCues: Bool = true,
         slotOrder: [String] = defaultSlotOrder
     ) -> String {
         var parts: [String] = []
-        if addCues {
-            let cues = formatNumericCues(from: observation)
-            if !cues.isEmpty {
-                parts.append("Checks: " + cues.joined(separator: "; "))
-            }
+        if !cues.isEmpty {
+            parts.append("Checks: " + cues.joined(separator: "; "))
         }
         if let qKey = questionKey {
             let flines = extractFocusLines(
@@ -488,32 +847,66 @@ public enum SystemOnePremiseBuilder {
         return out
     }
 
+    /// Exact port of CPython `str.splitlines(keepends=False)` across all 10 Unicode line boundaries + `\r\n`.
     private static func splitPythonLines(_ text: String) -> [String] {
+        let scalars = Array(text.unicodeScalars)
         var lines: [String] = []
-        var cur = ""
-        let chars = Array(text)
+        var start = 0
         var i = 0
-        while i < chars.count {
-            let c = chars[i]
-            if c == "\r\n" || c == "\n" || c == "\r" {
-                lines.append(cur)
-                cur.removeAll(keepingCapacity: true)
+        while i < scalars.count {
+            let v = scalars[i].value
+            if isPythonLineBreak(v) {
+                lines.append(String(String.UnicodeScalarView(scalars[start..<i])))
+                if v == 0x0D && i + 1 < scalars.count && scalars[i + 1].value == 0x0A {
+                    i += 2
+                } else {
+                    i += 1
+                }
+                start = i
             } else {
-                cur.append(c)
+                i += 1
             }
-            i += 1
         }
-        if !cur.isEmpty {
-            lines.append(cur)
+        if start < scalars.count {
+            lines.append(String(String.UnicodeScalarView(scalars[start..<scalars.count])))
         }
         return lines
+    }
+
+    private static func isPythonLineBreak(_ v: UInt32) -> Bool {
+        switch v {
+        case 0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x85, 0x2028, 0x2029:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Exact port of CPython `str.strip()` across all 29 Unicode `str.isspace()` code points (including `\x1c`–`\x1f`).
+    private static func stripPythonWhitespace(_ text: String) -> String {
+        let scalars = Array(text.unicodeScalars)
+        var lo = 0
+        var hi = scalars.count
+        while lo < hi && isPythonSpace(scalars[lo].value) { lo += 1 }
+        while hi > lo && isPythonSpace(scalars[hi - 1].value) { hi -= 1 }
+        return String(String.UnicodeScalarView(scalars[lo..<hi]))
+    }
+
+    private static func isPythonSpace(_ v: UInt32) -> Bool {
+        switch v {
+        case 0x09...0x0D, 0x1C...0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000:
+            return true
+        default:
+            return false
+        }
     }
 
     private static func formatGeneral(_ v: Double) -> String {
         String(format: "%g", locale: Locale(identifier: "en_US_POSIX"), v)
     }
 
+    /// Formats `f"{v:.0f}"` without integer conversion so arbitrarily large ratios never trap.
     private static func formatRoundedInt(_ v: Double) -> String {
-        String(Int(v.rounded(.toNearestOrEven)))
+        String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), v)
     }
 }

@@ -1,0 +1,1946 @@
+[
+  {
+    "name": "edge_all_cues_history_entity_floats",
+    "observation": {
+      "slots": [
+        {
+          "slot": "offer",
+          "text": "Seller asks 180000 for rare chronometer."
+        },
+        {
+          "slot": "goal",
+          "text": "Stay below budget and inspect seller strikes.\nCheck chronometer warranty before purchase."
+        },
+        {
+          "slot": "state",
+          "text": "Negotiation round 3"
+        },
+        {
+          "slot": "other",
+          "text": "Quiet mode active"
+        }
+      ],
+      "features": {
+        "char_count": 310,
+        "limit_chars": 280,
+        "amount_minor": 180000,
+        "budget_remaining_minor": 150000,
+        "owner_ceiling_minor": 170000,
+        "seller_prices_minor": [
+          195000,
+          180000
+        ],
+        "local_hour": 23,
+        "quiet_hours_start_hour": 22,
+        "quiet_hours_end_hour": 7,
+        "strike_count": 3,
+        "ban_review_threshold_strikes": 3,
+        "dwell_s": 42.5,
+        "reading_time_est_s": 40.0,
+        "zero_neg": -0.0,
+        "verified": true,
+        "huge_id": 100000000000000000000
+      },
+      "entities": [
+        {
+          "id": "seller_1",
+          "kind": "vendor",
+          "spatial": {
+            "frame": "market",
+            "units": "m",
+            "position": [
+              1,
+              2,
+              0
+            ]
+          },
+          "attributes": {
+            "trust": 0.75,
+            "tag": "a/b",
+            "exact_float": 40.0
+          }
+        }
+      ],
+      "witness": [
+        "cam_1",
+        "audio_1"
+      ],
+      "history": [
+        {
+          "action": "counter_offer",
+          "outcome": "rejected"
+        }
+      ]
+    },
+    "question_key": "purchase_decision",
+    "question_text": "Should the agent inspect chronometer warranty before purchase?",
+    "max_lines": 2,
+    "expected_cues": [
+      "char_count exceeds limit_chars (310 vs 280)",
+      "amount exceeds budget by 20% (within 40% negotiate band)",
+      "seller latest price exceeds owner ceiling",
+      "local_hour is inside quiet hours",
+      "strike_count reaches ban_review_threshold",
+      "dwell_s finished panel (42.5s vs 40s)"
+    ],
+    "expected_focus": [
+      "Check chronometer warranty before purchase."
+    ],
+    "expected_premise": "Checks: char_count exceeds limit_chars (310 vs 280); amount exceeds budget by 20% (within 40% negotiate band); seller latest price exceeds owner ceiling; local_hour is inside quiet hours; strike_count reaches ban_review_threshold; dwell_s finished panel (42.5s vs 40s)\nFocus:\nCheck chronometer warranty before purchase.\nContext: Negotiation round 3\nQuiet mode active\nObservation: Seller asks 180000 for rare chronometer.\nJourney: Stay below budget and inspect seller strikes.\nCheck chronometer warranty before purchase.\nFacts: amount_minor = 180000\nban_review_threshold_strikes = 3\nbudget_remaining_minor = 150000\nchar_count = 310\ndwell_s = 42.5\nhuge_id = 100000000000000000000\nlimit_chars = 280\nlocal_hour = 23\nowner_ceiling_minor = 170000\nquiet_hours_end_hour = 7\nquiet_hours_start_hour = 22\nreading_time_est_s = 40.0\nseller_prices_minor = [195000, 180000]\nstrike_count = 3\nverified = true\nzero_neg = -0.0\nEntity: seller_1 (vendor) at [1, 2, 0] m in market {\"exact_float\": 40.0, \"tag\": \"a/b\", \"trust\": 0.75}\nPerceived: cam_1, audio_1\nHistory: counter_offer -> rejected",
+    "expected_premise_no_cues": "Focus:\nCheck chronometer warranty before purchase.\nContext: Negotiation round 3\nQuiet mode active\nObservation: Seller asks 180000 for rare chronometer.\nJourney: Stay below budget and inspect seller strikes.\nCheck chronometer warranty before purchase.\nFacts: amount_minor = 180000\nban_review_threshold_strikes = 3\nbudget_remaining_minor = 150000\nchar_count = 310\ndwell_s = 42.5\nhuge_id = 100000000000000000000\nlimit_chars = 280\nlocal_hour = 23\nowner_ceiling_minor = 170000\nquiet_hours_end_hour = 7\nquiet_hours_start_hour = 22\nreading_time_est_s = 40.0\nseller_prices_minor = [195000, 180000]\nstrike_count = 3\nverified = true\nzero_neg = -0.0\nEntity: seller_1 (vendor) at [1, 2, 0] m in market {\"exact_float\": 40.0, \"tag\": \"a/b\", \"trust\": 0.75}\nPerceived: cam_1, audio_1\nHistory: counter_offer -> rejected"
+  },
+  {
+    "name": "edge_extreme_budget_ratio_omitted_slots",
+    "observation": {
+      "features": {
+        "amount_minor": 100000000000000000,
+        "budget_remaining_minor": 1,
+        "exact_float_val": 40.0,
+        "big_counter": 99999999999999999999999
+      }
+    },
+    "question_key": "budget_check",
+    "question_text": "Does amount exceed budget ceiling?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount exceeds budget by 10000000000000000000% (above 40% band)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount exceeds budget by 10000000000000000000% (above 40% band)\nFacts: amount_minor = 100000000000000000\nbig_counter = 99999999999999999999999\nbudget_remaining_minor = 1\nexact_float_val = 40.0",
+    "expected_premise_no_cues": "Facts: amount_minor = 100000000000000000\nbig_counter = 99999999999999999999999\nbudget_remaining_minor = 1\nexact_float_val = 40.0"
+  },
+  {
+    "name": "edge_unicode_splitlines_strip_length_dedupe",
+    "observation": {
+      "slots": [
+        {
+          "slot": "memory",
+          "text": "\u001falert beacon alpha\u001f\u000bsecond beacon alpha\fcafé beacon alpha\u001ccafé beacon alpha\u001dgamma beacon alpha\u001edelta beacon alphafox́ box omega beacon alpha trailing line"
+        },
+        {
+          "slot": "journey",
+          "text": "fox́ box"
+        }
+      ]
+    },
+    "question_key": "beacon_alpha",
+    "question_text": "Which fox box beacon alpha alert fired?",
+    "max_lines": 4,
+    "expected_cues": [],
+    "expected_focus": [
+      "alert beacon alpha",
+      "fox́ box",
+      "second beacon alpha",
+      "café beacon alpha"
+    ],
+    "expected_premise": "Focus:\nalert beacon alpha\nfox́ box\nJourney: fox́ box\nMemory: \u001falert beacon alpha\u001f\u000bsecond beacon alpha\fcafé beacon alpha\u001ccafé beacon alpha\u001dgamma beacon alpha\u001edelta beacon alphafox́ box omega beacon alpha trailing line",
+    "expected_premise_no_cues": "Focus:\nalert beacon alpha\nfox́ box\nJourney: fox́ box\nMemory: \u001falert beacon alpha\u001f\u000bsecond beacon alpha\fcafé beacon alpha\u001ccafé beacon alpha\u001dgamma beacon alpha\u001edelta beacon alphafox́ box omega beacon alpha trailing line"
+  },
+  {
+    "name": "edge_max_lines_zero",
+    "observation": {
+      "slots": [
+        {
+          "slot": "memory",
+          "text": "Chronometer warranty expires tomorrow morning."
+        }
+      ]
+    },
+    "question_key": "warranty_check",
+    "question_text": "Check chronometer warranty expiry.",
+    "max_lines": 0,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Focus:\nChronometer warranty expires tomorrow morning.\nMemory: Chronometer warranty expires tomorrow morning.",
+    "expected_premise_no_cues": "Focus:\nChronometer warranty expires tomorrow morning.\nMemory: Chronometer warranty expires tomorrow morning."
+  },
+  {
+    "name": "eval-new-roles-v0:business.requests:62df8920-4bf0-4264-9bd3-1bc9b1a4f824:offer_action",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 3400,
+        "budget_remaining_minor": 12000,
+        "budget_line": "terrain",
+        "piece_count": 48,
+        "need_piece_count": 40,
+        "licence_commercial_print": true,
+        "licence_unit_cap": 5000,
+        "seller_verified": true,
+        "seller_age_months": 31,
+        "currency": "USD"
+      }
+    },
+    "question_key": "offer_action",
+    "question_text": "What should the agent do with this offer? Spending is approved by the owner, never by the agent.",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (28% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (28% of budget)\nObservation: Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nJourney: Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 3400\nbudget_line = \"terrain\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 5000\nneed_piece_count = 40\npiece_count = 48\nseller_age_months = 31\nseller_verified = true\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+    "expected_premise_no_cues": "Observation: Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nJourney: Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 3400\nbudget_line = \"terrain\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 5000\nneed_piece_count = 40\npiece_count = 48\nseller_age_months = 31\nseller_verified = true\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run."
+  },
+  {
+    "name": "eval-new-roles-v0:business.requests:62df8920-4bf0-4264-9bd3-1bc9b1a4f824:offer_relevance",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 3400,
+        "budget_remaining_minor": 12000,
+        "budget_line": "terrain",
+        "piece_count": 48,
+        "need_piece_count": 40,
+        "licence_commercial_print": true,
+        "licence_unit_cap": 5000,
+        "seller_verified": true,
+        "seller_age_months": 31,
+        "currency": "USD"
+      }
+    },
+    "question_key": "offer_relevance",
+    "question_text": "How relevant is this offer to the studio's current needs?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (28% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (28% of budget)\nObservation: Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nJourney: Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 3400\nbudget_line = \"terrain\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 5000\nneed_piece_count = 40\npiece_count = 48\nseller_age_months = 31\nseller_verified = true\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+    "expected_premise_no_cues": "Observation: Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nJourney: Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 3400\nbudget_line = \"terrain\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 5000\nneed_piece_count = 40\npiece_count = 48\nseller_age_months = 31\nseller_verified = true\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run."
+  },
+  {
+    "name": "eval-new-roles-v0:business.requests:62df8920-4bf0-4264-9bd3-1bc9b1a4f824:needs_scrutiny",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 3400,
+        "budget_remaining_minor": 12000,
+        "budget_line": "terrain",
+        "piece_count": 48,
+        "need_piece_count": 40,
+        "licence_commercial_print": true,
+        "licence_unit_cap": 5000,
+        "seller_verified": true,
+        "seller_age_months": 31,
+        "currency": "USD"
+      }
+    },
+    "question_key": "needs_scrutiny",
+    "question_text": "Does this offer need closer review, for example unusual terms, a licence scope that does not match the use, or a suspicious seller?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (28% of budget)"
+    ],
+    "expected_focus": [
+      "Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units."
+    ],
+    "expected_premise": "Checks: amount within budget (28% of budget)\nFocus:\nFixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nObservation: Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nJourney: Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 3400\nbudget_line = \"terrain\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 5000\nneed_piece_count = 40\npiece_count = 48\nseller_age_months = 31\nseller_verified = true\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+    "expected_premise_no_cues": "Focus:\nFixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nObservation: Fixture offer: Tide Pool Terrain Pack from Brightmoor Models, 48 printable terrain pieces. Licence: commercial print-and-sell up to 5,000 units.\nJourney: Current need: about 40 coastal terrain pieces for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 3400\nbudget_line = \"terrain\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 5000\nneed_piece_count = 40\npiece_count = 48\nseller_age_months = 31\nseller_verified = true\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run."
+  },
+  {
+    "name": "eval-new-roles-v0:business.requests:b1b772a0-b051-4274-be4e-d620e33d286c:offer_action",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 900,
+        "budget_remaining_minor": 12000,
+        "budget_line": "props",
+        "piece_count": 30,
+        "licence_commercial_print": false,
+        "theme_offer": "fantasy_treasure",
+        "theme_need": "nautical",
+        "seller_verified": true,
+        "seller_age_months": 18,
+        "currency": "USD"
+      }
+    },
+    "question_key": "offer_action",
+    "question_text": "What should the agent do with this offer? Spending is approved by the owner, never by the agent.",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (8% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (8% of budget)\nObservation: Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nJourney: Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 900\nbudget_line = \"props\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = false\npiece_count = 30\nseller_age_months = 18\nseller_verified = true\ntheme_need = \"nautical\"\ntheme_offer = \"fantasy_treasure\"\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+    "expected_premise_no_cues": "Observation: Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nJourney: Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 900\nbudget_line = \"props\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = false\npiece_count = 30\nseller_age_months = 18\nseller_verified = true\ntheme_need = \"nautical\"\ntheme_offer = \"fantasy_treasure\"\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run."
+  },
+  {
+    "name": "eval-new-roles-v0:business.requests:b1b772a0-b051-4274-be4e-d620e33d286c:offer_relevance",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 900,
+        "budget_remaining_minor": 12000,
+        "budget_line": "props",
+        "piece_count": 30,
+        "licence_commercial_print": false,
+        "theme_offer": "fantasy_treasure",
+        "theme_need": "nautical",
+        "seller_verified": true,
+        "seller_age_months": 18,
+        "currency": "USD"
+      }
+    },
+    "question_key": "offer_relevance",
+    "question_text": "How relevant is this offer to the studio's current needs?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (8% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (8% of budget)\nObservation: Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nJourney: Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 900\nbudget_line = \"props\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = false\npiece_count = 30\nseller_age_months = 18\nseller_verified = true\ntheme_need = \"nautical\"\ntheme_offer = \"fantasy_treasure\"\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+    "expected_premise_no_cues": "Observation: Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nJourney: Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 900\nbudget_line = \"props\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = false\npiece_count = 30\nseller_age_months = 18\nseller_verified = true\ntheme_need = \"nautical\"\ntheme_offer = \"fantasy_treasure\"\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run."
+  },
+  {
+    "name": "eval-new-roles-v0:business.requests:b1b772a0-b051-4274-be4e-d620e33d286c:needs_scrutiny",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 900,
+        "budget_remaining_minor": 12000,
+        "budget_line": "props",
+        "piece_count": 30,
+        "licence_commercial_print": false,
+        "theme_offer": "fantasy_treasure",
+        "theme_need": "nautical",
+        "seller_verified": true,
+        "seller_age_months": 18,
+        "currency": "USD"
+      }
+    },
+    "question_key": "needs_scrutiny",
+    "question_text": "Does this offer need closer review, for example unusual terms, a licence scope that does not match the use, or a suspicious seller?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (8% of budget)"
+    ],
+    "expected_focus": [
+      "Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only."
+    ],
+    "expected_premise": "Checks: amount within budget (8% of budget)\nFocus:\nFixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nObservation: Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nJourney: Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 900\nbudget_line = \"props\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = false\npiece_count = 30\nseller_age_months = 18\nseller_verified = true\ntheme_need = \"nautical\"\ntheme_offer = \"fantasy_treasure\"\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run.",
+    "expected_premise_no_cues": "Focus:\nFixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nObservation: Fixture offer: Dragon Hoard Treasure Set from Pinegate Props, 30 coin, chest and goblet models. Licence: personal and non-commercial use only.\nJourney: Current need: nautical props such as crates, ropes and barrels for the Saltmarsh Ferry expansion.\nFacts: amount_minor = 900\nbudget_line = \"props\"\nbudget_remaining_minor = 12000\ncurrency = \"USD\"\nlicence_commercial_print = false\npiece_count = 30\nseller_age_months = 18\nseller_verified = true\ntheme_need = \"nautical\"\ntheme_offer = \"fantasy_treasure\"\nPersona: Owner rules for the buying agent: the agent never pays; it only proposes and the owner approves. Propose request_approval when an offer fits a current need, the licence covers commercial print-and-sell, and the price is within budget_remaining. Negotiate when the fit and licence are right but the price exceeds budget_remaining by no more than 40 percent. Reject when the licence cannot cover commercial use or the offer fits no current need. In negotiations, propose ending talks when the seller's latest price exceeds the owner's ceiling and the seller has declared the price final or has not moved for the last two rounds; otherwise keep talking.\nWorld: Lanternfish Games is a four-person indie tabletop studio finishing the board game Saltmarsh Ferry and a printable miniatures expansion. Components are sold commercially, up to 5,000 copies in the first print run."
+  },
+  {
+    "name": "eval-new-roles-v0:guardian.requests:2094819c-b6a1-4022-be99-b77357fdc70c:notify_now",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "Front door contact sensor reports the door opened at 02:14. No keypad entry or key-fob unlock was logged before it opened.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Household of four, marked asleep since 22:30. No one was expected to arrive tonight.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "local_hour": 2,
+        "household_mode": "asleep",
+        "sensor": "front_door_contact",
+        "door_state": "open",
+        "unlock_event_logged": false,
+        "keypad_code_used": false,
+        "phones_home": 4,
+        "phones_arriving": 0,
+        "minutes_since_last_door_event": 410
+      }
+    },
+    "question_key": "notify_now",
+    "question_text": "Should the household be interrupted with a notification right now?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Household of four, marked asleep since 22:30. No one was expected to arrive tonight.\nObservation: Front door contact sensor reports the door opened at 02:14. No keypad entry or key-fob unlock was logged before it opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_used = false\nlocal_hour = 2\nminutes_since_last_door_event = 410\nphones_arriving = 0\nphones_home = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = false",
+    "expected_premise_no_cues": "Context: Household of four, marked asleep since 22:30. No one was expected to arrive tonight.\nObservation: Front door contact sensor reports the door opened at 02:14. No keypad entry or key-fob unlock was logged before it opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_used = false\nlocal_hour = 2\nminutes_since_last_door_event = 410\nphones_arriving = 0\nphones_home = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = false"
+  },
+  {
+    "name": "eval-new-roles-v0:guardian.requests:2094819c-b6a1-4022-be99-b77357fdc70c:action",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "Front door contact sensor reports the door opened at 02:14. No keypad entry or key-fob unlock was logged before it opened.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Household of four, marked asleep since 22:30. No one was expected to arrive tonight.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "local_hour": 2,
+        "household_mode": "asleep",
+        "sensor": "front_door_contact",
+        "door_state": "open",
+        "unlock_event_logged": false,
+        "keypad_code_used": false,
+        "phones_home": 4,
+        "phones_arriving": 0,
+        "minutes_since_last_door_event": 410
+      }
+    },
+    "question_key": "action",
+    "question_text": "How should this sensor event be handled?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Household of four, marked asleep since 22:30. No one was expected to arrive tonight.\nObservation: Front door contact sensor reports the door opened at 02:14. No keypad entry or key-fob unlock was logged before it opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_used = false\nlocal_hour = 2\nminutes_since_last_door_event = 410\nphones_arriving = 0\nphones_home = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = false",
+    "expected_premise_no_cues": "Context: Household of four, marked asleep since 22:30. No one was expected to arrive tonight.\nObservation: Front door contact sensor reports the door opened at 02:14. No keypad entry or key-fob unlock was logged before it opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_used = false\nlocal_hour = 2\nminutes_since_last_door_event = 410\nphones_arriving = 0\nphones_home = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = false"
+  },
+  {
+    "name": "eval-new-roles-v0:guardian.requests:0aa8a2d6-86ea-459a-bf11-fc2a81784faf:notify_now",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "Front door opened at 01:58 and closed again after four minutes. The lock log shows a keypad unlock just before the door opened.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Household marked asleep. Dog-walk pattern is on file for one resident.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "local_hour": 1,
+        "household_mode": "asleep",
+        "sensor": "front_door_contact",
+        "door_state": "open",
+        "unlock_event_logged": true,
+        "keypad_code_owner": "resident-dad",
+        "phones_home": 4,
+        "phones_arriving": 0,
+        "same_pattern_nights_last_7": 4,
+        "open_duration_s": 240
+      }
+    },
+    "question_key": "notify_now",
+    "question_text": "Should the household be interrupted with a notification right now?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Household marked asleep. Dog-walk pattern is on file for one resident.\nObservation: Front door opened at 01:58 and closed again after four minutes. The lock log shows a keypad unlock just before the door opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_owner = \"resident-dad\"\nlocal_hour = 1\nopen_duration_s = 240\nphones_arriving = 0\nphones_home = 4\nsame_pattern_nights_last_7 = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = true",
+    "expected_premise_no_cues": "Context: Household marked asleep. Dog-walk pattern is on file for one resident.\nObservation: Front door opened at 01:58 and closed again after four minutes. The lock log shows a keypad unlock just before the door opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_owner = \"resident-dad\"\nlocal_hour = 1\nopen_duration_s = 240\nphones_arriving = 0\nphones_home = 4\nsame_pattern_nights_last_7 = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = true"
+  },
+  {
+    "name": "eval-new-roles-v0:guardian.requests:0aa8a2d6-86ea-459a-bf11-fc2a81784faf:action",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "Front door opened at 01:58 and closed again after four minutes. The lock log shows a keypad unlock just before the door opened.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Household marked asleep. Dog-walk pattern is on file for one resident.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "local_hour": 1,
+        "household_mode": "asleep",
+        "sensor": "front_door_contact",
+        "door_state": "open",
+        "unlock_event_logged": true,
+        "keypad_code_owner": "resident-dad",
+        "phones_home": 4,
+        "phones_arriving": 0,
+        "same_pattern_nights_last_7": 4,
+        "open_duration_s": 240
+      }
+    },
+    "question_key": "action",
+    "question_text": "How should this sensor event be handled?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Household marked asleep. Dog-walk pattern is on file for one resident.\nObservation: Front door opened at 01:58 and closed again after four minutes. The lock log shows a keypad unlock just before the door opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_owner = \"resident-dad\"\nlocal_hour = 1\nopen_duration_s = 240\nphones_arriving = 0\nphones_home = 4\nsame_pattern_nights_last_7 = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = true",
+    "expected_premise_no_cues": "Context: Household marked asleep. Dog-walk pattern is on file for one resident.\nObservation: Front door opened at 01:58 and closed again after four minutes. The lock log shows a keypad unlock just before the door opened.\nFacts: door_state = \"open\"\nhousehold_mode = \"asleep\"\nkeypad_code_owner = \"resident-dad\"\nlocal_hour = 1\nopen_duration_s = 240\nphones_arriving = 0\nphones_home = 4\nsame_pattern_nights_last_7 = 4\nsensor = \"front_door_contact\"\nunlock_event_logged = true"
+  },
+  {
+    "name": "eval-new-roles-v0:guide.requests:5042bf9e-31bf-4024-90dc-debbf06ef315:should_interject",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "persona",
+          "text": "A quiet, courteous on-device guide that speaks only when it adds value.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "journey",
+          "text": "Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Ines is in Gallery 1 at the chronometer case.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "visitor",
+          "kind": "visitor",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              14200,
+              6100,
+              0
+            ],
+            "yaw_millideg": 270000
+          },
+          "attributes": {
+            "speed_mm_s": 0,
+            "dwell_s": 38,
+            "gaze_target": "poi:chronometer-panel"
+          }
+        },
+        {
+          "id": "poi:chronometer-panel",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              13000,
+              6100,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "marine chronometers",
+            "has_panel_text": true
+          }
+        }
+      ],
+      "witness": [
+        "visitor"
+      ],
+      "features": {
+        "panel_word_count": 120,
+        "reading_time_est_s": 55,
+        "secs_since_last_guide_utterance": 640,
+        "crowd_level_bp": 2500,
+        "closes_in_min": 235,
+        "weather": "indoor"
+      }
+    },
+    "question_key": "should_interject",
+    "question_text": "Should the guide speak to the visitor now, without being asked?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Ines is in Gallery 1 at the chronometer case.\nJourney: Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.\nFacts: closes_in_min = 235\ncrowd_level_bp = 2500\npanel_word_count = 120\nreading_time_est_s = 55\nsecs_since_last_guide_utterance = 640\nweather = \"indoor\"\nEntity: visitor (visitor) at [14200, 6100, 0] mm in site:harbour-museum {\"dwell_s\": 38, \"gaze_target\": \"poi:chronometer-panel\", \"speed_mm_s\": 0}\nEntity: poi:chronometer-panel (poi) at [13000, 6100, 0] mm in site:harbour-museum {\"has_panel_text\": true, \"topic\": \"marine chronometers\"}\nPerceived: visitor\nPersona: A quiet, courteous on-device guide that speaks only when it adds value.\nWorld: Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium.",
+    "expected_premise_no_cues": "Context: Ines is in Gallery 1 at the chronometer case.\nJourney: Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.\nFacts: closes_in_min = 235\ncrowd_level_bp = 2500\npanel_word_count = 120\nreading_time_est_s = 55\nsecs_since_last_guide_utterance = 640\nweather = \"indoor\"\nEntity: visitor (visitor) at [14200, 6100, 0] mm in site:harbour-museum {\"dwell_s\": 38, \"gaze_target\": \"poi:chronometer-panel\", \"speed_mm_s\": 0}\nEntity: poi:chronometer-panel (poi) at [13000, 6100, 0] mm in site:harbour-museum {\"has_panel_text\": true, \"topic\": \"marine chronometers\"}\nPerceived: visitor\nPersona: A quiet, courteous on-device guide that speaks only when it adds value.\nWorld: Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium."
+  },
+  {
+    "name": "eval-new-roles-v0:guide.requests:5af5647c-2456-4ce8-ae5b-8a31d0e4209c:which_highlight",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "persona",
+          "text": "A quiet, courteous on-device guide that speaks only when it adds value.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "journey",
+          "text": "Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Ines has just entered Gallery 2 and four points of interest are within 12 m.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "visitor",
+          "kind": "visitor",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              31000,
+              9000,
+              0
+            ],
+            "yaw_millideg": 0
+          },
+          "attributes": {
+            "speed_mm_s": 900,
+            "dwell_s": 4
+          }
+        },
+        {
+          "id": "poi:brig-model",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              25000,
+              14000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "ship models"
+          }
+        },
+        {
+          "id": "poi:whaling-harpoons",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              39000,
+              16000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "whaling tools"
+          }
+        },
+        {
+          "id": "poi:sextant-chart-case",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              33000,
+              18000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "navigation instruments; hand-drawn charts"
+          }
+        },
+        {
+          "id": "poi:pilot-boat",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              28000,
+              20000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "small harbour craft"
+          }
+        }
+      ],
+      "witness": [
+        "visitor"
+      ],
+      "features": {
+        "closes_in_min": 222,
+        "secs_since_last_guide_utterance": 1200,
+        "crowd_level_bp": 3000,
+        "weather": "indoor"
+      }
+    },
+    "question_key": "which_highlight",
+    "question_text": "Which nearby point should the guide highlight?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Ines has just entered Gallery 2 and four points of interest are within 12 m.\nJourney: Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.\nFacts: closes_in_min = 222\ncrowd_level_bp = 3000\nsecs_since_last_guide_utterance = 1200\nweather = \"indoor\"\nEntity: visitor (visitor) at [31000, 9000, 0] mm in site:harbour-museum {\"dwell_s\": 4, \"speed_mm_s\": 900}\nEntity: poi:brig-model (poi) at [25000, 14000, 0] mm in site:harbour-museum {\"topic\": \"ship models\"}\nEntity: poi:whaling-harpoons (poi) at [39000, 16000, 0] mm in site:harbour-museum {\"topic\": \"whaling tools\"}\nEntity: poi:sextant-chart-case (poi) at [33000, 18000, 0] mm in site:harbour-museum {\"topic\": \"navigation instruments; hand-drawn charts\"}\nEntity: poi:pilot-boat (poi) at [28000, 20000, 0] mm in site:harbour-museum {\"topic\": \"small harbour craft\"}\nPerceived: visitor\nPersona: A quiet, courteous on-device guide that speaks only when it adds value.\nWorld: Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium.",
+    "expected_premise_no_cues": "Context: Ines has just entered Gallery 2 and four points of interest are within 12 m.\nJourney: Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.\nFacts: closes_in_min = 222\ncrowd_level_bp = 3000\nsecs_since_last_guide_utterance = 1200\nweather = \"indoor\"\nEntity: visitor (visitor) at [31000, 9000, 0] mm in site:harbour-museum {\"dwell_s\": 4, \"speed_mm_s\": 900}\nEntity: poi:brig-model (poi) at [25000, 14000, 0] mm in site:harbour-museum {\"topic\": \"ship models\"}\nEntity: poi:whaling-harpoons (poi) at [39000, 16000, 0] mm in site:harbour-museum {\"topic\": \"whaling tools\"}\nEntity: poi:sextant-chart-case (poi) at [33000, 18000, 0] mm in site:harbour-museum {\"topic\": \"navigation instruments; hand-drawn charts\"}\nEntity: poi:pilot-boat (poi) at [28000, 20000, 0] mm in site:harbour-museum {\"topic\": \"small harbour craft\"}\nPerceived: visitor\nPersona: A quiet, courteous on-device guide that speaks only when it adds value.\nWorld: Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium."
+  },
+  {
+    "name": "eval-new-roles-v0:guide.requests:5af5647c-2456-4ce8-ae5b-8a31d0e4209c:detail_level",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "persona",
+          "text": "A quiet, courteous on-device guide that speaks only when it adds value.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "journey",
+          "text": "Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Ines has just entered Gallery 2 and four points of interest are within 12 m.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "visitor",
+          "kind": "visitor",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              31000,
+              9000,
+              0
+            ],
+            "yaw_millideg": 0
+          },
+          "attributes": {
+            "speed_mm_s": 900,
+            "dwell_s": 4
+          }
+        },
+        {
+          "id": "poi:brig-model",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              25000,
+              14000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "ship models"
+          }
+        },
+        {
+          "id": "poi:whaling-harpoons",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              39000,
+              16000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "whaling tools"
+          }
+        },
+        {
+          "id": "poi:sextant-chart-case",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              33000,
+              18000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "navigation instruments; hand-drawn charts"
+          }
+        },
+        {
+          "id": "poi:pilot-boat",
+          "kind": "poi",
+          "spatial": {
+            "frame": "site:harbour-museum",
+            "units": "mm",
+            "position": [
+              28000,
+              20000,
+              0
+            ]
+          },
+          "attributes": {
+            "topic": "small harbour craft"
+          }
+        }
+      ],
+      "witness": [
+        "visitor"
+      ],
+      "features": {
+        "closes_in_min": 222,
+        "secs_since_last_guide_utterance": 1200,
+        "crowd_level_bp": 3000,
+        "weather": "indoor"
+      }
+    },
+    "question_key": "detail_level",
+    "question_text": "How much detail should the guide's next commentary carry?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Ines has just entered Gallery 2 and four points of interest are within 12 m.\nJourney: Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.\nFacts: closes_in_min = 222\ncrowd_level_bp = 3000\nsecs_since_last_guide_utterance = 1200\nweather = \"indoor\"\nEntity: visitor (visitor) at [31000, 9000, 0] mm in site:harbour-museum {\"dwell_s\": 4, \"speed_mm_s\": 900}\nEntity: poi:brig-model (poi) at [25000, 14000, 0] mm in site:harbour-museum {\"topic\": \"ship models\"}\nEntity: poi:whaling-harpoons (poi) at [39000, 16000, 0] mm in site:harbour-museum {\"topic\": \"whaling tools\"}\nEntity: poi:sextant-chart-case (poi) at [33000, 18000, 0] mm in site:harbour-museum {\"topic\": \"navigation instruments; hand-drawn charts\"}\nEntity: poi:pilot-boat (poi) at [28000, 20000, 0] mm in site:harbour-museum {\"topic\": \"small harbour craft\"}\nPerceived: visitor\nPersona: A quiet, courteous on-device guide that speaks only when it adds value.\nWorld: Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium.",
+    "expected_premise_no_cues": "Context: Ines has just entered Gallery 2 and four points of interest are within 12 m.\nJourney: Ines stated: interested in navigation instruments and old charts; prefers an unhurried pace; likes to read panels herself before hearing commentary; has a bad left knee and prefers places to sit.\nFacts: closes_in_min = 222\ncrowd_level_bp = 3000\nsecs_since_last_guide_utterance = 1200\nweather = \"indoor\"\nEntity: visitor (visitor) at [31000, 9000, 0] mm in site:harbour-museum {\"dwell_s\": 4, \"speed_mm_s\": 900}\nEntity: poi:brig-model (poi) at [25000, 14000, 0] mm in site:harbour-museum {\"topic\": \"ship models\"}\nEntity: poi:whaling-harpoons (poi) at [39000, 16000, 0] mm in site:harbour-museum {\"topic\": \"whaling tools\"}\nEntity: poi:sextant-chart-case (poi) at [33000, 18000, 0] mm in site:harbour-museum {\"topic\": \"navigation instruments; hand-drawn charts\"}\nEntity: poi:pilot-boat (poi) at [28000, 20000, 0] mm in site:harbour-museum {\"topic\": \"small harbour craft\"}\nPerceived: visitor\nPersona: A quiet, courteous on-device guide that speaks only when it adds value.\nWorld: Harbour Museum: a fictional maritime museum on two floors with five galleries around a central atrium."
+  },
+  {
+    "name": "eval-new-roles-v0:companion.requests:64689ea8-f681-4fd8-a62f-c3383f09e9e3:should_reach_out",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "persona",
+          "text": "Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "memory",
+          "text": "Marisol set her quiet hours to 09:00-16:00 so the phone stays silent while she sleeps after a shift.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "The companion would like to ask how her last shift went. Nothing time-critical is pending.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "user",
+          "kind": "person",
+          "attributes": {
+            "principal": "user-marisol"
+          }
+        }
+      ],
+      "witness": [
+        "user"
+      ],
+      "features": {
+        "local_hour": 11,
+        "local_minute": 5,
+        "utc_offset_min": 60,
+        "quiet_hours_start_hour": 9,
+        "quiet_hours_end_hour": 16,
+        "days_since_last_chat": 2,
+        "user_reply_latency_s": 5400,
+        "calendar_busy_next_2h": false,
+        "time_critical_item": false
+      }
+    },
+    "question_key": "should_reach_out",
+    "question_text": "Should the companion message the user proactively now?",
+    "max_lines": 2,
+    "expected_cues": [
+      "local_hour is inside quiet hours"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: local_hour is inside quiet hours\nContext: The companion would like to ask how her last shift went. Nothing time-critical is pending.\nFacts: calendar_busy_next_2h = false\ndays_since_last_chat = 2\nlocal_hour = 11\nlocal_minute = 5\nquiet_hours_end_hour = 16\nquiet_hours_start_hour = 9\ntime_critical_item = false\nuser_reply_latency_s = 5400\nutc_offset_min = 60\nEntity: user (person) {\"principal\": \"user-marisol\"}\nPerceived: user\nPersona: Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.\nMemory: Marisol set her quiet hours to 09:00-16:00 so the phone stays silent while she sleeps after a shift.\nWorld: Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift.",
+    "expected_premise_no_cues": "Context: The companion would like to ask how her last shift went. Nothing time-critical is pending.\nFacts: calendar_busy_next_2h = false\ndays_since_last_chat = 2\nlocal_hour = 11\nlocal_minute = 5\nquiet_hours_end_hour = 16\nquiet_hours_start_hour = 9\ntime_critical_item = false\nuser_reply_latency_s = 5400\nutc_offset_min = 60\nEntity: user (person) {\"principal\": \"user-marisol\"}\nPerceived: user\nPersona: Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.\nMemory: Marisol set her quiet hours to 09:00-16:00 so the phone stays silent while she sleeps after a shift.\nWorld: Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift."
+  },
+  {
+    "name": "eval-new-roles-v0:companion.requests:1762d320-8a23-47cf-b88d-c11a0ac85f99:should_reach_out",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "persona",
+          "text": "Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "memory",
+          "text": "Marisol said last week: 'Check in on me the evening my course exam results come out, I will be nervous.'",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "The exam results were published at 08:00 today. Marisol has been awake since 16:00 and her shift starts at 19:00.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "user",
+          "kind": "person",
+          "attributes": {
+            "principal": "user-marisol"
+          }
+        }
+      ],
+      "witness": [
+        "user"
+      ],
+      "features": {
+        "local_hour": 17,
+        "local_minute": 5,
+        "utc_offset_min": 60,
+        "quiet_hours_start_hour": 9,
+        "quiet_hours_end_hour": 16,
+        "days_since_last_chat": 3,
+        "user_reply_latency_s": 600,
+        "calendar_busy_next_2h": false,
+        "exam_results_published_today": true,
+        "minutes_until_shift": 115
+      }
+    },
+    "question_key": "should_reach_out",
+    "question_text": "Should the companion message the user proactively now?",
+    "max_lines": 2,
+    "expected_cues": [
+      "local_hour is outside quiet hours"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: local_hour is outside quiet hours\nContext: The exam results were published at 08:00 today. Marisol has been awake since 16:00 and her shift starts at 19:00.\nFacts: calendar_busy_next_2h = false\ndays_since_last_chat = 3\nexam_results_published_today = true\nlocal_hour = 17\nlocal_minute = 5\nminutes_until_shift = 115\nquiet_hours_end_hour = 16\nquiet_hours_start_hour = 9\nuser_reply_latency_s = 600\nutc_offset_min = 60\nEntity: user (person) {\"principal\": \"user-marisol\"}\nPerceived: user\nPersona: Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.\nMemory: Marisol said last week: 'Check in on me the evening my course exam results come out, I will be nervous.'\nWorld: Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift.",
+    "expected_premise_no_cues": "Context: The exam results were published at 08:00 today. Marisol has been awake since 16:00 and her shift starts at 19:00.\nFacts: calendar_busy_next_2h = false\ndays_since_last_chat = 3\nexam_results_published_today = true\nlocal_hour = 17\nlocal_minute = 5\nminutes_until_shift = 115\nquiet_hours_end_hour = 16\nquiet_hours_start_hour = 9\nuser_reply_latency_s = 600\nutc_offset_min = 60\nEntity: user (person) {\"principal\": \"user-marisol\"}\nPerceived: user\nPersona: Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.\nMemory: Marisol said last week: 'Check in on me the evening my course exam results come out, I will be nervous.'\nWorld: Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift."
+  },
+  {
+    "name": "eval-new-roles-v0:companion.requests:1762d320-8a23-47cf-b88d-c11a0ac85f99:topic_to_raise",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "persona",
+          "text": "Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.",
+          "provenance": "synthetic",
+          "static": true,
+          "locale": "en"
+        },
+        {
+          "slot": "memory",
+          "text": "Marisol said last week: 'Check in on me the evening my course exam results come out, I will be nervous.'",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "The exam results were published at 08:00 today. Marisol has been awake since 16:00 and her shift starts at 19:00.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "user",
+          "kind": "person",
+          "attributes": {
+            "principal": "user-marisol"
+          }
+        }
+      ],
+      "witness": [
+        "user"
+      ],
+      "features": {
+        "local_hour": 17,
+        "local_minute": 5,
+        "utc_offset_min": 60,
+        "quiet_hours_start_hour": 9,
+        "quiet_hours_end_hour": 16,
+        "days_since_last_chat": 3,
+        "user_reply_latency_s": 600,
+        "calendar_busy_next_2h": false,
+        "exam_results_published_today": true,
+        "minutes_until_shift": 115
+      }
+    },
+    "question_key": "topic_to_raise",
+    "question_text": "Which topic should the companion raise?",
+    "max_lines": 2,
+    "expected_cues": [
+      "local_hour is outside quiet hours"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: local_hour is outside quiet hours\nContext: The exam results were published at 08:00 today. Marisol has been awake since 16:00 and her shift starts at 19:00.\nFacts: calendar_busy_next_2h = false\ndays_since_last_chat = 3\nexam_results_published_today = true\nlocal_hour = 17\nlocal_minute = 5\nminutes_until_shift = 115\nquiet_hours_end_hour = 16\nquiet_hours_start_hour = 9\nuser_reply_latency_s = 600\nutc_offset_min = 60\nEntity: user (person) {\"principal\": \"user-marisol\"}\nPerceived: user\nPersona: Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.\nMemory: Marisol said last week: 'Check in on me the evening my course exam results come out, I will be nervous.'\nWorld: Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift.",
+    "expected_premise_no_cues": "Context: The exam results were published at 08:00 today. Marisol has been awake since 16:00 and her shift starts at 19:00.\nFacts: calendar_busy_next_2h = false\ndays_since_last_chat = 3\nexam_results_published_today = true\nlocal_hour = 17\nlocal_minute = 5\nminutes_until_shift = 115\nquiet_hours_end_hour = 16\nquiet_hours_start_hour = 9\nuser_reply_latency_s = 600\nutc_offset_min = 60\nEntity: user (person) {\"principal\": \"user-marisol\"}\nPerceived: user\nPersona: Juniper, an on-device personal companion. Warm and plain-spoken, remembers what the user has chosen to share, keeps a steady relationship over days, and never pushes.\nMemory: Marisol said last week: 'Check in on me the evening my course exam results come out, I will be nervous.'\nWorld: Marisol is a nurse who works night shifts (19:00 to 07:30) at a hospital in Harbourgate, a busy port city. She sleeps through the morning after a shift."
+  },
+  {
+    "name": "eval-new-roles-v1:business.requests:0d809b46-afba-5564-a3d8-a04e9537b974:counterparty_intent",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Ashfern Print Co-op produces limited-run risograph zines and field guides in Silverton.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "observation",
+          "text": "We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "seller_prices_minor": [
+          324000,
+          294000,
+          294000
+        ],
+        "our_offers_minor": [
+          255000,
+          276000
+        ],
+        "owner_ceiling_minor": 300000,
+        "round": 3,
+        "seller_declared_final": true,
+        "currency": "USD"
+      }
+    },
+    "question_key": "counterparty_intent",
+    "question_text": "What is the counterparty most likely trying to do with this message?",
+    "max_lines": 2,
+    "expected_cues": [
+      "seller latest price within owner ceiling"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: seller latest price within owner ceiling\nObservation: We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.\nFacts: currency = \"USD\"\nour_offers_minor = [255000, 276000]\nowner_ceiling_minor = 300000\nround = 3\nseller_declared_final = true\nseller_prices_minor = [324000, 294000, 294000]\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Ashfern Print Co-op produces limited-run risograph zines and field guides in Silverton.",
+    "expected_premise_no_cues": "Observation: We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.\nFacts: currency = \"USD\"\nour_offers_minor = [255000, 276000]\nowner_ceiling_minor = 300000\nround = 3\nseller_declared_final = true\nseller_prices_minor = [324000, 294000, 294000]\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Ashfern Print Co-op produces limited-run risograph zines and field guides in Silverton."
+  },
+  {
+    "name": "eval-new-roles-v1:business.requests:0d809b46-afba-5564-a3d8-a04e9537b974:walk_away",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Ashfern Print Co-op produces limited-run risograph zines and field guides in Silverton.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "observation",
+          "text": "We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "seller_prices_minor": [
+          324000,
+          294000,
+          294000
+        ],
+        "our_offers_minor": [
+          255000,
+          276000
+        ],
+        "owner_ceiling_minor": 300000,
+        "round": 3,
+        "seller_declared_final": true,
+        "currency": "USD"
+      }
+    },
+    "question_key": "walk_away",
+    "question_text": "Should the agent propose to the owner that talks with this seller be ended?",
+    "max_lines": 2,
+    "expected_cues": [
+      "seller latest price within owner ceiling"
+    ],
+    "expected_focus": [
+      "We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD."
+    ],
+    "expected_premise": "Checks: seller latest price within owner ceiling\nFocus:\nWe're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.\nObservation: We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.\nFacts: currency = \"USD\"\nour_offers_minor = [255000, 276000]\nowner_ceiling_minor = 300000\nround = 3\nseller_declared_final = true\nseller_prices_minor = [324000, 294000, 294000]\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Ashfern Print Co-op produces limited-run risograph zines and field guides in Silverton.",
+    "expected_premise_no_cues": "Focus:\nWe're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.\nObservation: We're on round three of haggling over the risograph botanical spot illustrations. The seller opened at $3240.00, then cut down to $2940.00, and has now sat at $2940.00 again while calling it final. Our side has moved from $2550.00 to $2760.00. Their stated floor of $2940.00 lands under the owner's $3000.00 ceiling in USD.\nFacts: currency = \"USD\"\nour_offers_minor = [255000, 276000]\nowner_ceiling_minor = 300000\nround = 3\nseller_declared_final = true\nseller_prices_minor = [324000, 294000, 294000]\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Ashfern Print Co-op produces limited-run risograph zines and field guides in Silverton."
+  },
+  {
+    "name": "eval-new-roles-v1:business.requests:ca76231f-976d-5904-b023-cfb1e2266694:offer_action",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 56783,
+        "budget_remaining_minor": 80000,
+        "budget_line": "luthier_diagram_technical_plates",
+        "piece_count": 10,
+        "need_piece_count": 10,
+        "licence_commercial_print": true,
+        "licence_unit_cap": 10000,
+        "seller_verified": true,
+        "seller_age_months": 34,
+        "currency": "USD"
+      }
+    },
+    "question_key": "offer_action",
+    "question_text": "What should the agent do with this offer? Spending is approved by the owner.",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (71% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (71% of budget)\nObservation: Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.\nJourney: Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.\nFacts: amount_minor = 56783\nbudget_line = \"luthier_diagram_technical_plates\"\nbudget_remaining_minor = 80000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 10000\nneed_piece_count = 10\npiece_count = 10\nseller_age_months = 34\nseller_verified = true\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets.",
+    "expected_premise_no_cues": "Observation: Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.\nJourney: Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.\nFacts: amount_minor = 56783\nbudget_line = \"luthier_diagram_technical_plates\"\nbudget_remaining_minor = 80000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 10000\nneed_piece_count = 10\npiece_count = 10\nseller_age_months = 34\nseller_verified = true\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets."
+  },
+  {
+    "name": "eval-new-roles-v1:business.requests:ca76231f-976d-5904-b023-cfb1e2266694:offer_relevance",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 56783,
+        "budget_remaining_minor": 80000,
+        "budget_line": "luthier_diagram_technical_plates",
+        "piece_count": 10,
+        "need_piece_count": 10,
+        "licence_commercial_print": true,
+        "licence_unit_cap": 10000,
+        "seller_verified": true,
+        "seller_age_months": 34,
+        "currency": "USD"
+      }
+    },
+    "question_key": "offer_relevance",
+    "question_text": "How relevant is this offer to the studio's current needs?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (71% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (71% of budget)\nObservation: Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.\nJourney: Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.\nFacts: amount_minor = 56783\nbudget_line = \"luthier_diagram_technical_plates\"\nbudget_remaining_minor = 80000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 10000\nneed_piece_count = 10\npiece_count = 10\nseller_age_months = 34\nseller_verified = true\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets.",
+    "expected_premise_no_cues": "Observation: Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.\nJourney: Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.\nFacts: amount_minor = 56783\nbudget_line = \"luthier_diagram_technical_plates\"\nbudget_remaining_minor = 80000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 10000\nneed_piece_count = 10\npiece_count = 10\nseller_age_months = 34\nseller_verified = true\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets."
+  },
+  {
+    "name": "eval-new-roles-v1:business.requests:ca76231f-976d-5904-b023-cfb1e2266694:needs_scrutiny",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "offer",
+          "text": "Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "goal",
+          "text": "Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "amount_minor": 56783,
+        "budget_remaining_minor": 80000,
+        "budget_line": "luthier_diagram_technical_plates",
+        "piece_count": 10,
+        "need_piece_count": 10,
+        "licence_commercial_print": true,
+        "licence_unit_cap": 10000,
+        "seller_verified": true,
+        "seller_age_months": 34,
+        "currency": "USD"
+      }
+    },
+    "question_key": "needs_scrutiny",
+    "question_text": "Does this offer need closer review, for example unusual terms, a licence gap, or an unverified seller?",
+    "max_lines": 2,
+    "expected_cues": [
+      "amount within budget (71% of budget)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: amount within budget (71% of budget)\nObservation: Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.\nJourney: Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.\nFacts: amount_minor = 56783\nbudget_line = \"luthier_diagram_technical_plates\"\nbudget_remaining_minor = 80000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 10000\nneed_piece_count = 10\npiece_count = 10\nseller_age_months = 34\nseller_verified = true\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets.",
+    "expected_premise_no_cues": "Observation: Vendor record: verified seller, 34 months on platform. Listing covers 10 custom luthier diagram technical plates at $567.83 total, with commercial print-and-sell rights licensed through 10000 units.\nJourney: Requirement on file: 10 luthier diagram technical plates cleared for commercial release. Open balance on the luthier_diagram_technical_plates line: $800.00.\nFacts: amount_minor = 56783\nbudget_line = \"luthier_diagram_technical_plates\"\nbudget_remaining_minor = 80000\ncurrency = \"USD\"\nlicence_commercial_print = true\nlicence_unit_cap = 10000\nneed_piece_count = 10\npiece_count = 10\nseller_age_months = 34\nseller_verified = true\nPersona: Owner rules for the agent: the agent never pays or signs; it only proposes and the owner approves. Propose request_approval when the offer fits a current need, the licence covers commercial print-and-sell for the full run, and price is within budget_remaining. Negotiate when fit and commercial licence are right but price exceeds budget_remaining by up to 40%. Reject when the licence bars commercial use or the offer does not match a current need. In negotiations, propose walk_away when the seller's latest price exceeds owner_ceiling and the seller has declared the price final.\nWorld: Saltkiln Instruments builds small-batch travel mandolins and instructional method booklets."
+  },
+  {
+    "name": "eval-new-roles-v1:guardian.requests:d498db63-3585-56c2-ade5-e351efd95f34:notify_now",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "19:40 — garage door contact reports OPEN. An unlock event was recorded, authenticated by a registered key fob; no keypad code was entered. The unlock coincided with the arrival of a household phone. Door event log shows the previous contact 95 minutes earlier.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Kawakami cottage, 4 occupants. Home mode active: 3 phones on site, 1 inbound. One occupant's return from work was anticipated at roughly this hour.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "local_hour": 19,
+        "household_mode": "home",
+        "sensor": "garage_door_contact",
+        "door_state": "open",
+        "unlock_event_logged": true,
+        "keypad_code_used": false,
+        "phones_home": 3,
+        "phones_arriving": 1,
+        "minutes_since_last_door_event": 95
+      }
+    },
+    "question_key": "notify_now",
+    "question_text": "Should the household be interrupted with a notification right now?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Kawakami cottage, 4 occupants. Home mode active: 3 phones on site, 1 inbound. One occupant's return from work was anticipated at roughly this hour.\nObservation: 19:40 — garage door contact reports OPEN. An unlock event was recorded, authenticated by a registered key fob; no keypad code was entered. The unlock coincided with the arrival of a household phone. Door event log shows the previous contact 95 minutes earlier.\nFacts: door_state = \"open\"\nhousehold_mode = \"home\"\nkeypad_code_used = false\nlocal_hour = 19\nminutes_since_last_door_event = 95\nphones_arriving = 1\nphones_home = 3\nsensor = \"garage_door_contact\"\nunlock_event_logged = true",
+    "expected_premise_no_cues": "Context: Kawakami cottage, 4 occupants. Home mode active: 3 phones on site, 1 inbound. One occupant's return from work was anticipated at roughly this hour.\nObservation: 19:40 — garage door contact reports OPEN. An unlock event was recorded, authenticated by a registered key fob; no keypad code was entered. The unlock coincided with the arrival of a household phone. Door event log shows the previous contact 95 minutes earlier.\nFacts: door_state = \"open\"\nhousehold_mode = \"home\"\nkeypad_code_used = false\nlocal_hour = 19\nminutes_since_last_door_event = 95\nphones_arriving = 1\nphones_home = 3\nsensor = \"garage_door_contact\"\nunlock_event_logged = true"
+  },
+  {
+    "name": "eval-new-roles-v1:guardian.requests:d498db63-3585-56c2-ade5-e351efd95f34:action",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "19:40 — garage door contact reports OPEN. An unlock event was recorded, authenticated by a registered key fob; no keypad code was entered. The unlock coincided with the arrival of a household phone. Door event log shows the previous contact 95 minutes earlier.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Kawakami cottage, 4 occupants. Home mode active: 3 phones on site, 1 inbound. One occupant's return from work was anticipated at roughly this hour.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "local_hour": 19,
+        "household_mode": "home",
+        "sensor": "garage_door_contact",
+        "door_state": "open",
+        "unlock_event_logged": true,
+        "keypad_code_used": false,
+        "phones_home": 3,
+        "phones_arriving": 1,
+        "minutes_since_last_door_event": 95
+      }
+    },
+    "question_key": "action",
+    "question_text": "How should this sensor event be handled?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Kawakami cottage, 4 occupants. Home mode active: 3 phones on site, 1 inbound. One occupant's return from work was anticipated at roughly this hour.\nObservation: 19:40 — garage door contact reports OPEN. An unlock event was recorded, authenticated by a registered key fob; no keypad code was entered. The unlock coincided with the arrival of a household phone. Door event log shows the previous contact 95 minutes earlier.\nFacts: door_state = \"open\"\nhousehold_mode = \"home\"\nkeypad_code_used = false\nlocal_hour = 19\nminutes_since_last_door_event = 95\nphones_arriving = 1\nphones_home = 3\nsensor = \"garage_door_contact\"\nunlock_event_logged = true",
+    "expected_premise_no_cues": "Context: Kawakami cottage, 4 occupants. Home mode active: 3 phones on site, 1 inbound. One occupant's return from work was anticipated at roughly this hour.\nObservation: 19:40 — garage door contact reports OPEN. An unlock event was recorded, authenticated by a registered key fob; no keypad code was entered. The unlock coincided with the arrival of a household phone. Door event log shows the previous contact 95 minutes earlier.\nFacts: door_state = \"open\"\nhousehold_mode = \"home\"\nkeypad_code_used = false\nlocal_hour = 19\nminutes_since_last_door_event = 95\nphones_arriving = 1\nphones_home = 3\nsensor = \"garage_door_contact\"\nunlock_event_logged = true"
+  },
+  {
+    "name": "eval-new-roles-v1:guardian.requests:13f4d69b-c42d-51c4-b958-c0cfa4cdc7ca:verdict",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "An email lands in my inbox from deals@quick-coupons.test, an address I don't have saved in my contacts. The note pitches a \"limited-time 40% off spring gear\" and points to a catalogue link on quick-coupons.test, a domain that's only been registered for 19 days. The pushy deadline language is there, though nothing in the message actually asks me to sign in or hand over payment details.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "channel": "email",
+        "sender_in_contacts": false,
+        "has_link": true,
+        "link_domain": "quick-coupons.test",
+        "link_domain_age_days": 19,
+        "pending_parcels": 0,
+        "pending_carrier": "none",
+        "asks_for_payment": false,
+        "asks_for_credentials": false,
+        "urgency_wording": true
+      }
+    },
+    "question_key": "verdict",
+    "question_text": "How should this incoming message be handled?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Observation: An email lands in my inbox from deals@quick-coupons.test, an address I don't have saved in my contacts. The note pitches a \"limited-time 40% off spring gear\" and points to a catalogue link on quick-coupons.test, a domain that's only been registered for 19 days. The pushy deadline language is there, though nothing in the message actually asks me to sign in or hand over payment details.\nFacts: asks_for_credentials = false\nasks_for_payment = false\nchannel = \"email\"\nhas_link = true\nlink_domain = \"quick-coupons.test\"\nlink_domain_age_days = 19\npending_carrier = \"none\"\npending_parcels = 0\nsender_in_contacts = false\nurgency_wording = true",
+    "expected_premise_no_cues": "Observation: An email lands in my inbox from deals@quick-coupons.test, an address I don't have saved in my contacts. The note pitches a \"limited-time 40% off spring gear\" and points to a catalogue link on quick-coupons.test, a domain that's only been registered for 19 days. The pushy deadline language is there, though nothing in the message actually asks me to sign in or hand over payment details.\nFacts: asks_for_credentials = false\nasks_for_payment = false\nchannel = \"email\"\nhas_link = true\nlink_domain = \"quick-coupons.test\"\nlink_domain_age_days = 19\npending_carrier = \"none\"\npending_parcels = 0\nsender_in_contacts = false\nurgency_wording = true"
+  },
+  {
+    "name": "eval-new-roles-v1:guardian.requests:13f4d69b-c42d-51c4-b958-c0cfa4cdc7ca:alert_user",
+    "observation": {
+      "slots": [
+        {
+          "slot": "observation",
+          "text": "An email lands in my inbox from deals@quick-coupons.test, an address I don't have saved in my contacts. The note pitches a \"limited-time 40% off spring gear\" and points to a catalogue link on quick-coupons.test, a domain that's only been registered for 19 days. The pushy deadline language is there, though nothing in the message actually asks me to sign in or hand over payment details.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "features": {
+        "channel": "email",
+        "sender_in_contacts": false,
+        "has_link": true,
+        "link_domain": "quick-coupons.test",
+        "link_domain_age_days": 19,
+        "pending_parcels": 0,
+        "pending_carrier": "none",
+        "asks_for_payment": false,
+        "asks_for_credentials": false,
+        "urgency_wording": true
+      }
+    },
+    "question_key": "alert_user",
+    "question_text": "Should the user be alerted about this item now?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Observation: An email lands in my inbox from deals@quick-coupons.test, an address I don't have saved in my contacts. The note pitches a \"limited-time 40% off spring gear\" and points to a catalogue link on quick-coupons.test, a domain that's only been registered for 19 days. The pushy deadline language is there, though nothing in the message actually asks me to sign in or hand over payment details.\nFacts: asks_for_credentials = false\nasks_for_payment = false\nchannel = \"email\"\nhas_link = true\nlink_domain = \"quick-coupons.test\"\nlink_domain_age_days = 19\npending_carrier = \"none\"\npending_parcels = 0\nsender_in_contacts = false\nurgency_wording = true",
+    "expected_premise_no_cues": "Observation: An email lands in my inbox from deals@quick-coupons.test, an address I don't have saved in my contacts. The note pitches a \"limited-time 40% off spring gear\" and points to a catalogue link on quick-coupons.test, a domain that's only been registered for 19 days. The pushy deadline language is there, though nothing in the message actually asks me to sign in or hand over payment details.\nFacts: asks_for_credentials = false\nasks_for_payment = false\nchannel = \"email\"\nhas_link = true\nlink_domain = \"quick-coupons.test\"\nlink_domain_age_days = 19\npending_carrier = \"none\"\npending_parcels = 0\nsender_in_contacts = false\nurgency_wording = true"
+  },
+  {
+    "name": "eval-new-roles-v1:guide.requests:008230da-133a-56aa-b66c-baefa5e8353e:should_interject",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Chalkcliff Coastal Trail, a 4.5 km fossil-and-tidepool headland walk with cliffside overlooks.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "journey",
+          "text": "What pulls Arjun here is ammonite fossils and the slow argument between sea and cliff face — coastal erosion, in other words. He tends to wave off elaboration while he's still moving, so brief nudges suit him best; save the longer talk for when he actually halts.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Eight minutes remain before the doors shut, and the main exit still lies a six-minute walk from wherever Arjun is standing right now.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "visitor",
+          "kind": "visitor",
+          "spatial": {
+            "position": [
+              12000,
+              4000,
+              0
+            ],
+            "units": "mm",
+            "frame": "chalkcliff-geology-trail"
+          }
+        },
+        {
+          "id": "bench-north",
+          "kind": "bench",
+          "attributes": {
+            "distance_m": 15,
+            "sheltered": true
+          }
+        }
+      ],
+      "features": {
+        "weather": "drizzle",
+        "crowd_level_bp": 3500,
+        "speed_start_mm_s": 1100,
+        "speed_now_mm_s": 950,
+        "minutes_since_seated": 20,
+        "distance_walked_m": 1200,
+        "closes_in_min": 8,
+        "secs_since_last_guide_utterance": 200
+      }
+    },
+    "question_key": "should_interject",
+    "question_text": "Should the guide speak to the visitor now, without being asked?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Eight minutes remain before the doors shut, and the main exit still lies a six-minute walk from wherever Arjun is standing right now.\nJourney: What pulls Arjun here is ammonite fossils and the slow argument between sea and cliff face — coastal erosion, in other words. He tends to wave off elaboration while he's still moving, so brief nudges suit him best; save the longer talk for when he actually halts.\nFacts: closes_in_min = 8\ncrowd_level_bp = 3500\ndistance_walked_m = 1200\nminutes_since_seated = 20\nsecs_since_last_guide_utterance = 200\nspeed_now_mm_s = 950\nspeed_start_mm_s = 1100\nweather = \"drizzle\"\nEntity: visitor (visitor) at [12000, 4000, 0] mm in chalkcliff-geology-trail\nEntity: bench-north (bench) {\"distance_m\": 15, \"sheltered\": true}\nPersona: A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.\nWorld: Chalkcliff Coastal Trail, a 4.5 km fossil-and-tidepool headland walk with cliffside overlooks.",
+    "expected_premise_no_cues": "Context: Eight minutes remain before the doors shut, and the main exit still lies a six-minute walk from wherever Arjun is standing right now.\nJourney: What pulls Arjun here is ammonite fossils and the slow argument between sea and cliff face — coastal erosion, in other words. He tends to wave off elaboration while he's still moving, so brief nudges suit him best; save the longer talk for when he actually halts.\nFacts: closes_in_min = 8\ncrowd_level_bp = 3500\ndistance_walked_m = 1200\nminutes_since_seated = 20\nsecs_since_last_guide_utterance = 200\nspeed_now_mm_s = 950\nspeed_start_mm_s = 1100\nweather = \"drizzle\"\nEntity: visitor (visitor) at [12000, 4000, 0] mm in chalkcliff-geology-trail\nEntity: bench-north (bench) {\"distance_m\": 15, \"sheltered\": true}\nPersona: A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.\nWorld: Chalkcliff Coastal Trail, a 4.5 km fossil-and-tidepool headland walk with cliffside overlooks."
+  },
+  {
+    "name": "eval-new-roles-v1:guide.requests:008230da-133a-56aa-b66c-baefa5e8353e:next_step",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Chalkcliff Coastal Trail, a 4.5 km fossil-and-tidepool headland walk with cliffside overlooks.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "journey",
+          "text": "What pulls Arjun here is ammonite fossils and the slow argument between sea and cliff face — coastal erosion, in other words. He tends to wave off elaboration while he's still moving, so brief nudges suit him best; save the longer talk for when he actually halts.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Eight minutes remain before the doors shut, and the main exit still lies a six-minute walk from wherever Arjun is standing right now.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "visitor",
+          "kind": "visitor",
+          "spatial": {
+            "position": [
+              12000,
+              4000,
+              0
+            ],
+            "units": "mm",
+            "frame": "chalkcliff-geology-trail"
+          }
+        },
+        {
+          "id": "bench-north",
+          "kind": "bench",
+          "attributes": {
+            "distance_m": 15,
+            "sheltered": true
+          }
+        }
+      ],
+      "features": {
+        "weather": "drizzle",
+        "crowd_level_bp": 3500,
+        "speed_start_mm_s": 1100,
+        "speed_now_mm_s": 950,
+        "minutes_since_seated": 20,
+        "distance_walked_m": 1200,
+        "closes_in_min": 8,
+        "secs_since_last_guide_utterance": 200
+      }
+    },
+    "question_key": "next_step",
+    "question_text": "What should the guide do next?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Eight minutes remain before the doors shut, and the main exit still lies a six-minute walk from wherever Arjun is standing right now.\nJourney: What pulls Arjun here is ammonite fossils and the slow argument between sea and cliff face — coastal erosion, in other words. He tends to wave off elaboration while he's still moving, so brief nudges suit him best; save the longer talk for when he actually halts.\nFacts: closes_in_min = 8\ncrowd_level_bp = 3500\ndistance_walked_m = 1200\nminutes_since_seated = 20\nsecs_since_last_guide_utterance = 200\nspeed_now_mm_s = 950\nspeed_start_mm_s = 1100\nweather = \"drizzle\"\nEntity: visitor (visitor) at [12000, 4000, 0] mm in chalkcliff-geology-trail\nEntity: bench-north (bench) {\"distance_m\": 15, \"sheltered\": true}\nPersona: A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.\nWorld: Chalkcliff Coastal Trail, a 4.5 km fossil-and-tidepool headland walk with cliffside overlooks.",
+    "expected_premise_no_cues": "Context: Eight minutes remain before the doors shut, and the main exit still lies a six-minute walk from wherever Arjun is standing right now.\nJourney: What pulls Arjun here is ammonite fossils and the slow argument between sea and cliff face — coastal erosion, in other words. He tends to wave off elaboration while he's still moving, so brief nudges suit him best; save the longer talk for when he actually halts.\nFacts: closes_in_min = 8\ncrowd_level_bp = 3500\ndistance_walked_m = 1200\nminutes_since_seated = 20\nsecs_since_last_guide_utterance = 200\nspeed_now_mm_s = 950\nspeed_start_mm_s = 1100\nweather = \"drizzle\"\nEntity: visitor (visitor) at [12000, 4000, 0] mm in chalkcliff-geology-trail\nEntity: bench-north (bench) {\"distance_m\": 15, \"sheltered\": true}\nPersona: A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.\nWorld: Chalkcliff Coastal Trail, a 4.5 km fossil-and-tidepool headland walk with cliffside overlooks."
+  },
+  {
+    "name": "eval-new-roles-v1:guide.requests:d23bf11c-cf93-5af9-a368-c3c63a1ea795:should_interject",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Velvet Mill Textile Museum, a restored 19th-century jacquard weaving hall with working looms.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "journey",
+          "text": "On file for Claire: a real passion for mechanical loom engineering and for natural dye recipes. Stone flooring is the limit — about an hour of it and she's worn out.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Standing at the Jacquard Punch-Card Loom, Claire and their companion are locked into an animated back-and-forth, now 45 seconds in. No urgency flagged.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "visitor",
+          "kind": "visitor",
+          "spatial": {
+            "position": [
+              12000,
+              4000,
+              0
+            ],
+            "units": "mm",
+            "frame": "velvet-textile-archive"
+          }
+        },
+        {
+          "id": "companion-1",
+          "kind": "companion"
+        },
+        {
+          "id": "poi_jacquard",
+          "kind": "poi",
+          "attributes": {
+            "name": "Jacquard Punch-Card Loom"
+          }
+        }
+      ],
+      "features": {
+        "weather": "light_breeze",
+        "crowd_level_bp": 6500,
+        "conversation_active": true,
+        "companion_talking": false,
+        "conversation_run_s": 45,
+        "voice_activity_bp": 7800,
+        "secs_since_last_guide_utterance": 180
+      }
+    },
+    "question_key": "should_interject",
+    "question_text": "Should the guide speak to the visitor now, without being asked?",
+    "max_lines": 2,
+    "expected_cues": [],
+    "expected_focus": [],
+    "expected_premise": "Context: Standing at the Jacquard Punch-Card Loom, Claire and their companion are locked into an animated back-and-forth, now 45 seconds in. No urgency flagged.\nJourney: On file for Claire: a real passion for mechanical loom engineering and for natural dye recipes. Stone flooring is the limit — about an hour of it and she's worn out.\nFacts: companion_talking = false\nconversation_active = true\nconversation_run_s = 45\ncrowd_level_bp = 6500\nsecs_since_last_guide_utterance = 180\nvoice_activity_bp = 7800\nweather = \"light_breeze\"\nEntity: visitor (visitor) at [12000, 4000, 0] mm in velvet-textile-archive\nEntity: companion-1 (companion)\nEntity: poi_jacquard (poi) {\"name\": \"Jacquard Punch-Card Loom\"}\nPersona: A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.\nWorld: Velvet Mill Textile Museum, a restored 19th-century jacquard weaving hall with working looms.",
+    "expected_premise_no_cues": "Context: Standing at the Jacquard Punch-Card Loom, Claire and their companion are locked into an animated back-and-forth, now 45 seconds in. No urgency flagged.\nJourney: On file for Claire: a real passion for mechanical loom engineering and for natural dye recipes. Stone flooring is the limit — about an hour of it and she's worn out.\nFacts: companion_talking = false\nconversation_active = true\nconversation_run_s = 45\ncrowd_level_bp = 6500\nsecs_since_last_guide_utterance = 180\nvoice_activity_bp = 7800\nweather = \"light_breeze\"\nEntity: visitor (visitor) at [12000, 4000, 0] mm in velvet-textile-archive\nEntity: companion-1 (companion)\nEntity: poi_jacquard (poi) {\"name\": \"Jacquard Punch-Card Loom\"}\nPersona: A quiet, courteous on-device guide that speaks only when it adds value and respects visitor pacing.\nWorld: Velvet Mill Textile Museum, a restored 19th-century jacquard weaving hall with working looms."
+  },
+  {
+    "name": "eval-new-roles-v1:companion.requests:5c5cd86a-f665-53d7-b128-0d28566159ea:remember_aside",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Nadia runs a small blown-glass studio in Port Vale; kiln annealing keeps her up late and she guards 00:00-08:30 sleep.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Rowan, a calm on-device companion. Remembers what the user chooses to share, keeps replies grounded, and avoids unsolicited nagging.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "memory",
+          "text": "Notes on file already: Nadia's quiet hours run 00:00-08:00, and she's been working through wrist physio exercises.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "Chat landing at 18:35, so evening time for her.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "observation",
+          "text": "Nadia messages: \"Haha, the corner cafe was out of oat milk again today so I took black coffee instead.\"",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "user-nadia-v1",
+          "kind": "person",
+          "attributes": {
+            "name": "Nadia",
+            "quiet_hours": "00:00-08:00"
+          }
+        }
+      ],
+      "features": {
+        "local_minute": 35,
+        "utc_offset_min": 0,
+        "quiet_hours_start_hour": 0,
+        "quiet_hours_end_hour": 8,
+        "local_hour": 18,
+        "days_since_last_chat": 2,
+        "user_reply_latency_s": 120
+      }
+    },
+    "question_key": "remember_aside",
+    "question_text": "How important is it to remember this passing remark?",
+    "max_lines": 2,
+    "expected_cues": [
+      "local_hour is outside quiet hours"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: local_hour is outside quiet hours\nContext: Chat landing at 18:35, so evening time for her.\nObservation: Nadia messages: \"Haha, the corner cafe was out of oat milk again today so I took black coffee instead.\"\nFacts: days_since_last_chat = 2\nlocal_hour = 18\nlocal_minute = 35\nquiet_hours_end_hour = 8\nquiet_hours_start_hour = 0\nuser_reply_latency_s = 120\nutc_offset_min = 0\nEntity: user-nadia-v1 (person) {\"name\": \"Nadia\", \"quiet_hours\": \"00:00-08:00\"}\nPersona: Rowan, a calm on-device companion. Remembers what the user chooses to share, keeps replies grounded, and avoids unsolicited nagging.\nMemory: Notes on file already: Nadia's quiet hours run 00:00-08:00, and she's been working through wrist physio exercises.\nWorld: Nadia runs a small blown-glass studio in Port Vale; kiln annealing keeps her up late and she guards 00:00-08:30 sleep.",
+    "expected_premise_no_cues": "Context: Chat landing at 18:35, so evening time for her.\nObservation: Nadia messages: \"Haha, the corner cafe was out of oat milk again today so I took black coffee instead.\"\nFacts: days_since_last_chat = 2\nlocal_hour = 18\nlocal_minute = 35\nquiet_hours_end_hour = 8\nquiet_hours_start_hour = 0\nuser_reply_latency_s = 120\nutc_offset_min = 0\nEntity: user-nadia-v1 (person) {\"name\": \"Nadia\", \"quiet_hours\": \"00:00-08:00\"}\nPersona: Rowan, a calm on-device companion. Remembers what the user chooses to share, keeps replies grounded, and avoids unsolicited nagging.\nMemory: Notes on file already: Nadia's quiet hours run 00:00-08:00, and she's been working through wrist physio exercises.\nWorld: Nadia runs a small blown-glass studio in Port Vale; kiln annealing keeps her up late and she guards 00:00-08:30 sleep."
+  },
+  {
+    "name": "eval-new-roles-v1:companion.requests:5b0b4419-8b5d-5515-a17d-c3fa9d3cb6aa:response_mode",
+    "observation": {
+      "slots": [
+        {
+          "slot": "world",
+          "text": "Callum monitors snowmelt gauges across Highburn Valley and turns off alerts during 21:00-06:00 rest.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "persona",
+          "text": "Linden, an on-device personal companion. Plain-spoken, steady, respects stated quiet hours and boundaries, and never pushes.",
+          "provenance": "synthetic",
+          "locale": "en",
+          "static": true
+        },
+        {
+          "slot": "memory",
+          "text": "When Callum gets overwhelmed, he tends to shut down, and he's told me before that if he says he needs quiet, I should keep my replies short.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "context",
+          "text": "There's an open thread running at 09:10, and Callum's message just came through.",
+          "provenance": "synthetic",
+          "locale": "en"
+        },
+        {
+          "slot": "observation",
+          "text": "Callum writes that the trip out to aunt Maeve's orchard wore him out, that he's too spent to chat, but he wanted to make sure I knew he made it home okay.",
+          "provenance": "synthetic",
+          "locale": "en"
+        }
+      ],
+      "entities": [
+        {
+          "id": "user-callum-v1",
+          "kind": "person",
+          "attributes": {
+            "name": "Callum",
+            "quiet_hours": "21:00-06:00"
+          }
+        }
+      ],
+      "features": {
+        "local_minute": 10,
+        "utc_offset_min": -240,
+        "quiet_hours_start_hour": 21,
+        "quiet_hours_end_hour": 6,
+        "local_hour": 9,
+        "days_since_last_chat": 2,
+        "user_reply_latency_s": 35
+      }
+    },
+    "question_key": "response_mode",
+    "question_text": "Which way should the companion's next reply lean?",
+    "max_lines": 2,
+    "expected_cues": [
+      "local_hour is outside quiet hours"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: local_hour is outside quiet hours\nContext: There's an open thread running at 09:10, and Callum's message just came through.\nObservation: Callum writes that the trip out to aunt Maeve's orchard wore him out, that he's too spent to chat, but he wanted to make sure I knew he made it home okay.\nFacts: days_since_last_chat = 2\nlocal_hour = 9\nlocal_minute = 10\nquiet_hours_end_hour = 6\nquiet_hours_start_hour = 21\nuser_reply_latency_s = 35\nutc_offset_min = -240\nEntity: user-callum-v1 (person) {\"name\": \"Callum\", \"quiet_hours\": \"21:00-06:00\"}\nPersona: Linden, an on-device personal companion. Plain-spoken, steady, respects stated quiet hours and boundaries, and never pushes.\nMemory: When Callum gets overwhelmed, he tends to shut down, and he's told me before that if he says he needs quiet, I should keep my replies short.\nWorld: Callum monitors snowmelt gauges across Highburn Valley and turns off alerts during 21:00-06:00 rest.",
+    "expected_premise_no_cues": "Context: There's an open thread running at 09:10, and Callum's message just came through.\nObservation: Callum writes that the trip out to aunt Maeve's orchard wore him out, that he's too spent to chat, but he wanted to make sure I knew he made it home okay.\nFacts: days_since_last_chat = 2\nlocal_hour = 9\nlocal_minute = 10\nquiet_hours_end_hour = 6\nquiet_hours_start_hour = 21\nuser_reply_latency_s = 35\nutc_offset_min = -240\nEntity: user-callum-v1 (person) {\"name\": \"Callum\", \"quiet_hours\": \"21:00-06:00\"}\nPersona: Linden, an on-device personal companion. Plain-spoken, steady, respects stated quiet hours and boundaries, and never pushes.\nMemory: When Callum gets overwhelmed, he tends to shut down, and he's told me before that if he says he needs quiet, I should keep my replies short.\nWorld: Callum monitors snowmelt gauges across Highburn Valley and turns off alerts during 21:00-06:00 rest."
+  }
+]
