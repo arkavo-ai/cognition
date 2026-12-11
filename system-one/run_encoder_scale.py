@@ -107,8 +107,10 @@ def run_train_arm(
     out_dir: pathlib.Path,
     stage2_train_targets: pathlib.Path,
     stage2_held_targets: pathlib.Path,
+    predict_dev: bool = False,
 ) -> pathlib.Path:
-    if (out_dir / "summary.json").exists() and (out_dir / "dev-predictions-int8.jsonl").exists():
+    expected_pred = "dev-predictions-int8.jsonl" if predict_dev else "heldout-predictions-int8.jsonl"
+    if (out_dir / "summary.json").exists() and (out_dir / expected_pred).exists():
         print(f"[skip] {arm} seed={seed} already finished in {out_dir}", flush=True)
         return out_dir
 
@@ -148,6 +150,8 @@ def run_train_arm(
         "--quant-bits", "8",
         "--seed", str(seed),
     ]
+    if predict_dev:
+        cmd.append("--predict-dev")
     print(f"\n>>> Training {arm} ({cfg['repo']}, lr={cfg['lr']}) seed={seed} -> {out_dir}", flush=True)
     subprocess.run(cmd, check=True)
     return out_dir
@@ -207,7 +211,10 @@ def main() -> int:
         for sd in args.seeds:
             rname = f"{args.run_prefix}{arm}-s{sd}"
             rdir = runs_root / rname
-            run_train_arm(arm, cfg, sd, rdir, args.stage2_train_targets, args.stage2_held_targets)
+            run_train_arm(
+                arm, cfg, sd, rdir, args.stage2_train_targets, args.stage2_held_targets,
+                predict_dev=not args.val_only,
+            )
             s_json = json.loads((rdir / "summary.json").read_text())
             hq = s_json["heldout_quant"]
             role_agrees = [v["agree"] for v in hq.get("by_role", {}).values()]
