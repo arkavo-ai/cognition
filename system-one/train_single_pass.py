@@ -537,6 +537,59 @@ def predict(model: SinglePassSystemOne, rows: list[dict], name: str, out_path: p
     model.train()
 
 
+def build_eval_schedule(total_steps: int, eval_checkpoints: int) -> set[int]:
+    """Return exact sorted set of `min(total_steps, max(1, eval_checkpoints))` evenly spaced steps ending at `total_steps`."""
+    n = min(max(1, int(total_steps)), max(1, int(eval_checkpoints)))
+    return {int(round(i * total_steps / n)) for i in range(1, n + 1)}
+
+
+def load_and_blend_soft_targets(
+    train_rows: list[dict],
+    soft_path: pathlib.Path,
+    alpha: float,
+    *,
+    require_full_coverage: bool = True,
+) -> int:
+    """Validate and blend soft teacher probabilities into `train_rows` in place."""
+    if not (0.0 <= alpha <= 1.0) or not math.isfinite(alpha):
+        raise ValueError(f"soft_blend_alpha must be finite in [0, 1], got {alpha!r}")
+    smap: dict[tuple[str, str], tuple[np.ndarray, list[str] | None]] = {}
+    for lineno, line in enumerate(soft_path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        sr = json.loads(line)
+        key = (sr["request_id"], sr["key"])
+        if key in smap:
+            raise ValueError(f"Duplicate soft target for {key} at {soft_path}:{lineno}")
+        sp = np.asarray(sr["probs"], dtype=np.float64)
+        if sp.ndim != 1 or sp.size == 0 or not np.all(np.isfinite(sp)) or np.any(sp < 0.0) or float(sp.sum()) <= 0.0:
+            raise ValueError(f"Invalid soft probability vector for {key} at {soft_path}:{lineno}")
+        sp = (sp / float(sp.sum())).astype(np.float32)
+        opt_ids = sr.get("option_ids")
+        smap[key] = (sp, list(opt_ids) if opt_ids is not None else None)
+
+    blended_cnt = 0
+    missing: list[tuple[str, str]] = []
+    for r in train_rows:
+        key = (r["request_id"], r["key"])
+        entry = smap.get(key)
+        if entry is None:
+            missing.append(key)
+            continue
+        sp, opt_ids = entry
+        if len(sp) != len(r["option_ids"]):
+            raise ValueError(f"Soft target length mismatch for {key}: got {len(sp)}, expected {len(r['option_ids'])}")
+        if opt_ids is not None and opt_ids != r["option_ids"]:
+            raise ValueError(f"Soft target option_ids order mismatch for {key}: got {opt_ids}, expected {r['option_ids']}")
+        k = len(sp)
+        r["target"][:k] = (1.0 - alpha) * r["target"][:k] + alpha * sp
+        r["target"][:k] /= max(float(r["target"][:k].sum()), 1e-8)
+        blended_cnt += 1
+    if require_full_coverage and missing:
+        raise ValueError(f"Incomplete soft-target coverage: missing {len(missing)}/{len(train_rows)} rows (first={missing[0]})")
+    return blended_cnt
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default="microsoft/xtremedistil-l6-h256-uncased")
@@ -615,21 +668,8 @@ def main() -> int:
     ]
 
     if args.soft_blend_targets is not None:
-        smap: dict[tuple[str, str], np.ndarray] = {}
-        for line in args.soft_blend_targets.read_text().splitlines():
-            if not line.strip():
-                continue
-            sr = json.loads(line)
-            smap[(sr["request_id"], sr["key"])] = np.asarray(sr["probs"], dtype=np.float32)
-        blended_cnt = 0
         alpha = float(args.soft_blend_alpha)
-        for r in train_rows:
-            sp = smap.get((r["request_id"], r["key"]))
-            if sp is not None and len(sp) == len(r["option_ids"]):
-                k = len(sp)
-                r["target"][:k] = (1.0 - alpha) * r["target"][:k] + alpha * sp
-                r["target"][:k] /= max(float(r["target"][:k].sum()), 1e-8)
-                blended_cnt += 1
+        blended_cnt = load_and_blend_soft_targets(train_rows, args.soft_blend_targets, alpha, require_full_coverage=True)
         print(f"  [soft-blend] blended {blended_cnt}/{len(train_rows)} unique train rows (alpha={alpha:.2f})", flush=True)
 
     unique_train_rows = len(train_rows)
@@ -703,23 +743,23 @@ def main() -> int:
     )
 
     args.out.mkdir(parents=True, exist_ok=True)
-    best, best_epoch, log = float("inf"), -1, []
+    best, best_epoch, best_step, log = float("inf"), -1, 0, []
     started = time.time()
     steps_per_epoch = math.ceil(len(train_rows) / args.batch)
     if args.max_steps > 0:
         total_steps = int(args.max_steps)
-        eval_every = max(1, total_steps // max(1, args.eval_checkpoints))
+        eval_steps = build_eval_schedule(total_steps, args.eval_checkpoints)
         n_epochs = math.ceil(total_steps / max(1, steps_per_epoch))
     else:
         total_steps = max(1, args.epochs * steps_per_epoch)
-        eval_every = 0
+        eval_steps = set()
         n_epochs = args.epochs
     warmup_steps = max(1, int(0.1 * total_steps))
     step = 0
     eval_idx = 0
 
     def _run_eval(tag_idx: int, t_start: float) -> None:
-        nonlocal best, best_epoch
+        nonlocal best, best_epoch, best_step
         mx.clear_cache()
         h = evaluate(model, held_rows, with_cv_temp=True)
         if args.select_by == "cv_char_select":
@@ -738,14 +778,14 @@ def main() -> int:
             flush=True,
         )
         if crit < best:
-            best, best_epoch = crit, tag_idx
+            best, best_epoch, best_step = crit, tag_idx, step
             model.save_weights(str(args.out / "best.safetensors"))
 
-    shuf_rng = rng if args.shuffle_options else None
+    shuf_rng = np.random.default_rng(args.seed + 100_003) if args.shuffle_options else None
     print(f"SINGLE-PASS {args.repo} ({total_params:,} params, T={args.max_tokens}, unique={unique_train_rows}, train={len(train_rows)}, val={len(held_rows)}, shuf={args.shuffle_options}, total_steps={total_steps})", flush=True)
     t_ep = time.time()
     for epoch in range(n_epochs):
-        if eval_every == 0:
+        if not eval_steps:
             t_ep = time.time()
         order = rng.permutation(len(train_rows))
         for i in range(0, len(order), args.batch):
@@ -766,11 +806,11 @@ def main() -> int:
             mx.eval(model.parameters(), opt.state)
             if step % 25 == 0:
                 mx.clear_cache()
-            if eval_every > 0 and (step % eval_every == 0 or step == total_steps):
+            if eval_steps and step in eval_steps:
                 _run_eval(eval_idx, t_ep)
                 eval_idx += 1
                 t_ep = time.time()
-        if eval_every == 0:
+        if not eval_steps:
             _run_eval(epoch, t_ep)
         if step >= total_steps:
             break
@@ -808,6 +848,7 @@ def main() -> int:
         "quant_bits": args.quant_bits,
         "quant_size_mib": round(size_mib, 2),
         "best_epoch": best_epoch,
+        "best_step": best_step,
         "select_by": args.select_by,
         "heldout_select_criterion": round(best, 4),
         "heldout": fp32_h,

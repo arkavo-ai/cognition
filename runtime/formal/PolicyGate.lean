@@ -11,9 +11,11 @@
 
 namespace Arkavo.Cognition.PolicyGate
 
-/-- Nine deterministic boolean predicates (1:1 with `torg-core` inputs). -/
+/-- Ten deterministic boolean predicates (1:1 with `runtime/policy_gate.py` & `torg-core` inputs;
+    Swift `DeterministicPolicyGate.swift` adds two runtime context guards: `key_matches` and `quiet_hours_ok`). -/
 structure PolicyPredicates where
   effectValid          : Bool
+  outcomeValid         : Bool
   withinDeadline       : Bool
   actionNotForbidden   : Bool
   choiceInOptions      : Bool
@@ -27,6 +29,7 @@ structure PolicyPredicates where
 /-- AND-reduction circuit matching `DeterministicPolicyGate.evaluate`. -/
 def gateAllowed (p : PolicyPredicates) : Bool :=
   p.effectValid &&
+  p.outcomeValid &&
   p.withinDeadline &&
   p.actionNotForbidden &&
   p.choiceInOptions &&

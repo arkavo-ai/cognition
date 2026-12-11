@@ -504,6 +504,47 @@ def main() -> int:
     check("SinglePassSystemOne collate(shuffle_rng) shuffles Choice & Noul while keeping Score strictly ordinal",
           score_unchanged and choice_permuted and noul_permuted)
 
+    # 7c. Step-matched eval schedule exact count & soft-target loader integrity validation
+    check("build_eval_schedule delivers exact checkpoint count including terminal step",
+          TSP.build_eval_schedule(100, 6) == {17, 33, 50, 67, 83, 100}
+          and len(TSP.build_eval_schedule(10, 6)) == 6 and 10 in TSP.build_eval_schedule(10, 6)
+          and TSP.build_eval_schedule(4, 6) == {1, 2, 3, 4})
+    with tempfile.TemporaryDirectory() as td:
+        tdp = pathlib.Path(td)
+        ok_p = tdp / "ok.jsonl"
+        ok_p.write_text(json.dumps({
+            "request_id": "sp-test-1", "key": "next_action",
+            "option_ids": ["a", "b", "c"], "probs": [0.2, 0.5, 0.3],
+        }) + "\n")
+        row_cp = dict(sp_row, target=sp_row["target"].copy())
+        n_blended = TSP.load_and_blend_soft_targets([row_cp], ok_p, alpha=0.5)
+        check("load_and_blend_soft_targets validates option_ids and blends probabilities",
+              n_blended == 1 and np.allclose(row_cp["target"][:3], [0.6, 0.25, 0.15], atol=1e-5))
+        bad_order_p = tdp / "bad_order.jsonl"
+        bad_order_p.write_text(json.dumps({
+            "request_id": "sp-test-1", "key": "next_action",
+            "option_ids": ["c", "b", "a"], "probs": [0.2, 0.5, 0.3],
+        }) + "\n")
+        bad_dup_p = tdp / "bad_dup.jsonl"
+        bad_dup_p.write_text(ok_p.read_text() + ok_p.read_text())
+        bad_nan_p = tdp / "bad_nan.jsonl"
+        bad_nan_p.write_text(json.dumps({
+            "request_id": "sp-test-1", "key": "next_action",
+            "option_ids": ["a", "b", "c"], "probs": [-0.1, 0.6, 0.5],
+        }) + "\n")
+        def _raises(fn) -> bool:
+            try:
+                fn()
+                return False
+            except ValueError:
+                return True
+        check("load_and_blend_soft_targets rejects bad option order, duplicates, negative probs, bad alpha, missing rows",
+              _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], bad_order_p, 0.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], bad_dup_p, 0.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], bad_nan_p, 0.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], ok_p, 1.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy()), noul_shuf_row], ok_p, 0.5)))
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 

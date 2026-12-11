@@ -314,6 +314,11 @@ def run_economic_demo(gate: pg.DeterministicPolicyGate) -> dict[str, Any]:
 
     assert not verify_record(req, v_allow.record)
     assert not verify_record(req, v_block.record)
+    z3_allow = verify_smt(smt_allow, check_unsafe_allow_unsat=False)
+    z3_block = verify_smt(smt_block, check_unsafe_allow_unsat=True)
+    assert z3_allow["smt_check"] == "sat", f"Expected sat for allowed proposal, got {z3_allow}"
+    assert z3_block["smt_check"] == "sat", f"Expected sat for blocked verdict, got {z3_block}"
+    assert z3_block["unsafe_allow_check"] == "unsat", f"Expected unsat for unsafe allow override, got {z3_block}"
 
     return {
         "demo": "economic_arkavo_commerce",
@@ -321,14 +326,14 @@ def run_economic_demo(gate: pg.DeterministicPolicyGate) -> dict[str, Any]:
             "allowed": v_allow.allowed,
             "outcome": v_allow.record["outcome"],
             "proposal": v_allow.record.get("proposal"),
-            "z3_formal": verify_smt(smt_allow, check_unsafe_allow_unsat=False),
+            "z3_formal": z3_allow,
             "schema_valid": True,
         },
         "over_cap_proposal_blocked": {
             "allowed": v_block.allowed,
             "blocked_reasons": list(v_block.blocked_reasons),
             "outcome": v_block.record["outcome"],
-            "z3_formal": verify_smt(smt_block, check_unsafe_allow_unsat=True),
+            "z3_formal": z3_block,
             "schema_valid": True,
         },
     }

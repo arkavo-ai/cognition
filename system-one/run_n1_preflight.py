@@ -4,9 +4,9 @@ Subcommands:
   - `order-eval`: Step 1 — evaluate prompt option-order sensitivity on existing trained N1 seeds
     (reverse + 3 random permutations of Choice & Noul options; Score kept ordinal).
   - `error-analysis`: Step 2A — per-key Choice error analysis on `dialogue_intent` and `trust_shift`
-    plus 3-seed N1 probability ensemble headroom check on frozen 5-role val (n=1,889).
-  - `ensemble-distill`: Step 2B — distill 3-seed N1 ensemble soft probabilities (blended with
-    ground-truth Ergo-DAT targets) into a single N1 student and evaluate on frozen 5-role val.
+    plus strictly out-of-fold 3-seed N1 raw-probability ensemble headroom check on frozen 5-role val.
+  - `train-suite`: Steps 1–3 — train & evaluate shuffled, fixed-T self-distilled, and clean-MIT
+    MiniLM-L6-H384 3-seed arms with provenance-validated soft-target caching.
 """
 from __future__ import annotations
 
@@ -15,8 +15,10 @@ import collections
 import hashlib
 import json
 import math
+import os
 import pathlib
 import random
+import subprocess
 import sys
 from typing import Any
 
@@ -26,7 +28,6 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 E2B = ROOT / "datasets" / "e2b-s1"
-SV0 = ROOT / "experiments" / "system-one-2026-12-09" / "runs" / "synth-v0"
 N1_RUNS = ROOT / "experiments" / "week3-n1-singlepass-2026-12-12" / "runs"
 OUT_ROOT = ROOT / "experiments" / "week4-n1-preflight-2026-12-12"
 
@@ -311,9 +312,7 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
     }
 
     for arm in args.arms:
-        seed_logits = []
         seed_probs = []
-        seed_cal_probs = []
         rows_ref = None
         tgts_ref = None
         raw_lens = None
@@ -331,21 +330,12 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
             tgts_ref = tgts
             m = TSP.score_from_logits(lg, tgts, rows_ref)
             cv = TSP.fit_cv_temps(lg, tgts, rows_ref)
-            temps = cv["temps"]
-            # Build raw and temp-scaled probability matrices
             p_raw = np.zeros_like(lg)
-            p_cal = np.zeros_like(lg)
             for i, r in enumerate(rows_ref):
                 k = len(r["option_ids"])
                 z = lg[i, :k] - lg[i, :k].max()
                 p_raw[i, :k] = np.exp(z) / np.exp(z).sum()
-                pname = {0: "noul", 1: "choice", 2: "score"}[r["primitive"]]
-                t_val = temps.get(pname, 1.0)
-                zc = (lg[i, :k] / t_val) - (lg[i, :k] / t_val).max()
-                p_cal[i, :k] = np.exp(zc) / np.exp(zc).sum()
-            seed_logits.append(lg)
             seed_probs.append(p_raw)
-            seed_cal_probs.append(p_cal)
             single_metrics.append({
                 "seed": sd,
                 "raw_select": round(m["select"], 4),
@@ -357,17 +347,12 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
             })
 
         assert rows_ref is not None and tgts_ref is not None and raw_lens is not None
-        # Ensemble 1: average calibrated probabilities -> log-probs
-        ens_p = np.mean(seed_cal_probs, axis=0)
+        # Strictly out-of-fold ensemble evaluation: average raw seed probabilities first,
+        # then apply a single 5-fold situation-grouped CV temperature calibration.
+        ens_p = np.mean(seed_probs, axis=0)
         ens_lg = np.where(ens_p > 0, np.log(np.maximum(ens_p, 1e-12)), -1e9)
         m_ens = TSP.score_from_logits(ens_lg, tgts_ref, rows_ref)
         cv_ens = TSP.fit_cv_temps(ens_lg, tgts_ref, rows_ref)
-
-        # Ensemble 2: average raw probabilities
-        ens_p_raw = np.mean(seed_probs, axis=0)
-        ens_lg_raw = np.where(ens_p_raw > 0, np.log(np.maximum(ens_p_raw, 1e-12)), -1e9)
-        m_ens_raw = TSP.score_from_logits(ens_lg_raw, tgts_ref, rows_ref)
-        cv_ens_raw = TSP.fit_cv_temps(ens_lg_raw, tgts_ref, rows_ref)
 
         # Detailed per-key Choice error analysis on character stage2-heldout (using 3-seed avg probs + single-seed avg)
         focus_keys = ("dialogue_intent", "trust_shift", "commit_flag", "ambient_topic", "next_action", "goal_status")
@@ -433,7 +418,7 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
                         ms.append(abs(med - tgt))
                     mae_single.append(float(np.mean(ms)))
                 mae_ens = float(np.mean([
-                    abs(int(np.searchsorted(np.cumsum(ens_p_raw[i, :len(rows_ref[i]["option_ids"])]), 0.5 - 1e-9)) - int(tgts_ref[i, :len(rows_ref[i]["option_ids"])].argmax()))
+                    abs(int(np.searchsorted(np.cumsum(ens_p[i, :len(rows_ref[i]["option_ids"])]), 0.5 - 1e-9)) - int(tgts_ref[i, :len(rows_ref[i]["option_ids"])].argmax()))
                     for i in idxs
                 ]))
                 mae_extra = {"single_seed_mae_mean": round(float(np.mean(mae_single)), 4), "ensemble_raw_mae": round(mae_ens, 4)}
@@ -467,7 +452,7 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
                 "choice_agree": round(float(np.mean([x["choice_agree"] for x in single_metrics])), 4),
                 "char_choice_agree": round(float(np.mean([x["char_choice_agree"] for x in single_metrics])), 4),
             },
-            "ensemble_3seed_cal_probs": {
+            "ensemble_3seed_raw_probs": {
                 "raw_select": round(m_ens["select"], 4),
                 "cvT_select": round(cv_ens["select"], 4),
                 "cvT_char_select": round(cv_ens["character_select"], 4),
@@ -479,18 +464,10 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
                 "macro_acc": round(m_ens["macro_acc"], 4),
                 "score_mae": round(m_ens["score_mae"], 4),
             },
-            "ensemble_3seed_raw_probs": {
-                "raw_select": round(m_ens_raw["select"], 4),
-                "cvT_select": round(cv_ens_raw["select"], 4),
-                "cvT_char_select": round(cv_ens_raw["character_select"], 4),
-                "cvT_choice_nll": round(cv_ens_raw["choice_nll"], 4),
-                "choice_agree": round(m_ens_raw["choice_agree"], 4),
-                "char_choice_agree": round(m_ens_raw["character_only"]["choice_agree"], 4),
-            },
             "per_key_diagnostics": key_diag,
         }
         sm = out["arms"][arm]["single_seed_means"]
-        em = out["arms"][arm]["ensemble_3seed_cal_probs"]
+        em = out["arms"][arm]["ensemble_3seed_raw_probs"]
         print(
             f"=== {arm} ===\n"
             f"  single mean: cvT={sm['cvT_select']:.4f} char_cvT={sm['cvT_char_select']:.4f} "
@@ -515,8 +492,6 @@ def cmd_error_analysis(args: argparse.Namespace) -> int:
     print(f"Wrote {out_path}")
     return 0
 
-
-import subprocess
 
 EV0 = ROOT / "datasets" / "eval-new-roles-v0"
 EV1 = ROOT / "datasets" / "eval-new-roles-v1"
@@ -642,14 +617,31 @@ def _build_ensemble_soft_targets(
     seeds: list[int],
     max_tokens: int,
     distill_temp: float,
-    out_jsonl: pathlib.Path,
+    out_dir: pathlib.Path,
 ) -> pathlib.Path:
-    """Compute temperature-softened 3-seed N1 ensemble probabilities on the unique training split."""
-    if out_jsonl.exists():
-        print(f"[skip] soft targets already exist at {out_jsonl}", flush=True)
-        return out_jsonl
+    """Compute fixed-T ensemble soft probabilities on the unique training split with provenance-checked caching."""
     tr_reqs = list(RHE.TRAIN_REQS)
     tr_tgts = [E2B / "stage2-train-ergo-dat.targets.jsonl", *RHE.TRAIN_TGTS[1:]]
+    teacher_ckpts = {
+        f"s{sd}": _sha256_file(W4_RUNS / f"{teacher_arm}-s{sd}" / "best.safetensors")
+        for sd in seeds
+    }
+    manifest = {
+        "teacher_arm": teacher_arm,
+        "seeds": list(seeds),
+        "teacher_ckpts_sha256": teacher_ckpts,
+        "max_tokens": int(max_tokens),
+        "distill_temp": float(distill_temp),
+        "train_targets_sha256": {p.name: _sha256_file(p) for p in tr_tgts},
+    }
+    prov_digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+    seeds_tag = "_".join(str(s) for s in seeds)
+    out_jsonl = out_dir / f"{teacher_arm}_s{seeds_tag}_T{distill_temp:.2f}_{prov_digest}_soft_targets.jsonl"
+    manifest_path = out_jsonl.with_suffix(".manifest.json")
+    if out_jsonl.exists() and manifest_path.exists():
+        if json.loads(manifest_path.read_text(encoding="utf-8")) == manifest:
+            print(f"[skip] verified soft targets already exist at {out_jsonl}", flush=True)
+            return out_jsonl
     all_probs = []
     rows_ref = None
     for sd in seeds:
@@ -669,12 +661,22 @@ def _build_ensemble_soft_targets(
     assert rows_ref is not None
     ens_p = np.mean(all_probs, axis=0)
     out_jsonl.parent.mkdir(parents=True, exist_ok=True)
-    with out_jsonl.open("w") as f:
+    tmp_jsonl = out_jsonl.with_suffix(".jsonl.tmp")
+    with tmp_jsonl.open("w", encoding="utf-8") as f:
         for i, r in enumerate(rows_ref):
             k = len(r["option_ids"])
             probs = ens_p[i, :k]
             probs = probs / max(float(probs.sum()), 1e-8)
-            f.write(json.dumps({"request_id": r["request_id"], "key": r["key"], "probs": [round(float(x), 6) for x in probs]}) + "\n")
+            f.write(json.dumps({
+                "request_id": r["request_id"],
+                "key": r["key"],
+                "option_ids": r["option_ids"],
+                "probs": [round(float(x), 6) for x in probs],
+            }) + "\n")
+    os.replace(tmp_jsonl, out_jsonl)
+    tmp_manifest = manifest_path.with_suffix(".json.tmp")
+    tmp_manifest.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp_manifest, manifest_path)
     print(f"Wrote {len(rows_ref)} ensemble soft targets -> {out_jsonl}", flush=True)
     return out_jsonl
 
@@ -738,8 +740,7 @@ def cmd_train_suite(args: argparse.Namespace) -> int:
         if "distill_from_arm" in cfg:
             t_arm = cfg["distill_from_arm"]
             soft_path = _build_ensemble_soft_targets(
-                t_arm, args.seeds, cfg["max_tokens"], cfg.get("distill_temp", 1.5),
-                W4_RUNS / f"{t_arm}_ensemble_soft_targets.jsonl",
+                t_arm, args.seeds, cfg["max_tokens"], cfg.get("distill_temp", 2.5), W4_RUNS,
             )
         seed_recs = []
         for sd in args.seeds:
@@ -794,6 +795,8 @@ def cmd_train_suite(args: argparse.Namespace) -> int:
             arr = np.array(vals, dtype=np.float64)
             return {"mean": round(float(arr.mean()), 4), "std": round(float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0, 4)}
 
+        v0_vals = [r["eval_v0_int8"]["choice"] for r in seed_recs if r.get("eval_v0_int8")]
+        v1_vals = [r["eval_v1_int8"]["choice"] for r in seed_recs if r.get("eval_v1_int8")]
         summary["arms"][arm] = {
             "config": cfg,
             "seeds": seed_recs,
@@ -809,10 +812,14 @@ def cmd_train_suite(args: argparse.Namespace) -> int:
                     "val_char_choice_agree", "val_char_noul_agree", "val_char_score_mae_med",
                 )
             },
-            "eval_v0_choice_mean": round(float(np.mean([r["eval_v0_int8"]["choice"] for r in seed_recs if r["eval_v0_int8"]])), 4),
-            "eval_v1_choice_mean": round(float(np.mean([r["eval_v1_int8"]["choice"] for r in seed_recs if r["eval_v1_int8"]])), 4),
+            "eval_v0_choice_mean": round(float(np.mean(v0_vals)), 4) if v0_vals else None,
+            "eval_v1_choice_mean": round(float(np.mean(v1_vals)), 4) if v1_vals else None,
             "key_agree_mean": {
-                k: round(float(np.mean([r["key_agree"][k] for r in seed_recs if r["key_agree"].get(k) is not None])), 4)
+                k: (
+                    round(float(np.mean(kvals)), 4)
+                    if (kvals := [r["key_agree"][k] for r in seed_recs if r["key_agree"].get(k) is not None])
+                    else None
+                )
                 for k in ("goal_status", "commit_flag", "dialogue_intent", "ambient_topic", "should_speak", "should_update_goals", "trust_shift", "next_action")
             },
             "order_eval_mean": (

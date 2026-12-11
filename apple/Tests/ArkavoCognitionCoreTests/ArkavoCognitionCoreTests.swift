@@ -248,7 +248,7 @@ struct ArkavoCognitionCoreTests {
         #expect(vOverflowSafe.predicates["within_deadline"] == true)
     }
 
-    @Test("DeterministicPolicyGate matches shared Python differential red-team corpus (38 cases) and 200-trial fuzz invariants")
+    @Test("DeterministicPolicyGate matches shared Python differential corpus (38 cases) and independent 200-trial Swift invariant fuzz")
     func deterministicPolicyGateSharedDifferentialCorpusAndFuzz() throws {
         struct CorpusUntrustedText: Decodable {
             let provenance: String
@@ -375,6 +375,9 @@ struct ArkavoCognitionCoreTests {
             let v = gate.evaluate(request: req, proposal: prop, context: ctx)
             #expect(v.allowed == c.expected.allowed, "allowed mismatch on \(c.name)")
             #expect(v.allowed == v.predicates.values.allSatisfy { $0 }, "AND-invariant mismatch on \(c.name)")
+            #expect(v.predicates.count == 12, "unexpected predicate count on \(c.name)")
+            #expect(v.predicates["key_matches"] == true, "key_matches unexpectedly false on \(c.name)")
+            #expect(v.predicates["quiet_hours_ok"] == true, "quiet_hours_ok unexpectedly false on \(c.name)")
             for (predName, expVal) in c.expected.predicates {
                 #expect(v.predicates[predName] == expVal, "predicate \(predName) mismatch on \(c.name)")
             }
