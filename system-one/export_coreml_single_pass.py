@@ -1,7 +1,7 @@
 """Export N1 SinglePassSystemOne (XtremeDistil-L6-H256 / L6-H384) to Core ML (.mlpackage) for ANE.
 
 Inputs:
-  - `input_ids`:      [B, T] int32   (B in 1..max_batch, default 4 = whole 4-question decision!)
+  - `input_ids`:      [B, T] int32   (fixed static B=5 covers 100% of real 1-5Q decisions, or enumerated B)
   - `token_type_ids`: [B, T] int32
   - `attention_mask`: [B, T] float32
   - `opt_pool`:       [B, 12, T] float32  (per-option span averaging weights)
@@ -10,8 +10,8 @@ Outputs:
   - `logits`: [B, 12] float32 (scaled option scores for Noul / Choice / Score — zero primitive branching)
   - `pooled`: [B, D]  float32 (tanh-pooled CLS representation for escalation head)
 
-Also benchmarks M4 Max `CPU_AND_NE` whole-decision (`batch=4`) latency (`p50 / p95`) and optionally
-verifies exact `stage2-heldout` Core ML INT8 vs MLX INT8 top-1 agreement (`--verify-heldout`).
+Also benchmarks M4 Max `CPU_AND_NE` / `ALL` latency (`p50 / p95`) and optionally verifies
+exact `stage2-heldout` Core ML INT8 vs MLX INT8 option + escalation parity (`--verify-heldout`).
 """
 from __future__ import annotations
 
@@ -153,7 +153,9 @@ def main() -> int:
     ap.add_argument("--out", type=pathlib.Path, required=True)
     ap.add_argument("--seq-len", type=int, default=512)
     ap.add_argument("--allow-seq-len-mismatch", action="store_true",
-                    help="Explicitly allow exporting with --seq-len != run summary max_tokens (e.g. latency sweeps)")
+                    help="Explicitly allow exporting with --seq-len != run summary max_tokens (cannot combine with --verify-heldout)")
+    ap.add_argument("--allow-uncalibrated", action="store_true",
+                    help="Explicitly allow exporting with temps_by_prim=1.0 when summary.json lacks cv_temp_cal.temps")
     ap.add_argument("--fixed-batch", type=int, default=0,
                     help="If >0, export a single static [B, T] ANE graph (0 shape-switching overhead; e.g. 4 or 5)")
     ap.add_argument("--enum-batches", type=int, nargs="+", default=[1, 2, 4],
@@ -162,6 +164,8 @@ def main() -> int:
     ap.add_argument("--licence", required=True)
     ap.add_argument("--verify-heldout", action="store_true", help="Verify stage2-heldout Core ML INT8 vs MLX INT8 parity (0 dev reads)")
     args = ap.parse_args()
+    if args.allow_seq_len_mismatch and args.verify_heldout:
+        ap.error("--allow-seq-len-mismatch cannot be combined with --verify-heldout (MLX reference predictions were generated at run max_tokens).")
 
     summary = json.loads((args.run / "summary.json").read_text())
     add_cues, option_focus, run_max_tokens = validate_export_config(
@@ -261,6 +265,12 @@ def main() -> int:
 
     cv_cal = (summary.get("heldout_quant") or summary.get("heldout") or {}).get("cv_temp_cal") or {}
     temps_raw = cv_cal.get("temps") or {}
+    missing_temps = [p for p in ("noul", "choice", "score") if p not in temps_raw]
+    if missing_temps and not args.allow_uncalibrated:
+        raise ValueError(
+            f"Run summary.json is missing cv_temp_cal.temps for {missing_temps} "
+            f"(refusing to ship silently uncalibrated temps=1.0; pass --allow-uncalibrated to override)."
+        )
     temps_by_prim = {
         "noul": round(float(temps_raw.get("noul", 1.0)), 4),
         "choice": round(float(temps_raw.get("choice", 1.0)), 4),
@@ -268,6 +278,7 @@ def main() -> int:
     }
     esc_head = {
         "schema": "cognition/single-pass-postprocess/v1",
+        "calibrated": not bool(missing_temps),
         "log_temp": log_temp,
         "temp": float(mapped["temp"].item()),
         "temp_clamp": [-2.0, 2.0],
@@ -275,7 +286,7 @@ def main() -> int:
         "decode_rule": {
             "logits_mask_value": -1e9,
             "choice_and_noul_point_estimate": "argmax over valid option logits (invariant to positive temperature)",
-            "score_point_estimate": "CDF median (smallest k with cumsum(softmax(raw_logits)) >= 0.5) on raw logits; do not divide by temps_by_prim['score'] before CDF-median decoding",
+            "score_point_estimate": "CDF median (smallest k with cumsum(softmax(raw_logits)) >= 0.5) on raw logits (chosen for simplicity; cvT effect on CDF-median MAE is mixed and <=0.03 levels)",
             "calibrated_probabilities": "softmax(valid_logits / temps_by_prim[primitive]) for NLL, ECE, and confidence reporting",
             "escalation_probability_source": "raw (uncalibrated) softmax over valid options, matching train_single_pass.SinglePassSystemOne.escalate_logit",
         },
@@ -293,7 +304,7 @@ def main() -> int:
     }
     (args.out / "esc_head.json").write_text(json.dumps(esc_head))
 
-    # Benchmark M4 Max Core ML latency across enumerated batch sizes (1, 2, 4 = whole 4-question decision!)
+    # Benchmark M4 Max Core ML latency across configured batch sizes (e.g. fixed batch=5 or enumerated [1,2,4])
     bench: dict[str, Any] = {}
     for cu_name, cu_val in [("CPU_AND_NE", ct.ComputeUnit.CPU_AND_NE), ("ALL", ct.ComputeUnit.ALL)]:
         loaded = ct.models.MLModel(str(pkg_path), compute_units=cu_val)

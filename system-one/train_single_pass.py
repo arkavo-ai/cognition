@@ -417,7 +417,7 @@ def score_from_logits(logits: np.ndarray, tgts: np.ndarray, rows: list[dict]) ->
 
 
 def fit_cv_temps(logits: np.ndarray, tgts: np.ndarray, rows: list[dict], folds: int = 5) -> dict[str, Any]:
-    """5-fold situation-grouped CV per-primitive temperature scaling (ratified §8.2 selection metric)."""
+    """5-fold situation-grouped CV per-primitive temperature scaling (§8.2 selection metric)."""
     rids = sorted({r["request_id"] for r in rows})
     rng = random.Random(42)
     rng.shuffle(rids)

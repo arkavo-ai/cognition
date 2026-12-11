@@ -222,7 +222,10 @@ def main() -> None:
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--arms", nargs="+", default=None, help="optional subset of arm names to run")
+    ap.add_argument("--eval-dev", action="store_true", help="Required opt-in: this legacy Week-2 runner predicts and scores frozen character.key.jsonl")
     args = ap.parse_args()
+    if not args.eval_dev:
+        ap.error("Legacy Week-2 dev-scoring script refuses to run without explicit --eval-dev (character dev is frozen; use run_encoder_scale.py or run_n1_benchmark.py for val-only runs).")
 
     out_root = pathlib.Path(args.out_root)
     runs_root = out_root / "runs"

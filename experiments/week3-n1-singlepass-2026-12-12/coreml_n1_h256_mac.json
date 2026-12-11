@@ -83,7 +83,7 @@
     "real_whole_decision_p50_ms": 21.67,
     "real_whole_decision_p95_ms": 22.34
   },
-  "winning_t448_b5_s1_export": {
+  "t448_b5_s1_export": {
     "source_run": "experiments/week3-n1-singlepass-2026-12-12/runs/sp_h256_t448_lr2e4-s1",
     "weights_sha256": "b607e361c92bfcc15567e006c8a79e8fa33d883876479696d66b0738c924a8b6",
     "package": "sp_l6_h256_b5_t448_int8.mlpackage",

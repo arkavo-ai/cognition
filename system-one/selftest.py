@@ -414,6 +414,24 @@ def main() -> int:
     check("SinglePassSystemOne ANE split-bilinear head matches concatenated Linear(3D->H)",
           float(np.abs(np.array(cat_out) - np.array(split_out)).max()) < 1e-5)
 
+    # Escalation head NumPy mirror parity against SinglePassSystemOne.escalate_logit
+    import math as _math
+    z_np = sp_l1.astype(np.float64)
+    z_np = z_np - z_np.max()
+    p_np = np.exp(z_np) / np.exp(z_np).sum()
+    ent_np = float(-(p_np * np.log(np.maximum(p_np, 1e-6))).sum() / _math.log(max(len(p_np), 2)))
+    sp_sorted = np.sort(p_np)
+    feat_np = np.concatenate([np.array([ent_np, sp_sorted[-1], sp_sorted[-1] - sp_sorted[-2]]), np.array(sp_pl[0], dtype=np.float64)])
+    w1_np = np.array(sp_model.esc_fc1.weight, dtype=np.float64)
+    b1_np = np.array(sp_model.esc_fc1.bias, dtype=np.float64)
+    w2_np = np.array(sp_model.esc_fc2.weight, dtype=np.float64)
+    b2_np = np.array(sp_model.esc_fc2.bias, dtype=np.float64)
+    h_np = w1_np @ feat_np + b1_np
+    h_gelu = 0.5 * h_np * (1.0 + np.vectorize(_math.erf)(h_np / _math.sqrt(2.0)))
+    esc_np = float((w2_np @ h_gelu + b2_np).squeeze())
+    check("SinglePassSystemOne escalation head matches NumPy export formula",
+          abs(esc_np - float(sp_esc[0].item())) < 1e-5)
+
     # Score CDF-median decoding & L1-CDF ordinal monotonicity
     sc_row = {
         "request_id": "sc-1", "key": "trust_shift", "role": "character",
