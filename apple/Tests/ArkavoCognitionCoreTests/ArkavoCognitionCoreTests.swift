@@ -609,11 +609,20 @@ struct ArkavoCognitionCoreTests {
             == [ANETileSlice(start: 0, realCount: 1, batchCount: 1)])
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 2, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
             == [ANETileSlice(start: 0, realCount: 2, batchCount: 2)])
-        // 3 -> 4 auto-pad on ANE, stays 3 when padBatch3To4=false
-        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
+        // 3 -> 4 auto-pad default aligns with tileSize == 4; tileSize == 12 stays unpadded by default
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4)
             == [ANETileSlice(start: 0, realCount: 3, batchCount: 4)])
+        #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 12)
+            == [ANETileSlice(start: 0, realCount: 3, batchCount: 3)])
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 3, tileSize: 4, padPartialTiles: false, padBatch3To4: false)
             == [ANETileSlice(start: 0, realCount: 3, batchCount: 3)])
+        // Default padBatch3To4 policy helper: true strictly for .cpuAndNeuralEngine + tileSize == 4
+        #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndNeuralEngine, tileSize: 4) == true)
+        #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndNeuralEngine, tileSize: 12) == false)
+        #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndNeuralEngine, tileSize: 2) == false)
+        #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .all, tileSize: 4) == false)
+        #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuOnly, tileSize: 4) == false)
+        #expect(CoreMLSystemOneEngine.defaultPadBatch3To4(computeUnits: .cpuAndGPU, tileSize: 4) == false)
         // 7 -> [4, 3->4]
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 7, tileSize: 4, padPartialTiles: false, padBatch3To4: true)
             == [ANETileSlice(start: 0, realCount: 4, batchCount: 4), ANETileSlice(start: 4, realCount: 3, batchCount: 4)])
@@ -732,6 +741,16 @@ struct ArkavoCognitionCoreTests {
             )
         }
 
+        // Throwing validation on undersized Core ML output multi-array (never traps with OOB read)
+        let smallArr = try MLMultiArray(shape: [2], dataType: .float32)
+        smallArr[0] = 1.25
+        smallArr[1] = -0.5
+        let okVals = try CoreMLPairScoringBackend.readDoubles(from: smallArr, count: 2)
+        #expect(abs(okVals[0] - 1.25) < 1e-6 && abs(okVals[1] + 0.5) < 1e-6)
+        #expect(throws: CoreMLSystemOneError.invalidOutputShape(expected: 4, actual: 2)) {
+            _ = try CoreMLPairScoringBackend.readDoubles(from: smallArr, count: 4)
+        }
+
         // 3. backendLabel & .mlmodelc freshness/fallback discovery
         #expect(CoreMLSystemOneEngine.backendLabel(for: .cpuAndNeuralEngine) == "coreml-ane")
         #expect(CoreMLSystemOneEngine.backendLabel(for: .cpuOnly) == "coreml-cpu")
@@ -751,6 +770,135 @@ struct ArkavoCognitionCoreTests {
         let int8Pkg = tmpDir.appendingPathComponent("h256_base_int8.mlpackage")
         try FileManager.default.createDirectory(at: int8Pkg, withIntermediateDirectories: true)
         #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: "h256_base_int8.mlpackage").lastPathComponent == "h256_base_int8.mlpackage")
+    }
+
+    @Test("SystemOnePremiseBuilder matches Python train_nli.py Checks/Focus/slots parity and powers decideBatch(request:)")
+    func systemOnePremiseBuilderParityAndDecideBatchRequest() async throws {
+        // Exact Python golden vector covering all 6 format_numeric_cues branches, canonical slot bucketing,
+        // entity spatial/attributes (including unescaped '/'), witness, history, and Focus line retrieval.
+        let obs = SystemOneObservation(
+            slots: [
+                SystemOneSlot(slot: "offer", text: "Seller asks 180000 for rare chronometer."),
+                SystemOneSlot(slot: "goal", text: "Stay below budget and inspect seller strikes.\nCheck chronometer warranty before purchase."),
+                SystemOneSlot(slot: "state", text: "Negotiation round 3"),
+                SystemOneSlot(slot: "other", text: "Quiet mode active"),
+            ],
+            features: [
+                "char_count": .int(310),
+                "limit_chars": .int(280),
+                "amount_minor": .int(180000),
+                "budget_remaining_minor": .int(150000),
+                "owner_ceiling_minor": .int(170000),
+                "seller_prices_minor": .array([.int(195000), .int(180000)]),
+                "local_hour": .int(23),
+                "quiet_hours_start_hour": .int(22),
+                "quiet_hours_end_hour": .int(7),
+                "strike_count": .int(3),
+                "ban_review_threshold_strikes": .int(3),
+                "dwell_s": .double(42.5),
+                "reading_time_est_s": .int(40),
+                "verified": .bool(true),
+            ],
+            entities: [
+                SystemOneEntity(
+                    id: "seller_1",
+                    kind: "vendor",
+                    spatial: SystemOneEntitySpatial(frame: "market", units: "m", position: [.int(1), .int(2), .int(0)]),
+                    attributes: ["trust": .double(0.75), "tag": .string("a/b")]
+                )
+            ],
+            witness: ["cam_1", "audio_1"],
+            history: [SystemOneHistoryEntry(action: "counter_offer", outcome: "rejected")]
+        )
+
+        let built = SystemOnePremiseBuilder.buildPremise(
+            observation: obs,
+            questionKey: "purchase_decision",
+            questionText: "Should the agent inspect chronometer warranty before purchase?"
+        )
+        let expectedPython = "Checks: char_count exceeds limit_chars (310 vs 280); amount exceeds budget by 20% (within 40% negotiate band); seller latest price exceeds owner ceiling; local_hour is inside quiet hours; strike_count reaches ban_review_threshold; dwell_s finished panel (42.5s vs 40s)\nFocus:\nCheck chronometer warranty before purchase.\nContext: Negotiation round 3\nQuiet mode active\nObservation: Seller asks 180000 for rare chronometer.\nJourney: Stay below budget and inspect seller strikes.\nCheck chronometer warranty before purchase.\nFacts: amount_minor = 180000\nban_review_threshold_strikes = 3\nbudget_remaining_minor = 150000\nchar_count = 310\ndwell_s = 42.5\nlimit_chars = 280\nlocal_hour = 23\nowner_ceiling_minor = 170000\nquiet_hours_end_hour = 7\nquiet_hours_start_hour = 22\nreading_time_est_s = 40\nseller_prices_minor = [195000, 180000]\nstrike_count = 3\nverified = true\nEntity: seller_1 (vendor) at [1, 2, 0] m in market {\"tag\": \"a/b\", \"trust\": 0.75}\nPerceived: cam_1, audio_1\nHistory: counter_offer -> rejected"
+        #expect(built == expectedPython)
+
+        // Verify optional golden fixture corpus parity when ARKAVO_PREMISE_GOLDEN_JSON is provided
+        if let goldenPath = ProcessInfo.processInfo.environment["ARKAVO_PREMISE_GOLDEN_JSON"],
+           FileManager.default.fileExists(atPath: goldenPath) {
+            struct GoldenFixture: Decodable {
+                let name: String
+                let observation: SystemOneObservation
+                let question_key: String
+                let question_text: String
+                let expected_cues: [String]
+                let expected_focus: [String]
+                let expected_premise: String
+            }
+            let data = try Data(contentsOf: URL(fileURLWithPath: goldenPath))
+            let fixtures = try JSONDecoder().decode([GoldenFixture].self, from: data)
+            #expect(!fixtures.isEmpty)
+            for fx in fixtures {
+                let cues = SystemOnePremiseBuilder.formatNumericCues(from: fx.observation)
+                #expect(cues == fx.expected_cues, "cues mismatch for \(fx.name)")
+                let slots = SystemOnePremiseBuilder.canonicalSlots(from: fx.observation)
+                let focus = SystemOnePremiseBuilder.extractFocusLines(
+                    slots: slots,
+                    questionKey: fx.question_key,
+                    questionText: fx.question_text
+                )
+                #expect(focus == fx.expected_focus, "focus mismatch for \(fx.name)")
+                let prem = SystemOnePremiseBuilder.buildPremise(
+                    observation: fx.observation,
+                    questionKey: fx.question_key,
+                    questionText: fx.question_text
+                )
+                #expect(prem == fx.expected_premise, "premise mismatch for \(fx.name)")
+            }
+        }
+
+        // Verify CoreMLSystemOneEngine.decideBatch(request:) builds per-question Focus premises end-to-end
+        let vocab = [
+            "[PAD]", "[UNK]", "[CLS]", "[SEP]",
+            "checks", "focus", "chronometer", "warranty", "purchase", "seller", "budget",
+            "buy", "pass", "negotiate", "yes", "no", "inspect", "strikes",
+        ].joined(separator: "\n")
+        let tok = WordPieceTokenizer(vocabText: vocab)
+        let esc = EscalationHeadWeights(
+            logTemp: 0.0, temp: 1.0,
+            escFc1Weight: [[0.1, -0.2, 0.3, 0.1, 0.1, 0.1, 0.1]],
+            escFc1Bias: [0.0],
+            escFc2Weight: [[0.5]],
+            escFc2Bias: [0.0]
+        )
+        let mock = MockPairScoringBackend()
+        let eng = CoreMLSystemOneEngine(
+            backend: mock, tokenizer: tok, escHead: esc,
+            seqLen: 64, noulPaired: true, aneTileSize: 4
+        )
+        let req = SystemOneRequest(
+            requestID: "req-1",
+            observation: obs,
+            questions: [
+                SystemOneQuestion(
+                    key: "purchase_decision",
+                    questionText: "inspect chronometer warranty before purchase",
+                    options: [
+                        SystemOneOption(id: "buy", text: "buy"),
+                        SystemOneOption(id: "negotiate", text: "negotiate"),
+                        SystemOneOption(id: "pass", text: "pass"),
+                    ]
+                ),
+                SystemOneQuestion(
+                    key: "should_speak",
+                    questionText: "inspect seller strikes",
+                    options: [],
+                    isNoul: true
+                ),
+            ]
+        )
+        let decs = try await eng.decideBatch(request: req)
+        #expect(decs.count == 2)
+        #expect(decs[0].key == "purchase_decision")
+        #expect(decs[1].key == "should_speak")
+        // 3 + 2 = 5 pairs -> [4, 1] ANE tiles
+        #expect(mock.recordedBatches == [4, 1])
     }
 
     private static func makeSyntheticJPEG(width: Int, height: Int) throws -> Data {

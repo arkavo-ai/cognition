@@ -1,0 +1,96 @@
+{
+  "provider": "hf-router:Amazon-FMR/Ergo:wafer",
+  "min_samples": 2,
+  "train_ergo_dat": {
+    "base_targets": "datasets/e2b-s1/stage2-train-ergo-da.targets.jsonl",
+    "out_targets": "datasets/e2b-s1/stage2-train-ergo-dat.targets.jsonl",
+    "out_sha256": "94b03bd7c6d03a3858262ee7f778d783880e98d5f2b2ba2d3e33018f5c005b07",
+    "min_samples": 2,
+    "pred_files": [
+      "datasets/e2b-s1/rebalanced/stage2-all-trust-shift.ergo.pred.jsonl"
+    ],
+    "pred_total_cost_usd": 1.5981,
+    "keys": {
+      "trust_shift": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 797,
+          "2_of_3_partial": 5,
+          "lt2_invalid": 1
+        },
+        "replaced": 539,
+        "matched_previously_eligible": 479,
+        "rescued_previously_ineligible": 60,
+        "missing_fallback": 1,
+        "split_votes": 187,
+        "split_rate": 0.3469,
+        "ties_broken_first_opt": 3,
+        "matched_old_dist": {
+          "same": 252,
+          "more": 139,
+          "less": 72,
+          "much_less": 16
+        },
+        "matched_new_dist": {
+          "more": 244,
+          "less": 119,
+          "same": 89,
+          "much_more": 14,
+          "much_less": 13
+        },
+        "all_new_dist": {
+          "more": 254,
+          "less": 136,
+          "same": 120,
+          "much_less": 15,
+          "much_more": 14
+        }
+      }
+    }
+  },
+  "heldout_ergo_dat": {
+    "base_targets": "datasets/e2b-s1/stage2-heldout-ergo-da.targets.jsonl",
+    "out_targets": "datasets/e2b-s1/stage2-heldout-ergo-dat.targets.jsonl",
+    "out_sha256": "43d1eb7056626a9894db7eed01dec596f6ad804a402c92804b60a8acd830a152",
+    "min_samples": 2,
+    "pred_files": [
+      "datasets/e2b-s1/rebalanced/stage2-all-trust-shift.ergo.pred.jsonl"
+    ],
+    "pred_total_cost_usd": 1.5981,
+    "keys": {
+      "trust_shift": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 797,
+          "2_of_3_partial": 5,
+          "lt2_invalid": 1
+        },
+        "replaced": 263,
+        "matched_previously_eligible": 229,
+        "rescued_previously_ineligible": 34,
+        "missing_fallback": 0,
+        "split_votes": 96,
+        "split_rate": 0.365,
+        "ties_broken_first_opt": 1,
+        "matched_old_dist": {
+          "same": 116,
+          "more": 69,
+          "less": 38,
+          "much_less": 6
+        },
+        "matched_new_dist": {
+          "more": 108,
+          "less": 69,
+          "same": 45,
+          "much_less": 4,
+          "much_more": 3
+        },
+        "all_new_dist": {
+          "more": 111,
+          "less": 83,
+          "same": 61,
+          "much_less": 5,
+          "much_more": 3
+        }
+      }
+    }
+  }
+}

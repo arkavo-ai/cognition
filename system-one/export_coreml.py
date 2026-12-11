@@ -117,6 +117,8 @@ def main() -> None:
     ap.add_argument("--seq-len", type=int, default=320)
     ap.add_argument("--max-batch", type=int, default=12)
     ap.add_argument("--no-int8", action="store_true", help="Keep FP16 weights instead of INT8 linear quantization")
+    ap.add_argument("--pkg-prefix", default=None, help="Output .mlpackage filename prefix (default: h256_base for L=6/H=256 else l{L}_h{H})")
+    ap.add_argument("--licence", default="MIT", help="Verified SPDX/licence string to record in manifest.json")
     args = ap.parse_args()
 
     summary = json.loads((args.run / "summary.json").read_text())
@@ -180,7 +182,11 @@ def main() -> None:
         mlmodel = cto.linear_quantize_weights(mlmodel, config=cto.OptimizationConfig(global_config=op_cfg))
 
     args.out.mkdir(parents=True, exist_ok=True)
-    pkg_name = "h256_base_fp16.mlpackage" if args.no_int8 else "h256_base_int8.mlpackage"
+    d = int(cfg["hidden_size"])
+    layers = int(cfg["num_hidden_layers"])
+    default_prefix = "h256_base" if (layers == 6 and d == 256) else f"l{layers}_h{d}"
+    prefix = args.pkg_prefix or default_prefix
+    pkg_name = f"{prefix}_fp16.mlpackage" if args.no_int8 else f"{prefix}_int8.mlpackage"
     pkg_path = args.out / pkg_name
     if pkg_path.exists():
         shutil.rmtree(pkg_path)
@@ -241,7 +247,10 @@ def main() -> None:
     manifest = {
         "schema": "cognition/system-one-coreml/v2" if noul_paired else "cognition/system-one-coreml/v1",
         "repo": repo,
-        "licence": "MIT",
+        "licence": args.licence,
+        "hidden_size": d,
+        "num_hidden_layers": layers,
+        "total_params": summary.get("total_params"),
         "package": pkg_name,
         "size_mib": size_mib,
         "seq_len": args.seq_len,

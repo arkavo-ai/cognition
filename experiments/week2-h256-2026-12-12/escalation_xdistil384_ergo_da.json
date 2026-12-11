@@ -1,0 +1,174 @@
+{
+  "s1_model": "xdistil384_lr1e4-s2",
+  "s1_preds": "experiments/week2-h256-2026-12-12/runs/xdistil384_lr1e4-s2/dev-predictions-int8.jsonl",
+  "dev_counts": {
+    "total": 1931,
+    "unanimous": 1428,
+    "split_votes": 503,
+    "ambiguity_base_rate": 0.2605
+  },
+  "escalation_signal_quality": {
+    "escalate_head": {
+      "auroc": 0.6042,
+      "auprc": 0.3106,
+      "at_95_recall": {
+        "target_recall": 0.95,
+        "achieved_recall": 0.9503,
+        "threshold": 0.39789,
+        "escalation_rate": 0.8674,
+        "base_rate": 0.2605,
+        "ratio_to_base_rate": 3.33,
+        "meets_1_3x_cap": false
+      }
+    },
+    "uncertainty_1_minus_max_p": {
+      "auroc": 0.6425,
+      "auprc": 0.3678,
+      "at_95_recall": {
+        "target_recall": 0.95,
+        "achieved_recall": 0.9503,
+        "threshold": 0.047,
+        "escalation_rate": 0.8348,
+        "base_rate": 0.2605,
+        "ratio_to_base_rate": 3.205,
+        "meets_1_3x_cap": false
+      }
+    },
+    "norm_entropy": {
+      "auroc": 0.6104,
+      "auprc": 0.3132,
+      "at_95_recall": {
+        "target_recall": 0.95,
+        "achieved_recall": 0.9503,
+        "threshold": 0.18348,
+        "escalation_rate": 0.8364,
+        "base_rate": 0.2605,
+        "ratio_to_base_rate": 3.211,
+        "meets_1_3x_cap": false
+      }
+    },
+    "combo_head_plus_uncert": {
+      "auroc": 0.6329,
+      "auprc": 0.3562,
+      "at_95_recall": {
+        "target_recall": 0.95,
+        "achieved_recall": 0.9503,
+        "threshold": 0.23468,
+        "escalation_rate": 0.8358,
+        "base_rate": 0.2605,
+        "ratio_to_base_rate": 3.209,
+        "meets_1_3x_cap": false
+      }
+    }
+  },
+  "selective_accuracy_vs_coverage": [
+    {
+      "coverage": 0.5,
+      "n_kept": 714,
+      "all_acc": 0.8838,
+      "choice_acc": 0.8628
+    },
+    {
+      "coverage": 0.65,
+      "n_kept": 928,
+      "all_acc": 0.8394,
+      "choice_acc": 0.8584
+    },
+    {
+      "coverage": 0.75,
+      "n_kept": 1071,
+      "all_acc": 0.8179,
+      "choice_acc": 0.8438
+    },
+    {
+      "coverage": 0.85,
+      "n_kept": 1214,
+      "all_acc": 0.7932,
+      "choice_acc": 0.8256
+    },
+    {
+      "coverage": 0.9,
+      "n_kept": 1285,
+      "all_acc": 0.7852,
+      "choice_acc": 0.8226
+    },
+    {
+      "coverage": 1.0,
+      "n_kept": 1428,
+      "all_acc": 0.7626,
+      "choice_acc": 0.8
+    }
+  ],
+  "escalate_frac": 0.15,
+  "escalated_unanimous_count": 214,
+  "system_two_arms": {
+    "e2b_s1_probes": {
+      "arm": "e2b_s1_probes",
+      "source": "experiments/baselines/e2b-s1-dev-rescored-2026-12-07/runs/e2b-s1-dev.jsonl",
+      "runtime": "E2B-S1 probes (on-disk dev predictions; ~41 ms p50 per probe on M4 Max)",
+      "questions_escalated": 214,
+      "valid_count": 214,
+      "valid_rate": 1.0,
+      "escalated_unanimous_benefit": {
+        "all_top1_with_s1_fallback": {
+          "s1_mean": 0.5888,
+          "s2_mean": 0.6028,
+          "delta": 0.014,
+          "ci95_lo": -0.0701,
+          "ci95_hi": 0.1028,
+          "n": 214
+        },
+        "choice_top1": {
+          "s1_mean": 0.6889,
+          "s2_mean": 0.7185,
+          "delta": 0.0296,
+          "ci95_lo": -0.0815,
+          "ci95_hi": 0.1333,
+          "n": 135
+        },
+        "noul_acc": {
+          "s1_mean": 0.6522,
+          "s2_mean": 0.4783,
+          "delta": -0.1739,
+          "ci95_lo": -0.4783,
+          "ci95_hi": 0.1304,
+          "n": 23
+        },
+        "score_mae": {
+          "s1_mean": 0.8036,
+          "s2_mean": 0.7143,
+          "delta": -0.0893,
+          "ci95_lo": -0.3571,
+          "ci95_hi": 0.1433,
+          "n": 56
+        }
+      },
+      "tiered_full_dev_1428": {
+        "choice_top1": {
+          "s1_mean": 0.8,
+          "s2_mean": 0.8056,
+          "delta": 0.0056,
+          "ci95_lo": -0.0153,
+          "ci95_hi": 0.025,
+          "n": 720
+        },
+        "noul_acc": {
+          "s1_mean": 0.8914,
+          "s2_mean": 0.8824,
+          "delta": -0.009,
+          "ci95_lo": -0.0249,
+          "ci95_hi": 0.0068,
+          "n": 442
+        },
+        "score_mae": {
+          "s1_mean": 0.5789,
+          "s2_mean": 0.5602,
+          "delta": -0.0188,
+          "ci95_lo": -0.0714,
+          "ci95_hi": 0.0301,
+          "n": 266
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "pack": "experiments/week2-h256-2026-12-12/packs/xdistil384-ergo-da-coreml",
+  "package": "l6_h384_int8.mlpackage",
+  "weights_sha256": "e265bfd47799975b739c1dad62bbd92c23366671ef149dbabd379cc25102f45e",
+  "model_mlmodel_sha256": "3bfc0650837bae6c70a15e32704f0736b21fd7a5afc2f4c6661dcf8098ef21c8",
+  "compute_unit_preference": "CPU_AND_NE",
+  "tile_batch": 4,
+  "pad_tiles": false,
+  "pad_batch3_to_4": true,
+  "questions_evaluated": 1424,
+  "missing_reference_rows": 0,
+  "top1_agree_count": 1395,
+  "top1_flips": 29,
+  "top1_agreement": 0.9796,
+  "mean_max_prob_diff": 0.0107,
+  "median_max_prob_diff": 0.0089,
+  "p50_ms": 14.05,
+  "p95_ms": 20.72,
+  "character_dev_parity": {
+    "pack": "experiments/week2-h256-2026-12-12/packs/xdistil384-ergo-da-coreml",
+    "package": "l6_h384_int8.mlpackage",
+    "weights_sha256": "e265bfd47799975b739c1dad62bbd92c23366671ef149dbabd379cc25102f45e",
+    "model_mlmodel_sha256": "3bfc0650837bae6c70a15e32704f0736b21fd7a5afc2f4c6661dcf8098ef21c8",
+    "compute_unit_preference": "CPU_AND_NE",
+    "tile_batch": 4,
+    "pad_tiles": false,
+    "pad_batch3_to_4": true,
+    "questions_evaluated": 1931,
+    "missing_reference_rows": 0,
+    "top1_agree_count": 1907,
+    "top1_flips": 24,
+    "top1_agreement": 0.9876,
+    "mean_max_prob_diff": 0.0103,
+    "median_max_prob_diff": 0.0085,
+    "p50_ms": 15.97,
+    "p95_ms": 20.58,
+    "out_preds": "experiments/week2-h256-2026-12-12/runs/xdistil384_lr1e4_s2_coreml_tile4_dev.pred.jsonl",
+    "out_preds_sha256": "b09ac02e1eef9234691a2621c0b8c0159ded8b355cb000608fa8807451b1b8b6"
+  },
+  "character_dev_coreml_int8_metrics": {
+    "choice": 0.8,
+    "noul": 0.8914,
+    "noul_brier": 0.0811,
+    "should_speak_acc": 0.7592,
+    "should_speak_brier": 0.1773,
+    "should_speak_auroc": 0.8455,
+    "score_mae": 0.5865,
+    "score_mae_median": 0.5677,
+    "nll": 0.8073,
+    "ece_top1": 0.1282
+  },
+  "character_dev_paired_vs_mlx_int8": {
+    "choice_top1": {
+      "n": 720,
+      "situations": 414,
+      "a": 0.8,
+      "b": 0.8,
+      "diff": 0.0,
+      "ci95": [
+        -0.006868131868131868,
+        0.007032348804500703
+      ]
+    },
+    "noul_acc": {
+      "n": 442,
+      "situations": 442,
+      "a": 0.8914027149321267,
+      "b": 0.8914027149321267,
+      "diff": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "noul_brier": {
+      "n": 442,
+      "situations": 442,
+      "a": 0.08109685472850679,
+      "b": 0.08014831,
+      "diff": 0.0009485447285067922,
+      "ci95": [
+        0.0004813911538460864,
+        0.0014169092081448092
+      ]
+    },
+    "score_mae_median": {
+      "n": 266,
+      "situations": 266,
+      "a": 0.5676691729323309,
+      "b": 0.5601503759398496,
+      "diff": 0.007518796992481258,
+      "ci95": [
+        -0.011278195488721804,
+        0.02631578947368421
+      ]
+    }
+  }
+}

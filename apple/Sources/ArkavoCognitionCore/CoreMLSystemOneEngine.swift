@@ -43,10 +43,9 @@ public struct SystemOneQuestion: Sendable, Equatable {
     public let questionText: String
     public let options: [SystemOneOption]
     public let isNoul: Bool
-    /// Optional caller-supplied per-question premise pass-through (e.g., pre-formatted `Focus:` text).
-    /// Swift does not yet port `build_premise_ids` / `extract_focus_lines` / `format_numeric_cues`
-    /// from `system-one/train_nli.py`. When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)``
-    /// uses the shared `premise` argument.
+    /// Optional caller-supplied per-question premise override (e.g., `Focus:` / `Checks:` text built by
+    /// ``SystemOnePremiseBuilder/buildPremise(observation:questionKey:questionText:addCues:slotOrder:)``).
+    /// When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)`` uses the shared `premise` argument.
     public let premise: String?
 
     public init(
@@ -122,7 +121,7 @@ internal protocol SystemOnePairScoringBackend: Sendable {
 }
 
 /// Core ML implementation of ``SystemOnePairScoringBackend`` with fast typed buffer extraction.
-private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unchecked Sendable {
+internal final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unchecked Sendable {
     private let model: MLModel
 
     init(model: MLModel) {
@@ -176,7 +175,7 @@ private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unch
 
     /// Reads contiguous 1D/2D `MLMultiArray` values via bounds-checked typed buffer pointers when strides
     /// are packed, avoiding per-element `NSNumber` boxing allocations.
-    private static func readDoubles(from arr: MLMultiArray, count: Int) throws -> [Double] {
+    internal static func readDoubles(from arr: MLMultiArray, count: Int) throws -> [Double] {
         guard arr.count >= count else {
             throw CoreMLSystemOneError.invalidOutputShape(expected: count, actual: arr.count)
         }
@@ -277,9 +276,7 @@ public actor CoreMLSystemOneEngine {
         let resolvedTile = max(1, min(aneTileSize ?? defaultTile, resolvedMaxBatch))
         self.aneTileSize = resolvedTile
         self.padPartialTiles = padPartialTiles
-        // Only enable 3->4 auto-padding by default on ANE batch-4 tiling; explicit untiled configs
-        // (e.g. aneTileSize: 12) remain true unpadded baselines unless padBatch3To4: true is passed.
-        self.padBatch3To4 = padBatch3To4 ?? (isANE && resolvedTile == 4)
+        self.padBatch3To4 = padBatch3To4 ?? Self.defaultPadBatch3To4(computeUnits: computeUnits, tileSize: resolvedTile)
 
         let vocabURL = packDirectory.appendingPathComponent("vocab.txt")
         let escURL = packDirectory.appendingPathComponent("esc_head.json")
@@ -324,22 +321,31 @@ public actor CoreMLSystemOneEngine {
         self.backendName = backendName
     }
 
+    /// Default `batch=3 -> 4` auto-padding policy: enabled strictly under `.cpuAndNeuralEngine` with
+    /// `tileSize == 4`, leaving explicit untiled configs (e.g. `aneTileSize: 12`) as true unpadded baselines.
+    public static func defaultPadBatch3To4(computeUnits: MLComputeUnits, tileSize: Int) -> Bool {
+        computeUnits == .cpuAndNeuralEngine && tileSize == 4
+    }
+
     /// Computes deterministic ANE dispatch tiles for `pairCount` option pairs.
     ///
     /// - Chunking by `tileSize` (default 4 on `.cpuAndNeuralEngine`) avoids the ~2x ANE cliff at
     ///   `batch >= 5` on A18 Pro and M1, and safely handles `pairCount > maxBatch`.
-    /// - When `padBatch3To4` is true, `realCount == 3` is padded to `batchCount = 4`, because
-    ///   `batch=4` is strictly faster than `batch=3` on both A18 Pro (`6.54` vs `8.16 ms`) and M1
-    ///   (`8.61` vs `12.50 ms`), while `batch=1` (`3.02 ms` on A18 Pro) and `batch=2` (`5.49 ms` on
-    ///   A18 Pro) stay unpadded unless `padPartialTiles` is explicitly requested.
+    /// - When `padBatch3To4` is `nil` (default), `3 -> 4` auto-padding applies iff `tileSize == 4`
+    ///   (matching ``defaultPadBatch3To4(computeUnits:tileSize:)`` for ANE batch-4 tiling). When
+    ///   explicitly `true`, `realCount == 3` is padded to `batchCount = 4` whenever `tileSize >= 4`,
+    ///   because `batch=4` is strictly faster than `batch=3` on both A18 Pro (`6.54` vs `8.16 ms`)
+    ///   and M1 (`8.61` vs `12.50 ms`), while `batch=1` and `batch=2` stay unpadded unless
+    ///   `padPartialTiles` is explicitly requested.
     public static func tilePlan(
         pairCount: Int,
         tileSize: Int,
         padPartialTiles: Bool = false,
-        padBatch3To4: Bool = true
+        padBatch3To4: Bool? = nil
     ) -> [ANETileSlice] {
         guard pairCount > 0 else { return [] }
         let clampedTile = max(1, tileSize)
+        let effPad3To4 = padBatch3To4 ?? (clampedTile == 4)
         var slices: [ANETileSlice] = []
         var start = 0
         while start < pairCount {
@@ -347,7 +353,7 @@ public actor CoreMLSystemOneEngine {
             let batchCount: Int
             if padPartialTiles && realCount < clampedTile {
                 batchCount = clampedTile
-            } else if padBatch3To4 && realCount == 3 && clampedTile >= 4 {
+            } else if effPad3To4 && realCount == 3 && clampedTile >= 4 {
                 batchCount = 4
             } else {
                 batchCount = realCount
@@ -427,10 +433,10 @@ public actor CoreMLSystemOneEngine {
     /// settings on A18 Pro / M1, up to ~1.80x with `padPartialTiles` on M1).
     ///
     /// Premise tokenization is cached across options sharing the same premise string; individual
-    /// questions may pass a pre-formatted `premise` override via ``SystemOneQuestion/premise``
-    /// (pass-through hook only; Swift does not yet port `train_nli.py`'s `Focus:` builder). Returned
-    /// ``SystemOneDecision/latencyMs`` values reflect total batch wall time amortized across
-    /// `questions.count`.
+    /// questions may pass a per-question premise override via ``SystemOneQuestion/premise`` (or use
+    /// ``decideBatch(request:addCues:slotOrder:)`` to build exact `Checks:` / `Focus:` premises
+    /// automatically via ``SystemOnePremiseBuilder``). Returned ``SystemOneDecision/latencyMs``
+    /// values reflect total batch wall time amortized across `questions.count`.
     public func decideBatch(
         premise: String,
         questions: [SystemOneQuestion]
@@ -546,6 +552,44 @@ public actor CoreMLSystemOneEngine {
             )
         }
         return decisions
+    }
+
+    /// Scores a structured multi-question ``SystemOneRequest`` with automatic `Checks:` numeric cues,
+    /// per-question `Focus:` line retrieval, and canonical slot ordering matching `system-one/train_nli.py`.
+    public func decideBatch(
+        request: SystemOneRequest,
+        addCues: Bool = true,
+        slotOrder: [String] = SystemOnePremiseBuilder.defaultSlotOrder
+    ) throws -> [SystemOneDecision] {
+        guard !request.questions.isEmpty else { return [] }
+        let slots = SystemOnePremiseBuilder.canonicalSlots(from: request.observation)
+        let sharedBase = SystemOnePremiseBuilder.buildPremise(
+            canonicalSlots: slots,
+            observation: request.observation,
+            questionKey: nil,
+            questionText: nil,
+            addCues: addCues,
+            slotOrder: slotOrder
+        )
+        let prepared = request.questions.map { q -> SystemOneQuestion in
+            if q.premise != nil { return q }
+            let qPremise = SystemOnePremiseBuilder.buildPremise(
+                canonicalSlots: slots,
+                observation: request.observation,
+                questionKey: q.key,
+                questionText: q.questionText,
+                addCues: addCues,
+                slotOrder: slotOrder
+            )
+            return SystemOneQuestion(
+                key: q.key,
+                questionText: q.questionText,
+                options: q.options,
+                isNoul: q.isNoul,
+                premise: qPremise
+            )
+        }
+        return try decideBatch(premise: sharedBase, questions: prepared)
     }
 
     /// Scores a binary yes/no (`noul`) question, matching the pack's `noul_paired` manifest mode.

@@ -1,0 +1,75 @@
+{
+  "device": "Apple M4 Max (Mac16,9)",
+  "timestamp_utc": "2026-12-11T07:08:03Z",
+  "compute_unit": "CPU_AND_NE",
+  "pack": "experiments/week2-h256-2026-12-12/packs/xdistil384-ergo-da-coreml",
+  "weights_sha256": "e265bfd47799975b739c1dad62bbd92c23366671ef149dbabd379cc25102f45e",
+  "model_mlmodel_sha256": "3bfc0650837bae6c70a15e32704f0736b21fd7a5afc2f4c6661dcf8098ef21c8",
+  "n_decisions": 150,
+  "avg_q_per_dec": 3.87,
+  "sweep": [
+    {
+      "tile_batch": 1,
+      "pad_tiles": false,
+      "pad_batch3_to_4": false,
+      "p50_ms": 87.26,
+      "p95_ms": 106.16,
+      "p99_ms": 111.05,
+      "max_ms": 111.33
+    },
+    {
+      "tile_batch": 2,
+      "pad_tiles": false,
+      "pad_batch3_to_4": false,
+      "p50_ms": 81.87,
+      "p95_ms": 100.11,
+      "p99_ms": 106.13,
+      "max_ms": 107.75
+    },
+    {
+      "tile_batch": 4,
+      "pad_tiles": false,
+      "pad_batch3_to_4": true,
+      "p50_ms": 59.42,
+      "p95_ms": 71.46,
+      "p99_ms": 72.25,
+      "max_ms": 72.65
+    },
+    {
+      "tile_batch": 4,
+      "pad_tiles": true,
+      "pad_batch3_to_4": true,
+      "p50_ms": 59.36,
+      "p95_ms": 71.79,
+      "p99_ms": 72.88,
+      "max_ms": 72.95
+    },
+    {
+      "tile_batch": 6,
+      "pad_tiles": false,
+      "pad_batch3_to_4": false,
+      "p50_ms": 69.55,
+      "p95_ms": 84.71,
+      "p99_ms": 88.63,
+      "max_ms": 88.65
+    },
+    {
+      "tile_batch": 8,
+      "pad_tiles": false,
+      "pad_batch3_to_4": false,
+      "p50_ms": 69.27,
+      "p95_ms": 84.06,
+      "p99_ms": 87.0,
+      "max_ms": 87.56
+    },
+    {
+      "tile_batch": 12,
+      "pad_tiles": false,
+      "pad_batch3_to_4": false,
+      "p50_ms": 68.65,
+      "p95_ms": 85.28,
+      "p99_ms": 88.86,
+      "max_ms": 92.15
+    }
+  ]
+}
