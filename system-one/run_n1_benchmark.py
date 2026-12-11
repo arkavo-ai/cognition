@@ -168,6 +168,30 @@ def run_arm_seed(arm: str, cfg: dict[str, Any], seed: int, out_dir: pathlib.Path
     return out_dir
 
 
+def _load_pairwise_reference(soup_path: pathlib.Path, family: str) -> dict[str, Any]:
+    """Load 3-seed pairwise baseline means/stds dynamically from soup_basin_check.json."""
+    sb = json.loads(soup_path.read_text())
+    seeds = sb["families"][family]["seeds"]
+    snames = ("s0", "s1", "s2")
+    def _mean(vals: list[float]) -> float:
+        return round(float(np.mean(vals)), 4)
+    return {
+        "source": _rel(soup_path),
+        "family": family,
+        "val_5role_raw_select_int8": _mean([seeds[s]["int8"]["all_5role"]["select"] for s in snames]),
+        "val_5role_cvT_select_fp32": _mean([seeds[s]["fp32_temp_cal_5fold_cv"]["cv_metrics"]["all_5role"]["select"] for s in snames]),
+        "val_5role_choice_nll_int8": _mean([seeds[s]["int8"]["all_5role"]["choice_nll"] for s in snames]),
+        "val_5role_cvT_choice_nll_fp32": _mean([seeds[s]["fp32_temp_cal_5fold_cv"]["cv_metrics"]["all_5role"]["choice_nll"] for s in snames]),
+        "val_5role_choice_agree_int8": _mean([seeds[s]["int8"]["all_5role"]["choice_agree"] for s in snames]),
+        "val_5role_noul_agree_int8": _mean([seeds[s]["int8"]["all_5role"]["noul_agree"] for s in snames]),
+        "val_5role_score_mae_med_int8": _mean([seeds[s]["int8"]["all_5role"]["score_mae_med"] for s in snames]),
+        "val_char_raw_select_int8": _mean([seeds[s]["int8"]["character_only"]["select"] for s in snames]),
+        "val_char_cvT_select_fp32": _mean([seeds[s]["fp32_temp_cal_5fold_cv"]["cv_metrics"]["character_only"]["select"] for s in snames]),
+        "val_char_choice_nll_int8": _mean([seeds[s]["int8"]["character_only"]["choice_nll"] for s in snames]),
+        "val_char_choice_agree_int8": _mean([seeds[s]["int8"]["character_only"]["choice_agree"] for s in snames]),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arms", nargs="+", required=True, choices=sorted(ARMS.keys()))
@@ -181,6 +205,7 @@ def main() -> int:
     v1_reqs = [EV1 / f"{r}.requests.jsonl" for r in ("companion", "business", "guardian", "guide")]
     v1_keys = [EV1 / f"{r}.key.jsonl" for r in ("companion", "business", "guardian", "guide")]
 
+    soup_path = ROOT / "experiments" / "week3-p1-diagnostics-2026-12-12" / "soup_basin_check.json"
     summary: dict[str, Any] = {
         "zero_dev_reads": True,
         "std_ddof": 1,
@@ -188,17 +213,8 @@ def main() -> int:
             "files": [_rel(p) for p in he_tgts],
             "sha256": {p.name: _sha256_file(p) for p in he_tgts},
         },
-        "pairwise_h256_reference_3seed": {
-            "source": "experiments/week3-p1-diagnostics-2026-12-12/soup_basin_check.json",
-            "val_5role_raw_select_int8": 0.7431,
-            "val_5role_cvT_select_fp32": 0.7222,
-            "val_5role_choice_nll_int8": 0.887,
-            "val_5role_choice_agree_int8": 0.6852,
-            "val_5role_noul_agree_int8": 0.8617,
-            "val_5role_score_mae_med_int8": 0.5072,
-            "val_char_choice_nll_int8": 0.9855,
-            "val_char_choice_agree_int8": 0.6453,
-        },
+        "pairwise_h256_reference_3seed": _load_pairwise_reference(soup_path, "dat_h256_ergo_da"),
+        "pairwise_h384_reference_3seed": _load_pairwise_reference(soup_path, "dat_xdistil384_lr1e4"),
         "seeds": args.seeds,
         "arms": {},
     }
@@ -237,20 +253,25 @@ def main() -> int:
                 "val_5role_cvT_select": round(cv.get("select", 0.0), 4),
                 "val_5role_macro_acc": round(hq["macro_acc"], 4),
                 "val_5role_choice_nll": round(hq["choice_nll"], 4),
+                "val_5role_cvT_choice_nll": round(cv.get("choice_nll", 0.0), 4),
                 "val_5role_choice_agree": round(hq["choice_agree"], 4),
                 "val_5role_noul_agree": round(hq["noul_agree"], 4),
                 "val_5role_score_mae_med": round(hq.get("score_mae", 0.0), 4),
+                "val_5role_cvT_score_mae_med": round(cv.get("score_mae", 0.0), 4),
                 "val_char_raw_select": round(co.get("select", 0.0), 4),
                 "val_char_cvT_select": round(cv.get("character_select", 0.0), 4),
                 "val_char_choice_nll": round(co.get("choice_nll", 0.0), 4),
+                "val_char_cvT_choice_nll": round(cv.get("character_choice_nll", 0.0), 4),
                 "val_char_choice_agree": round(co.get("choice_agree", 0.0), 4),
                 "val_char_noul_agree": round(co.get("noul_agree", 0.0), 4),
                 "val_char_score_mae_med": round(co.get("score_mae", 0.0), 4),
+                "val_char_cvT_score_mae_med": round(cv.get("character_score_mae", 0.0), 4),
+                "cv_temps": cv.get("temps"),
                 "key_agree": {
                     "goal_status": round(gs_acc, 4) if gs_acc is not None else None,
                     **{
                         k: round(by_key[k]["agree"], 4)
-                        for k in ("commit_flag", "dialogue_intent", "ambient_topic", "should_speak", "trust_shift", "next_action")
+                        for k in ("commit_flag", "dialogue_intent", "ambient_topic", "should_speak", "should_update_goals", "trust_shift", "next_action")
                         if k in by_key
                     },
                 },
@@ -272,9 +293,13 @@ def main() -> int:
                 k: _ms(k)
                 for k in (
                     "val_5role_raw_select", "val_5role_cvT_select", "val_5role_macro_acc",
-                    "val_5role_choice_nll", "val_5role_choice_agree", "val_5role_noul_agree",
-                    "val_5role_score_mae_med", "val_char_cvT_select", "val_char_choice_nll",
-                    "val_char_choice_agree", "val_char_noul_agree", "val_char_score_mae_med",
+                    "val_5role_choice_nll", "val_5role_cvT_choice_nll",
+                    "val_5role_choice_agree", "val_5role_noul_agree",
+                    "val_5role_score_mae_med", "val_5role_cvT_score_mae_med",
+                    "val_char_raw_select", "val_char_cvT_select",
+                    "val_char_choice_nll", "val_char_cvT_choice_nll",
+                    "val_char_choice_agree", "val_char_noul_agree",
+                    "val_char_score_mae_med", "val_char_cvT_score_mae_med",
                 )
             },
             "eval_v0_choice_mean": round(float(np.mean([r["eval_v0_int8"]["choice"] for r in seed_recs if r["eval_v0_int8"]])), 4),
@@ -283,7 +308,7 @@ def main() -> int:
             "eval_v1_mae_mean": round(float(np.mean([r["eval_v1_int8"]["score_mae"] for r in seed_recs if r["eval_v1_int8"]])), 4),
             "key_agree_mean": {
                 k: round(float(np.mean([r["key_agree"][k] for r in seed_recs if r["key_agree"].get(k) is not None])), 4)
-                for k in ("goal_status", "commit_flag", "dialogue_intent", "ambient_topic", "should_speak", "trust_shift", "next_action")
+                for k in ("goal_status", "commit_flag", "dialogue_intent", "ambient_topic", "should_speak", "should_update_goals", "trust_shift", "next_action")
             },
         }
 

@@ -1,0 +1,56 @@
+{
+  "zero_dev_reads": true,
+  "tokenizer": "microsoft/xtremedistil-l6-h256-uncased (vocab.txt)",
+  "split": "datasets/e2b-s1/stage2-heldout.requests.jsonl (ergo-dat eligible)",
+  "n_questions": 1458,
+  "add_cues": true,
+  "option_focus": true,
+  "percentiles": {
+    "p25": 440,
+    "p50": 499,
+    "p75": 566,
+    "p90": 673,
+    "p95": 734,
+    "p100": 897
+  },
+  "fit_rates": {
+    "T320": {
+      "fits_pct": 0.5,
+      "trunc_pct": 99.5
+    },
+    "T384": {
+      "fits_pct": 7.1,
+      "trunc_pct": 92.9
+    },
+    "T448": {
+      "fits_pct": 29.1,
+      "trunc_pct": 70.9
+    },
+    "T512": {
+      "fits_pct": 56.0,
+      "trunc_pct": 44.0
+    }
+  },
+  "situation_question_counts": {
+    "stage2_train": {
+      "total_situations": 818,
+      "questions_per_situation": {
+        "2": 150,
+        "3": 257,
+        "4": 52,
+        "5": 359
+      },
+      "frac_5q": 0.4389
+    },
+    "stage2_heldout": {
+      "total_situations": 382,
+      "questions_per_situation": {
+        "2": 66,
+        "3": 118,
+        "4": 17,
+        "5": 181
+      },
+      "frac_5q": 0.4738
+    }
+  }
+}

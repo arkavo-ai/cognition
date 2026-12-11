@@ -102,11 +102,58 @@ def _sha256_file(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+def _parse_bool(val: Any, default: bool) -> bool:
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("1", "true", "yes")
+
+
+def _gelu_np(x: np.ndarray) -> np.ndarray:
+    return 0.5 * x * (1.0 + np.vectorize(math.erf)(x / math.sqrt(2.0)))
+
+
+def compute_esc_prob_np(logits_valid: np.ndarray, pooled: np.ndarray, esc_head: dict[str, Any]) -> float:
+    """Exact NumPy mirror of `SinglePassSystemOne.escalate_logit` on raw (uncalibrated) option logits."""
+    z = logits_valid - logits_valid.max()
+    p = np.exp(z) / np.exp(z).sum()
+    n_opts = max(float(len(p)), 2.0)
+    ent = float(-(p * np.log(np.maximum(p, 1e-6))).sum() / math.log(n_opts))
+    sp = np.sort(p)
+    max_p = float(sp[-1])
+    margin = float(max_p - (sp[-2] if len(sp) >= 2 else 0.0))
+    feat = np.concatenate([np.array([ent, max_p, margin], dtype=np.float64), pooled.astype(np.float64)])
+    w1 = np.asarray(esc_head["esc_fc1_weight"], dtype=np.float64)
+    b1 = np.asarray(esc_head["esc_fc1_bias"], dtype=np.float64)
+    w2 = np.asarray(esc_head["esc_fc2_weight"], dtype=np.float64)
+    b2 = np.asarray(esc_head["esc_fc2_bias"], dtype=np.float64)
+    h = _gelu_np(w1 @ feat + b1)
+    esc_logit = float((w2 @ h + b2).squeeze())
+    return 1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, esc_logit))))
+
+
+def validate_export_config(summary: dict[str, Any], seq_len: int, allow_seq_len_mismatch: bool = False) -> tuple[bool, bool, int]:
+    """Read `add_cues`, `option_focus`, and `max_tokens` from `summary.json` and guard seq_len parity."""
+    run_args = summary.get("args") or {}
+    run_max_tokens = int(run_args.get("max_tokens", seq_len))
+    if not allow_seq_len_mismatch and int(seq_len) != run_max_tokens:
+        raise ValueError(
+            f"Export --seq-len={seq_len} does not match trained run max_tokens={run_max_tokens} "
+            f"(pass --allow-seq-len-mismatch explicitly to truncate/override positional embeddings)."
+        )
+    add_cues = _parse_bool(run_args.get("add_cues"), True)
+    option_focus = _parse_bool(run_args.get("option_focus"), True)
+    return add_cues, option_focus, run_max_tokens
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", type=pathlib.Path, required=True)
     ap.add_argument("--out", type=pathlib.Path, required=True)
     ap.add_argument("--seq-len", type=int, default=512)
+    ap.add_argument("--allow-seq-len-mismatch", action="store_true",
+                    help="Explicitly allow exporting with --seq-len != run summary max_tokens (e.g. latency sweeps)")
     ap.add_argument("--fixed-batch", type=int, default=0,
                     help="If >0, export a single static [B, T] ANE graph (0 shape-switching overhead; e.g. 4 or 5)")
     ap.add_argument("--enum-batches", type=int, nargs="+", default=[1, 2, 4],
@@ -117,6 +164,9 @@ def main() -> int:
     args = ap.parse_args()
 
     summary = json.loads((args.run / "summary.json").read_text())
+    add_cues, option_focus, run_max_tokens = validate_export_config(
+        summary, args.seq_len, allow_seq_len_mismatch=args.allow_seq_len_mismatch
+    )
     repo = summary["repo"]
     hidden = int(summary.get("args", {}).get("hidden", 128))
     from huggingface_hub import snapshot_download
@@ -209,9 +259,33 @@ def main() -> int:
     if (snap / "tokenizer.json").exists():
         shutil.copy2(snap / "tokenizer.json", args.out / "tokenizer.json")
 
+    cv_cal = (summary.get("heldout_quant") or summary.get("heldout") or {}).get("cv_temp_cal") or {}
+    temps_raw = cv_cal.get("temps") or {}
+    temps_by_prim = {
+        "noul": round(float(temps_raw.get("noul", 1.0)), 4),
+        "choice": round(float(temps_raw.get("choice", 1.0)), 4),
+        "score": round(float(temps_raw.get("score", 1.0)), 4),
+    }
     esc_head = {
+        "schema": "cognition/single-pass-postprocess/v1",
         "log_temp": log_temp,
         "temp": float(mapped["temp"].item()),
+        "temp_clamp": [-2.0, 2.0],
+        "temps_by_prim": temps_by_prim,
+        "decode_rule": {
+            "logits_mask_value": -1e9,
+            "choice_and_noul_point_estimate": "argmax over valid option logits (invariant to positive temperature)",
+            "score_point_estimate": "CDF median (smallest k with cumsum(softmax(raw_logits)) >= 0.5) on raw logits; do not divide by temps_by_prim['score'] before CDF-median decoding",
+            "calibrated_probabilities": "softmax(valid_logits / temps_by_prim[primitive]) for NLL, ECE, and confidence reporting",
+            "escalation_probability_source": "raw (uncalibrated) softmax over valid options, matching train_single_pass.SinglePassSystemOne.escalate_logit",
+        },
+        "feature_spec": {
+            "input_dim": 3 + h_dim,
+            "order": ["normalized_entropy", "max_prob", "top1_top2_margin", f"pooled_cls[0..{h_dim - 1}]"],
+            "entropy_formula": "-sum(p * log(max(p, 1e-6))) / log(max(n_valid_options, 2))",
+            "hidden_activation": "gelu",
+            "output_activation": "sigmoid",
+        },
         "esc_fc1_weight": weights["esc_fc1.weight"].float().tolist(),
         "esc_fc1_bias": weights["esc_fc1.bias"].float().tolist(),
         "esc_fc2_weight": weights["esc_fc2.weight"].float().tolist(),
@@ -265,7 +339,7 @@ def main() -> int:
         tok = B.tokenizer(snap)
         held_req = ROOT / "datasets/e2b-s1/stage2-heldout.requests.jsonl"
         held_tgt = ROOT / "datasets/e2b-s1/stage2-heldout-ergo-dat.targets.jsonl"
-        rows = TSP.load_examples([held_req], [held_tgt], tok, max_tokens=args.seq_len, add_cues=True, option_focus=True)
+        rows = TSP.load_examples([held_req], [held_tgt], tok, max_tokens=args.seq_len, add_cues=add_cues, option_focus=option_focus)
         # Load MLX INT8 reference predictions
         ref_map = {}
         for line in (args.run / "heldout-predictions-int8.jsonl").read_text().splitlines():
@@ -285,6 +359,7 @@ def main() -> int:
         agree_cnt = 0
         total_cnt = 0
         prob_diffs = []
+        esc_prob_diffs = []
         sit_times_ms = []
         sit_q_counts = []
         pad_id = rows[0]["pad_id"]
@@ -307,6 +382,7 @@ def main() -> int:
             # Otherwise greedily decompose bsz into enumerated static ANE plans.
             t0 = time.perf_counter()
             logits_chunks = []
+            pooled_chunks = []
             pos = 0
             desc_bs = sorted(enum_bs, reverse=True)
             while pos < bsz:
@@ -335,6 +411,7 @@ def main() -> int:
                         "opt_pool": sub_pool,
                     })
                     logits_chunks.append(np.asarray(out_d["logits"], dtype=np.float64)[:take])
+                    pooled_chunks.append(np.asarray(out_d["pooled"], dtype=np.float64)[:take])
                     pos += take
                 else:
                     tile = next((b for b in desc_bs if b <= rem), enum_bs[0])
@@ -346,12 +423,14 @@ def main() -> int:
                         "opt_pool": pool_np[pos:end],
                     })
                     logits_chunks.append(np.asarray(out_d["logits"], dtype=np.float64))
+                    pooled_chunks.append(np.asarray(out_d["pooled"], dtype=np.float64))
                     pos = end
             dt_ms = (time.perf_counter() - t0) * 1000.0
             if sit_idx >= 5:  # skip 5 warmup situations
                 sit_times_ms.append(dt_ms)
                 sit_q_counts.append(bsz)
             cm_logits = np.concatenate(logits_chunks, axis=0)
+            cm_pooled = np.concatenate(pooled_chunks, axis=0)
 
             for i, qr in enumerate(qrows):
                 ref = ref_map.get((qr["request_id"], qr["key"]))
@@ -367,14 +446,21 @@ def main() -> int:
                     agree_cnt += 1
                 total_cnt += 1
                 prob_diffs.append(float(np.abs(p_cm - p_ref).max()))
+                if "escalate_p" in ref:
+                    cm_esc = compute_esc_prob_np(cm_logits[i, :k_opts], cm_pooled[i], esc_head)
+                    esc_prob_diffs.append(abs(cm_esc - float(ref["escalate_p"])))
 
         parity_info = {
             "split": "stage2-heldout-ergo-dat (0 dev reads)",
+            "compute_units": "CPU_AND_NE",
             "questions_evaluated": total_cnt,
             "top1_agree_count": agree_cnt,
             "top1_agreement": round(agree_cnt / max(total_cnt, 1), 4),
             "median_max_prob_diff": round(float(np.median(prob_diffs)), 4) if prob_diffs else None,
             "mean_max_prob_diff": round(float(np.mean(prob_diffs)), 4) if prob_diffs else None,
+            "esc_questions_evaluated": len(esc_prob_diffs),
+            "median_esc_prob_diff": round(float(np.median(esc_prob_diffs)), 4) if esc_prob_diffs else None,
+            "max_esc_prob_diff": round(float(np.max(esc_prob_diffs)), 4) if esc_prob_diffs else None,
             "real_whole_decision_ane_n": len(sit_times_ms),
             "real_whole_decision_mean_qs": round(float(np.mean(sit_q_counts)), 2) if sit_q_counts else None,
             "real_whole_decision_p50_ms": round(float(np.percentile(sit_times_ms, 50)), 2) if sit_times_ms else None,
@@ -388,13 +474,15 @@ def main() -> int:
         "package": pkg_name,
         "size_mib": round(dir_size_mib(pkg_path), 2),
         "seq_len": args.seq_len,
+        "run_max_tokens": run_max_tokens,
         "fixed_batch": int(args.fixed_batch),
         "enum_batches": enum_bs,
         "max_options": MAX_OPTIONS,
         "hidden_size": h_dim,
         "head_hidden": hidden,
-        "add_cues": True,
-        "option_focus": True,
+        "add_cues": add_cues,
+        "option_focus": option_focus,
+        "temps_by_prim": temps_by_prim,
         "quant": qtag,
         "source_run": str(args.run),
         "weights_sha256": _sha256_file(args.run / "best.safetensors"),

@@ -5,13 +5,14 @@ Encodes one sequence per question:
 with segment A (`token_type_id=0`) for Question+Options and segment B (`token_type_id=1`) for Situation.
 
 Key properties:
-  - 1 forward pass per question (4-question whole decision = ONE `batch=4` ANE dispatch instead of 5 pairwise tiles).
-  - Unlocks 512-token context so `persona`, `memory`, and `world` slots fit rather than truncating 98.6% at 320.
+  - 1 forward pass per question (1-5 question whole decision = ONE static `batch=5` ANE dispatch instead of multi-pass pairwise tiling).
+  - Supports up to 512-token context (`T=320/448/512`) with option-aware `Focus:` and numeric `Checks:` prepended ahead of slots.
   - Listwise cross-option attention: every option attends directly to all sibling options and the entire situation.
-  - Unified permutation-equivariant option-span pooling across ALL primitives (Noul uses explicit `yes`/`no` spans,
-    Choice and Score pool their option spans) -> zero primitive branching inside the Core ML graph.
+  - Unified option-span pooling head across ALL primitives (Noul uses explicit `yes`/`no` spans, Choice and Score pool
+    their option spans) -> zero primitive branching inside the Core ML graph. Note: the pooling head is permutation-equivariant
+    given fixed encoder states, while the full BERT encoder is prompt-order-sensitive because option order appears in segment A.
   - Zero `character` dev reads by default (`--predict-dev` opt-in only) and reports 5-fold CV per-primitive
-    temperature-calibrated validation `select` NLL alongside raw NLL per ratified §8.2 (2026-12-11).
+    temperature-calibrated validation `select` NLL alongside raw NLL.
 """
 from __future__ import annotations
 
@@ -117,7 +118,7 @@ def build_single_pass_prompt(
         return TN._strip_special(tok.encode(text).ids, cls_id, sep_id)
 
     ids: list[int] = [cls_id]
-    # Reserve at least half of max_tokens (min 128) for Situation + 2 SEPs
+    # Reserve at least half of max_tokens (min 96, capped at 256) for Situation + 2 SEPs
     min_sit = min(256, max(96, max_tokens // 2))
     prefix_cap = max(48, max_tokens - min_sit - 2)
     q_cap = min(80, max(24, prefix_cap // 3))
@@ -734,8 +735,9 @@ def main() -> int:
         "log": log,
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    pre_tag = "BF16" if args.bf16 else "FP32"
     print(f"DONE {name} ({total_params:,} params, {size_mib:.2f} MiB int{args.quant_bits}, {summary['seconds']}s):")
-    print(f"  FP32  raw={fp32_h['select']:.4f} cvT={fp32_h['cv_temp_cal']['select']:.4f} | ch={fp32_h['choice_agree']:.3f} no={fp32_h['noul_agree']:.3f} mae={fp32_h.get('score_mae', 0):.3f}")
+    print(f"  {pre_tag:5s} raw={fp32_h['select']:.4f} cvT={fp32_h['cv_temp_cal']['select']:.4f} | ch={fp32_h['choice_agree']:.3f} no={fp32_h['noul_agree']:.3f} mae={fp32_h.get('score_mae', 0):.3f}")
     print(f"  INT{args.quant_bits:<2d} raw={q_h['select']:.4f} cvT={q_h['cv_temp_cal']['select']:.4f} | ch={q_h['choice_agree']:.3f} no={q_h['noul_agree']:.3f} mae={q_h.get('score_mae', 0):.3f}")
     return 0
 

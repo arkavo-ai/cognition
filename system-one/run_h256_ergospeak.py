@@ -157,6 +157,7 @@ def run_train(arm: str, cfg: dict[str, Any], seed: int, out_dir: pathlib.Path, r
         "--bf16",
         "--quant-bits", "8",
         "--seed", str(seed),
+        "--predict-dev",  # legacy Week-2 runner opens dev-predictions-int8.jsonl below
     ]
     print(f"\n>>> Training {arm} seed={seed} -> {out_dir}", flush=True)
     subprocess.run(cmd, check=True)

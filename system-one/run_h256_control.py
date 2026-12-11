@@ -115,6 +115,7 @@ def run_train(
         "--bf16",
         "--quant-bits", "8",
         "--seed", str(seed),
+        "--predict-dev",  # legacy Week-2 runner opens dev-predictions-int8.jsonl below
     ]
     if init_weights is not None:
         cmd.extend(["--init-nli-weights", str(init_weights)])
