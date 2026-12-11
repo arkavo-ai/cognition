@@ -1,0 +1,113 @@
+{
+  "pack": "experiments/week2-h256-2026-12-12/packs/xdistil384-ergo-dat-coreml",
+  "package": "l6_h384_int8.mlpackage",
+  "size_mib": 21.8,
+  "export_bench_mac_batch4": {
+    "ALL": {
+      "p50_ms": 11.42,
+      "p95_ms": 11.64,
+      "max_margin_abs_diff": 0.14809,
+      "pooled_cosine": 0.999945
+    },
+    "CPU_AND_NE": {
+      "p50_ms": 11.42,
+      "p95_ms": 11.54,
+      "max_margin_abs_diff": 0.14809,
+      "pooled_cosine": 0.999945
+    }
+  },
+  "weights_sha256": "3a1bc1624674140baeafb7c563738eb489857656cd08448b9f5d67b659135886",
+  "model_mlmodel_sha256": "aa3933fa52b27923f3bad76ad60ea6624abc4397b2ced3cf2c40af88e06e9f4a",
+  "compute_unit_preference": "CPU_AND_NE",
+  "tile_batch": 4,
+  "pad_tiles": false,
+  "pad_batch3_to_4": true,
+  "questions_evaluated": 1458,
+  "missing_reference_rows": 0,
+  "top1_agree_count": 1423,
+  "top1_flips": 35,
+  "top1_agreement": 0.976,
+  "mean_max_prob_diff": 0.0137,
+  "median_max_prob_diff": 0.0111,
+  "p50_ms": 14.12,
+  "p95_ms": 20.71,
+  "character_dev_parity": {
+    "pack": "experiments/week2-h256-2026-12-12/packs/xdistil384-ergo-dat-coreml",
+    "package": "l6_h384_int8.mlpackage",
+    "weights_sha256": "3a1bc1624674140baeafb7c563738eb489857656cd08448b9f5d67b659135886",
+    "model_mlmodel_sha256": "aa3933fa52b27923f3bad76ad60ea6624abc4397b2ced3cf2c40af88e06e9f4a",
+    "compute_unit_preference": "CPU_AND_NE",
+    "tile_batch": 4,
+    "pad_tiles": false,
+    "pad_batch3_to_4": true,
+    "questions_evaluated": 1931,
+    "missing_reference_rows": 0,
+    "top1_agree_count": 1899,
+    "top1_flips": 32,
+    "top1_agreement": 0.9834,
+    "mean_max_prob_diff": 0.0129,
+    "median_max_prob_diff": 0.0102,
+    "p50_ms": 15.98,
+    "p95_ms": 20.53,
+    "out_preds": "experiments/week2-h256-2026-12-12/runs/dat_xdistil384_lr1e4_s2_coreml_tile4_dev.pred.jsonl",
+    "out_preds_sha256": "cf8cd2dd1d496c656537e40b3b94f0c9058d21151d0c169a632f711e29ad8d1d"
+  },
+  "character_dev_coreml_int8_metrics": {
+    "choice": 0.7778,
+    "noul": 0.8824,
+    "noul_brier": 0.077,
+    "should_speak_acc": 0.7382,
+    "should_speak_brier": 0.1676,
+    "should_speak_auroc": 0.89,
+    "score_mae": 0.5414,
+    "score_mae_median": 0.5113,
+    "nll": 0.8149,
+    "ece_top1": 0.0813
+  },
+  "character_dev_paired_vs_mlx_int8": {
+    "choice_top1": {
+      "n": 720,
+      "situations": 414,
+      "a": 0.7777777777777778,
+      "b": 0.7777777777777778,
+      "diff": 0.0,
+      "ci95": [
+        -0.0041265474552957355,
+        0.004166666666666667
+      ]
+    },
+    "noul_acc": {
+      "n": 442,
+      "situations": 442,
+      "a": 0.8823529411764706,
+      "b": 0.8868778280542986,
+      "diff": -0.004524886877828038,
+      "ci95": [
+        -0.013574660633484163,
+        0.004524886877828055
+      ]
+    },
+    "noul_brier": {
+      "n": 442,
+      "situations": 442,
+      "a": 0.07698435160633485,
+      "b": 0.07650839323529411,
+      "diff": 0.00047595837104073835,
+      "ci95": [
+        -0.0003768829185519986,
+        0.0013612535067873298
+      ]
+    },
+    "score_mae_median": {
+      "n": 266,
+      "situations": 266,
+      "a": 0.5112781954887218,
+      "b": 0.48872180451127817,
+      "diff": 0.022556390977443608,
+      "ci95": [
+        -0.0037593984962406013,
+        0.04887218045112782
+      ]
+    }
+  }
+}

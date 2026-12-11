@@ -489,6 +489,7 @@ def main() -> None:
     ap.add_argument("--max-s2-large", type=int, default=35, help="Cap situations for large 35B comparison arm")
     ap.add_argument("--only-e2b-s1-merge", action="store_true", help="Only score on-disk E2B-S1 and merge into existing --out JSON")
     ap.add_argument("--skip-s2-llm", action="store_true", help="Skip running local GGUF LLM System Two arms (score escalation signals + E2B-S1 probes only)")
+    ap.add_argument("--no-log-dev-look", action="store_true", help="Skip appending an entry to dev-looks.jsonl")
     ap.add_argument("--out", default="experiments/week-one-go-nogo-2026-12-11/escalation_benefit.json")
     args = ap.parse_args()
 
@@ -585,6 +586,23 @@ def main() -> None:
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
+
+    if not args.no_log_dev_look and pathlib.Path(args.key).name == "character.key.jsonl":
+        dev_looks = ROOT / "experiments" / "system-one-2026-12-09" / "dev-looks.jsonl"
+        dev_looks.parent.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "run": f"escalate_eval:{s1_label}",
+            "why": f"system-two/escalate_eval.py on {args.key} ({args.s1_preds}) -> {out}",
+            "escalation": {
+                "combo_auroc": round(esc_quality["combo_head_plus_uncert"]["auroc"], 4),
+                "combo_auprc": round(esc_quality["combo_head_plus_uncert"]["auprc"], 4),
+                "head_auroc": round(esc_quality["escalate_head"]["auroc"], 4),
+                "arms": sorted(s2_results.keys()),
+            },
+        }
+        with dev_looks.open("a") as f:
+            f.write(json.dumps(entry) + "\n")
 
     print("\n=== Escalation Benefit on Escalated Unanimous Items ===")
     for arm_name, r in s2_results.items():

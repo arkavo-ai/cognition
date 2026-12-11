@@ -98,6 +98,7 @@ def cmd_merge(
     key_set = set(keys)
     preds: dict[tuple[str, str], dict[str, Any]] = {}
     pred_sample_counts: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    pred_headers: list[dict[str, Any]] = []
     pred_cost_usd = 0.0
     for pp in pred_paths:
         for ln in pp.read_text().splitlines():
@@ -105,9 +106,17 @@ def cmd_merge(
                 continue
             row = json.loads(ln)
             if "header" in row:
-                use = str(row["header"].get("use", ""))
+                hdr = row["header"]
+                use = str(hdr.get("use", ""))
                 if "evaluation-only" in use.lower():
                     raise SystemExit(f"REFUSING evaluation-only predictions: {pp} ({use})")
+                pred_headers.append(
+                    {
+                        k: hdr[k]
+                        for k in ("teacher", "use", "samples", "temperature", "reasoning_effort", "started")
+                        if k in hdr
+                    }
+                )
                 continue
             k = row.get("key")
             if k not in key_set:
@@ -147,6 +156,7 @@ def cmd_merge(
     tie_by_k: collections.Counter[str] = collections.Counter()
     # Matched-population before/after counters (only items that were eligible before AND replaced now)
     matched_old_top: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    matched_old_split: collections.Counter[str] = collections.Counter()
     matched_new_top: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
     all_new_top: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
 
@@ -191,6 +201,17 @@ def cmd_merge(
                 top_old = opts[bp_old.index(max(bp_old))]
                 matched_old_top[k][top_old] += 1
                 matched_new_top[k][top_new] += 1
+                old_votes = t.get("votes")
+                if "split_vote" in t:
+                    old_is_split = bool(t["split_vote"])
+                elif isinstance(old_votes, dict):
+                    old_is_split = sum(1 for v in old_votes.values() if v > 0) > 1
+                elif isinstance(old_votes, list):
+                    old_is_split = len(set(old_votes)) > 1
+                else:
+                    old_is_split = sum(1 for v in bp_old if v > 0) > 1
+                if old_is_split:
+                    matched_old_split[k] += 1
             all_new_top[k][top_new] += 1
             if split:
                 split_by_k[k] += 1
@@ -221,6 +242,7 @@ def cmd_merge(
         "out_sha256": _sha256_file(out_path),
         "min_samples": min_samples,
         "pred_files": [str(p) for p in pred_paths],
+        "pred_headers": pred_headers,
         "pred_total_cost_usd": round(pred_cost_usd, 4),
         "keys": {},
     }
@@ -238,6 +260,8 @@ def cmd_merge(
             "missing_fallback": nm,
             "split_votes": ns,
             "split_rate": round(ns / max(1, nr), 4),
+            "matched_old_split_votes": matched_old_split[k],
+            "matched_old_split_rate": round(matched_old_split[k] / max(1, n_matched), 4),
             "ties_broken_first_opt": tie_by_k[k],
             "matched_old_dist": dict(matched_old_top[k].most_common()),
             "matched_new_dist": dict(matched_new_top[k].most_common()),

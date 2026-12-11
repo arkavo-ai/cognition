@@ -140,7 +140,7 @@ def extract_focus_lines(slots: dict[str, str], q: dict, max_lines: int = 2) -> l
     out or truncated. Zero domain/key-specific hardcoding.
     """
     q_toks = _tok_set(q.get("text") or "") | _tok_set(q["key"].replace(".", " ").replace("_", " "))
-    if not q_toks:
+    if not q_toks or max_lines <= 0:
         return []
     scored: list[tuple[float, str]] = []
     for sname in ("journey", "facts", "observation", "memory"):
@@ -170,9 +170,8 @@ def extract_focus_lines(slots: dict[str, str], q: dict, max_lines: int = 2) -> l
     return out
 
 
-def build_premise_ids(tok, req: dict, cls_id: int, sep_id: int, add_cues: bool = True,
-                      q: dict | None = None,
-                      slot_order: tuple[str, ...] = ("context", "observation", "journey", "facts", "persona", "memory", "world")) -> list[int]:
+def build_premise_str(req: dict, q: dict | None = None, add_cues: bool = True,
+                      slot_order: tuple[str, ...] = ("context", "observation", "journey", "facts", "persona", "memory", "world")) -> str:
     slots = D.canonical_slots(req, multi_role=True)
     parts: list[str] = []
     if add_cues:
@@ -186,7 +185,14 @@ def build_premise_ids(tok, req: dict, cls_id: int, sep_id: int, add_cues: bool =
     for sname in slot_order:
         if sname in slots:
             parts.append(f"{sname.capitalize()}: {slots[sname]}")
-    return _strip_special(tok.encode("\n".join(parts)).ids, cls_id, sep_id)
+    return "\n".join(parts)
+
+
+def build_premise_ids(tok, req: dict, cls_id: int, sep_id: int, add_cues: bool = True,
+                      q: dict | None = None,
+                      slot_order: tuple[str, ...] = ("context", "observation", "journey", "facts", "persona", "memory", "world")) -> list[int]:
+    premise = build_premise_str(req, q=q, add_cues=add_cues, slot_order=slot_order)
+    return _strip_special(tok.encode(premise).ids, cls_id, sep_id)
 
 
 def load_examples(req_paths: list[pathlib.Path], tgt_paths: list[pathlib.Path] | None,

@@ -962,9 +962,14 @@ def evaluate_ablation(
                 m0 = td["h_idx"] == 0
                 if m0.sum() > 0:
                     ml2_0, mcos_0 = compute_errors(r["preds"][sid][m0], td["tgt_z"][m0])
+                    ratio_auroc_0 = None
+                    if r.get("exp_err") is not None:
+                        ee_0 = r["exp_err"][sid][m0].astype(np.float64)
+                        ratio_auroc_0 = roc_auc_score(td["tgt_anom"][m0], ml2_0 / (ee_0 + 1e-6))
                     per_session_by_h[sid]["anomaly_auroc_0.5s"] = {
                         "l2_auroc": roc_auc_score(td["tgt_anom"][m0], ml2_0),
                         "cos_auroc": roc_auc_score(td["tgt_anom"][m0], mcos_0),
+                        "normalized_ratio_auroc": ratio_auroc_0,
                         "n_pos": int(td["tgt_anom"][m0].sum()),
                         "n_total": int(m0.sum()),
                     }
@@ -1023,7 +1028,7 @@ def evaluate_ablation(
 
             pooled_anom: dict[str, Any] = {}
             for hi, hs in enumerate(horizons_s[:2]):
-                y_all, l2_all, cos_all = [], [], []
+                y_all, l2_all, cos_all, ratio_all = [], [], [], []
                 for sid in test_ids:
                     td = test_b[sid]
                     mask = td["h_idx"] == hi
@@ -1033,11 +1038,15 @@ def evaluate_ablation(
                     y_all.append(td["tgt_anom"][mask])
                     l2_all.append(ml2)
                     cos_all.append(mcos)
+                    if r.get("exp_err") is not None:
+                        ee = r["exp_err"][sid][mask].astype(np.float64)
+                        ratio_all.append(ml2 / (ee + 1e-6))
                 if y_all:
                     y_cat = np.concatenate(y_all)
                     pooled_anom[f"{hs:.1f}s"] = {
                         "l2_auroc": roc_auc_score(y_cat, np.concatenate(l2_all)),
                         "cos_auroc": roc_auc_score(y_cat, np.concatenate(cos_all)),
+                        "normalized_ratio_auroc": roc_auc_score(y_cat, np.concatenate(ratio_all)) if ratio_all else None,
                         "n_pos": int(y_cat.sum()),
                         "n_total": int(len(y_cat)),
                     }
@@ -1095,6 +1104,11 @@ def evaluate_ablation(
             for s in seed_summaries
             if "0.5s" in s["pooled_anomaly_auroc"] and s["pooled_anomaly_auroc"]["0.5s"]["cos_auroc"] is not None
         ]
+        auroc_05_ratio = [
+            s["pooled_anomaly_auroc"]["0.5s"]["normalized_ratio_auroc"]
+            for s in seed_summaries
+            if "0.5s" in s["pooled_anomaly_auroc"] and s["pooled_anomaly_auroc"]["0.5s"].get("normalized_ratio_auroc") is not None
+        ]
 
         report["arms"][arm] = {
             "params": runs[0]["params"],
@@ -1105,9 +1119,11 @@ def evaluate_ablation(
             "multi_seed_uncertainty": multi_seed_uncert,
             "multi_seed_anomaly_auroc_0.5s": {
                 "l2_mean": round(float(np.mean(auroc_05_l2)), 4) if auroc_05_l2 else None,
-                "l2_std": round(float(np.std(auroc_05_l2)), 4) if auroc_05_l2 else None,
+                "l2_std": round(float(np.std(auroc_05_l2, ddof=1 if len(auroc_05_l2) > 1 else 0)), 4) if auroc_05_l2 else None,
                 "cos_mean": round(float(np.mean(auroc_05_cos)), 4) if auroc_05_cos else None,
-                "cos_std": round(float(np.std(auroc_05_cos)), 4) if auroc_05_cos else None,
+                "cos_std": round(float(np.std(auroc_05_cos, ddof=1 if len(auroc_05_cos) > 1 else 0)), 4) if auroc_05_cos else None,
+                "normalized_ratio_mean": round(float(np.mean(auroc_05_ratio)), 4) if auroc_05_ratio else None,
+                "normalized_ratio_std": round(float(np.std(auroc_05_ratio, ddof=1 if len(auroc_05_ratio) > 1 else 0)), 4) if auroc_05_ratio else None,
             },
             "seed0_detail": seed_summaries[0],
         }

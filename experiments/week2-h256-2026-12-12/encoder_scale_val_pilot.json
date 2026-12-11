@@ -1,0 +1,351 @@
+{
+  "std_ddof": 1,
+  "val_only": true,
+  "frozen_validation_split": {
+    "files": [
+      "datasets/e2b-s1/stage2-heldout-ergo-da.targets.jsonl",
+      "experiments/system-one-2026-12-09/runs/synth-v0/companion-heldout.targets.jsonl",
+      "experiments/system-one-2026-12-09/runs/synth-v0/business-heldout.targets.jsonl",
+      "experiments/system-one-2026-12-09/runs/synth-v0/guardian-heldout.targets.jsonl",
+      "experiments/system-one-2026-12-09/runs/synth-v0/guide-heldout.targets.jsonl"
+    ],
+    "sha256": {
+      "stage2-heldout-ergo-da.targets.jsonl": "c5b6d193639172d256ddd36d7f32289e5fa55fcb9df4c594ca361e8202b9b1f4",
+      "companion-heldout.targets.jsonl": "97bdb41c7eb7d20ecae553dbce0113143d064ba838ded859e432605cf3532d99",
+      "business-heldout.targets.jsonl": "e0e7fb229f67152bcda5d85edf3045033e55eb4108db0de312cd7c3ca3dbfbca",
+      "guardian-heldout.targets.jsonl": "a04e19c58a0ef725a75e27e8165e24005f86149456b1e5218a139e5b34170d80",
+      "guide-heldout.targets.jsonl": "68e10079b9591c218624c542594f04fe0f5e5619e749547953aadf7c1239a414"
+    }
+  },
+  "train_split": {
+    "stage2_train_targets": "datasets/e2b-s1/stage2-train-ergo-da.targets.jsonl",
+    "stage2_train_sha256": "524802849a02fe298031f386b95b90f335a14e0a61cbc9051b74f3c92e61a077",
+    "num_target_files": 11
+  },
+  "selection_bias_note": "All arms in this summary are trained on the exact same training targets and evaluated on the exact same single frozen 5-role validation split (verified by SHA-256 above). best_epoch is selected by minimizing select NLL on that frozen validation split for every arm, so heldout_* columns are epoch-selection-biased in absolute terms while directly comparable across arms. eval_v0_int8 and eval_v1_int8 are never used for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched.",
+  "seeds": [
+    0
+  ],
+  "arms": {
+    "h256_ergo_da": {
+      "config": {
+        "repo": "microsoft/xtremedistil-l6-h256-uncased",
+        "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat \u2014 see datasets/licences.md)",
+        "lr": 0.0001,
+        "epochs": 6,
+        "batch": 16,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "label_smooth": 0.0,
+        "desc": "MIT XtremeDistil L6-H256 (12.77M, 13.0 MiB MLX INT8 / 12.3 MiB Core ML INT8)"
+      },
+      "total_params": 12767300,
+      "size_mib_int8": 13.0,
+      "heldout_rows": 1855,
+      "mean_std": {
+        "heldout_int8_select_nll": [
+          0.6889,
+          0.0
+        ],
+        "heldout_int8_choice_agree": [
+          0.6876,
+          0.0
+        ],
+        "heldout_int8_noul_agree": [
+          0.8639,
+          0.0
+        ],
+        "heldout_int8_score_mae": [
+          0.4665,
+          0.0
+        ],
+        "heldout_int8_macro_acc": [
+          0.8472,
+          0.0
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "run_dir": "experiments/week2-h256-2026-12-12/runs/h256_ergo_da-s0",
+          "total_params": 12767300,
+          "best_epoch": 2,
+          "heldout_rows": 1855,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.6881,
+          "heldout_int8_select_nll": 0.6889,
+          "heldout_int8_choice_agree": 0.6876,
+          "heldout_int8_choice_nll": 0.8651,
+          "heldout_int8_noul_agree": 0.8639,
+          "heldout_int8_noul_nll": 0.2825,
+          "heldout_int8_score_mae": 0.4665,
+          "heldout_int8_score_nll": 0.9192,
+          "heldout_int8_macro_acc": 0.8472,
+          "heldout_int8_by_role": {
+            "business": 0.9091,
+            "character": 0.6735,
+            "companion": 0.9254,
+            "guardian": 0.9925,
+            "guide": 0.7356
+          }
+        }
+      ]
+    },
+    "minilm384_lr5e5": {
+      "config": {
+        "repo": "nreimers/MiniLM-L6-H384-uncased",
+        "licence": "MIT (card; pure Wiki+BookCorpus MiniLM distillation)",
+        "lr": 5e-05,
+        "epochs": 6,
+        "batch": 16,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "label_smooth": 0.0,
+        "desc": "MIT MiniLM-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=5e-5"
+      },
+      "total_params": 22738884,
+      "size_mib_int8": 23.14,
+      "heldout_rows": 1855,
+      "mean_std": {
+        "heldout_int8_select_nll": [
+          0.8531,
+          0.0
+        ],
+        "heldout_int8_choice_agree": [
+          0.5964,
+          0.0
+        ],
+        "heldout_int8_noul_agree": [
+          0.7466,
+          0.0
+        ],
+        "heldout_int8_score_mae": [
+          0.5783,
+          0.0
+        ],
+        "heldout_int8_macro_acc": [
+          0.6732,
+          0.0
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "run_dir": "experiments/week2-h256-2026-12-12/runs/minilm384_lr5e5-s0",
+          "total_params": 22738884,
+          "best_epoch": 1,
+          "heldout_rows": 1855,
+          "size_mib_int8": 23.14,
+          "heldout_fp32_select_nll": 0.8536,
+          "heldout_int8_select_nll": 0.8531,
+          "heldout_int8_choice_agree": 0.5964,
+          "heldout_int8_choice_nll": 1.0047,
+          "heldout_int8_noul_agree": 0.7466,
+          "heldout_int8_noul_nll": 0.4164,
+          "heldout_int8_score_mae": 0.5783,
+          "heldout_int8_score_nll": 1.1381,
+          "heldout_int8_macro_acc": 0.6732,
+          "heldout_int8_by_role": {
+            "business": 0.5455,
+            "character": 0.6173,
+            "companion": 0.7313,
+            "guardian": 0.9776,
+            "guide": 0.4943
+          }
+        }
+      ]
+    },
+    "minilm384_lr1e4": {
+      "config": {
+        "repo": "nreimers/MiniLM-L6-H384-uncased",
+        "licence": "MIT (card; pure Wiki+BookCorpus MiniLM distillation)",
+        "lr": 0.0001,
+        "epochs": 6,
+        "batch": 16,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "label_smooth": 0.0,
+        "desc": "MIT MiniLM-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=1e-4"
+      },
+      "total_params": 22738884,
+      "size_mib_int8": 23.14,
+      "heldout_rows": 1855,
+      "mean_std": {
+        "heldout_int8_select_nll": [
+          0.8619,
+          0.0
+        ],
+        "heldout_int8_choice_agree": [
+          0.653,
+          0.0
+        ],
+        "heldout_int8_noul_agree": [
+          0.8027,
+          0.0
+        ],
+        "heldout_int8_score_mae": [
+          0.5687,
+          0.0
+        ],
+        "heldout_int8_macro_acc": [
+          0.7975,
+          0.0
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "run_dir": "experiments/week2-h256-2026-12-12/runs/minilm384_lr1e4-s0",
+          "total_params": 22738884,
+          "best_epoch": 1,
+          "heldout_rows": 1855,
+          "size_mib_int8": 23.14,
+          "heldout_fp32_select_nll": 0.862,
+          "heldout_int8_select_nll": 0.8619,
+          "heldout_int8_choice_agree": 0.653,
+          "heldout_int8_choice_nll": 0.9745,
+          "heldout_int8_noul_agree": 0.8027,
+          "heldout_int8_noul_nll": 0.331,
+          "heldout_int8_score_mae": 0.5687,
+          "heldout_int8_score_nll": 1.2802,
+          "heldout_int8_macro_acc": 0.7975,
+          "heldout_int8_by_role": {
+            "business": 0.6993,
+            "character": 0.6376,
+            "companion": 0.8955,
+            "guardian": 0.9851,
+            "guide": 0.7701
+          }
+        }
+      ]
+    },
+    "xdistil384_lr5e5": {
+      "config": {
+        "repo": "microsoft/xtremedistil-l6-h384-uncased",
+        "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat \u2014 see datasets/licences.md)",
+        "lr": 5e-05,
+        "epochs": 6,
+        "batch": 16,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "label_smooth": 0.0,
+        "desc": "MIT XtremeDistil-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=5e-5"
+      },
+      "total_params": 22738884,
+      "size_mib_int8": 23.14,
+      "heldout_rows": 1855,
+      "mean_std": {
+        "heldout_int8_select_nll": [
+          0.7155,
+          0.0
+        ],
+        "heldout_int8_choice_agree": [
+          0.6824,
+          0.0
+        ],
+        "heldout_int8_noul_agree": [
+          0.8724,
+          0.0
+        ],
+        "heldout_int8_score_mae": [
+          0.524,
+          0.0
+        ],
+        "heldout_int8_macro_acc": [
+          0.8428,
+          0.0
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "run_dir": "experiments/week2-h256-2026-12-12/runs/xdistil384_lr5e5-s0",
+          "total_params": 22738884,
+          "best_epoch": 2,
+          "heldout_rows": 1855,
+          "size_mib_int8": 23.14,
+          "heldout_fp32_select_nll": 0.7138,
+          "heldout_int8_select_nll": 0.7155,
+          "heldout_int8_choice_agree": 0.6824,
+          "heldout_int8_choice_nll": 0.9103,
+          "heldout_int8_noul_agree": 0.8724,
+          "heldout_int8_noul_nll": 0.2606,
+          "heldout_int8_score_mae": 0.524,
+          "heldout_int8_score_nll": 0.9756,
+          "heldout_int8_macro_acc": 0.8428,
+          "heldout_int8_by_role": {
+            "business": 0.8252,
+            "character": 0.6742,
+            "companion": 0.9552,
+            "guardian": 0.9776,
+            "guide": 0.7816
+          }
+        }
+      ]
+    },
+    "xdistil384_lr1e4": {
+      "config": {
+        "repo": "microsoft/xtremedistil-l6-h384-uncased",
+        "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat \u2014 see datasets/licences.md)",
+        "lr": 0.0001,
+        "epochs": 6,
+        "batch": 16,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "label_smooth": 0.0,
+        "desc": "MIT XtremeDistil-L6-H384 (22.74M, 23.14 MiB MLX INT8) lr=1e-4"
+      },
+      "total_params": 22738884,
+      "size_mib_int8": 23.14,
+      "heldout_rows": 1855,
+      "mean_std": {
+        "heldout_int8_select_nll": [
+          0.6849,
+          0.0
+        ],
+        "heldout_int8_choice_agree": [
+          0.6876,
+          0.0
+        ],
+        "heldout_int8_noul_agree": [
+          0.8537,
+          0.0
+        ],
+        "heldout_int8_score_mae": [
+          0.5335,
+          0.0
+        ],
+        "heldout_int8_macro_acc": [
+          0.8689,
+          0.0
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "run_dir": "experiments/week2-h256-2026-12-12/runs/xdistil384_lr1e4-s0",
+          "total_params": 22738884,
+          "best_epoch": 1,
+          "heldout_rows": 1855,
+          "size_mib_int8": 23.14,
+          "heldout_fp32_select_nll": 0.6846,
+          "heldout_int8_select_nll": 0.6849,
+          "heldout_int8_choice_agree": 0.6876,
+          "heldout_int8_choice_nll": 0.8413,
+          "heldout_int8_noul_agree": 0.8537,
+          "heldout_int8_noul_nll": 0.2491,
+          "heldout_int8_score_mae": 0.5335,
+          "heldout_int8_score_nll": 0.9643,
+          "heldout_int8_macro_acc": 0.8689,
+          "heldout_int8_by_role": {
+            "business": 0.8811,
+            "character": 0.6615,
+            "companion": 0.9701,
+            "guardian": 0.9925,
+            "guide": 0.8391
+          }
+        }
+      ]
+    }
+  }
+}

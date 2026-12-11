@@ -482,7 +482,7 @@ def main() -> int:
 
     if args.summary_out:
         out_path = pathlib.Path(args.summary_out)
-    elif tuple(args.arms) == ("h256_ergo_da", "h256_ergo_dac"):
+    elif set(args.arms) == {"h256_ergo_da", "h256_ergo_dac"}:
         out_path = out_root / "h256_ergo_choice_summary.json"
     else:
         slug = "_".join(a[5:] if a.startswith("h256_") else a for a in args.arms)

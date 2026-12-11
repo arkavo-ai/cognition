@@ -294,10 +294,16 @@ def main() -> int:
     times.sort()
     n = len(times)
     stats = {
+        "device": _detect_host_device(),
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "pack": str(args.pack),
+        "weights_sha256": _sha256_optional(rt.pkg_path / "Data/com.apple.CoreML/weights/weight.bin"),
+        "model_mlmodel_sha256": _sha256_optional(rt.pkg_path / "Data/com.apple.CoreML/model.mlmodel"),
         "n": n,
         "compute_unit_preference": args.compute_unit,
         "tile_batch": rt.tile_batch,
         "pad_tiles": rt.pad_tiles,
+        "pad_batch3_to_4": rt.pad_batch3_to_4,
         "avg_q_per_dec": round(float(np.mean(q_counts)), 2),
         "model_size_mib": rt.manifest.get("size_mib", 0.0),
         "p50_ms": round(times[n // 2], 2),

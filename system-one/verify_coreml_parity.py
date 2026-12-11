@@ -168,6 +168,8 @@ def main() -> int:
     summary = {
         "pack": str(args.pack),
         "package": manifest["package"],
+        "size_mib": manifest.get("size_mib"),
+        "export_bench_mac_batch4": manifest.get("bench_mac_batch4"),
         "weights_sha256": _sha256_file(pkg_path / "Data/com.apple.CoreML/weights/weight.bin"),
         "model_mlmodel_sha256": _sha256_file(pkg_path / "Data/com.apple.CoreML/model.mlmodel"),
         "compute_unit_preference": args.compute_unit,
