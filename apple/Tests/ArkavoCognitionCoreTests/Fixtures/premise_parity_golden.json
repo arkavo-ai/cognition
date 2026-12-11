@@ -125,16 +125,44 @@
     },
     "question_key": "beacon_alpha",
     "question_text": "Which fox box beacon alpha alert fired?",
-    "max_lines": 4,
+    "max_lines": 6,
     "expected_cues": [],
     "expected_focus": [
       "alert beacon alpha",
       "fox́ box",
       "second beacon alpha",
-      "café beacon alpha"
+      "café beacon alpha",
+      "café beacon alpha",
+      "gamma beacon alpha"
     ],
     "expected_premise": "Focus:\nalert beacon alpha\nfox́ box\nJourney: fox́ box\nMemory: \u001falert beacon alpha\u001f\u000bsecond beacon alpha\fcafé beacon alpha\u001ccafé beacon alpha\u001dgamma beacon alpha\u001edelta beacon alphafox́ box omega beacon alpha trailing line",
     "expected_premise_no_cues": "Focus:\nalert beacon alpha\nfox́ box\nJourney: fox́ box\nMemory: \u001falert beacon alpha\u001f\u000bsecond beacon alpha\fcafé beacon alpha\u001ccafé beacon alpha\u001dgamma beacon alpha\u001edelta beacon alphafox́ box omega beacon alpha trailing line"
+  },
+  {
+    "name": "edge_contract_valid_string_escapes",
+    "observation": {
+      "slots": [
+        {
+          "slot": "context",
+          "text": "Quote \"alpha\" \\ backslash\tand café naïve 🚀"
+        }
+      ],
+      "features": {
+        "char_count": 120,
+        "limit_chars": 280,
+        "note": "line1\nline2 \"quoted\" \\ slash",
+        "tag": "café/naïve"
+      }
+    },
+    "question_key": "reply_style",
+    "question_text": "Should the agent quote alpha backslash?",
+    "max_lines": 2,
+    "expected_cues": [
+      "char_count within limit_chars (120 vs 280)"
+    ],
+    "expected_focus": [],
+    "expected_premise": "Checks: char_count within limit_chars (120 vs 280)\nContext: Quote \"alpha\" \\ backslash\tand café naïve 🚀\nFacts: char_count = 120\nlimit_chars = 280\nnote = \"line1\\nline2 \\\"quoted\\\" \\\\ slash\"\ntag = \"café/naïve\"",
+    "expected_premise_no_cues": "Context: Quote \"alpha\" \\ backslash\tand café naïve 🚀\nFacts: char_count = 120\nlimit_chars = 280\nnote = \"line1\\nline2 \\\"quoted\\\" \\\\ slash\"\ntag = \"café/naïve\""
   },
   {
     "name": "edge_max_lines_zero",

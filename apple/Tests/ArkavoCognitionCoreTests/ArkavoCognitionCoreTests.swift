@@ -782,10 +782,12 @@ struct ArkavoCognitionCoreTests {
         let int8Pkg = tmpDir.appendingPathComponent("h256_base_int8.mlpackage")
         try FileManager.default.createDirectory(at: int8Pkg, withIntermediateDirectories: true)
         #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: "h256_base_int8.mlpackage").lastPathComponent == "h256_base_int8.mlpackage")
-        // Generic fallback discovers non-h256 packs (e.g. l6_h384_int8.mlpackage) when manifest is absent
+        // Generic fallback discovers non-h256 packs and prefers int8 over fp16 when manifest is absent
         let h384Dir = FileManager.default.temporaryDirectory.appendingPathComponent("arkavo-h384-resolve-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: h384Dir) }
         try FileManager.default.createDirectory(at: h384Dir, withIntermediateDirectories: true)
+        let h384Fp16 = h384Dir.appendingPathComponent("l6_h384_fp16.mlpackage")
+        try FileManager.default.createDirectory(at: h384Fp16, withIntermediateDirectories: true)
         let h384Pkg = h384Dir.appendingPathComponent("l6_h384_int8.mlpackage")
         try FileManager.default.createDirectory(at: h384Pkg, withIntermediateDirectories: true)
         #expect(CoreMLSystemOneEngine.resolvePackageURL(in: h384Dir, manifestPackageName: nil).lastPathComponent == "l6_h384_int8.mlpackage")
@@ -989,6 +991,43 @@ struct ArkavoCognitionCoreTests {
         let q0PremNoCues = premiseSegment(mockNoCues.recordedInputRows[0])
         #expect(!q0PremNoCues.contains(checksID))
         #expect(q0PremNoCues.contains(focusID))
+
+        // RawJSONParser security & RFC 8259 edge cases:
+        // 1. Escapes (\b, \f, \n, \r, \t, \", \\, \/) and UTF-16 surrogate pair (\uD83D\uDE00 -> 😀)
+        let escJSON = Data(#"{"s":"a\b\f\n\r\t\"\\\/\uD83D\uDE00"}"#.utf8)
+        let parsedEsc = try SystemOneJSONValue.parse(data: escJSON)
+        #expect(parsedEsc == .object(["s": .string("a\u{08}\u{0C}\n\r\t\"\\/😀")]))
+
+        // 2. Recursion depth cap prevents stack overflow on deeply nested untrusted input
+        let deepJSON = Data((String(repeating: "[", count: 80) + String(repeating: "]", count: 80)).utf8)
+        #expect {
+            _ = try SystemOneJSONValue.parse(data: deepJSON)
+        } throws: { err in
+            if case RawJSONError.nestingDepthExceeded = err { return true }
+            return false
+        }
+
+        // 3. Rejects RFC 8259 invalid leading zeros (01, -01.5), raw control chars, and lone surrogates
+        for badNum in ["01", "-01.5", "00"] {
+            #expect {
+                _ = try SystemOneJSONValue.parse(data: Data(badNum.utf8))
+            } throws: { err in
+                if case RawJSONError.invalidNumber = err { return true }
+                return false
+            }
+        }
+        #expect {
+            _ = try SystemOneJSONValue.parse(data: Data([0x22, 0x07, 0x22])) // "\a" raw control byte
+        } throws: { err in
+            if case RawJSONError.unexpectedByte(0x07, offset: 1) = err { return true }
+            return false
+        }
+        #expect {
+            _ = try SystemOneJSONValue.parse(data: Data(#""\uD800""#.utf8))
+        } throws: { err in
+            if case RawJSONError.invalidEscape = err { return true }
+            return false
+        }
     }
 
     private static func makeSyntheticJPEG(width: Int, height: Int) throws -> Data {

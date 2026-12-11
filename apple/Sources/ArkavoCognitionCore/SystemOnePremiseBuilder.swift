@@ -99,7 +99,7 @@ public enum SystemOneJSONValue: Sendable, Equatable, Codable {
         }
     }
 
-    /// Exact RFC 8259 JSON parser preserving `40` (`.int`) vs `40.0` (`.double`) and arbitrary-precision
+    /// Strict JSON parser (depth-capped at 64) preserving `40` (`.int`) vs `40.0` (`.double`) and arbitrary-precision
     /// integers exceeding `Int64` (`.bigInt`) without Foundation `NSNumber` float/int coalescing.
     public static func parse(data: Data) throws -> SystemOneJSONValue {
         var parser = RawJSONParser(bytes: Array(data))
@@ -151,6 +151,7 @@ public enum RawJSONError: Error, Equatable, Sendable {
     case invalidNumber(offset: Int)
     case invalidUTF8(offset: Int)
     case trailingBytes(offset: Int)
+    case nestingDepthExceeded(offset: Int)
     case missingField(String)
     case typeMismatch(field: String, expected: String)
 }
@@ -158,6 +159,7 @@ public enum RawJSONError: Error, Equatable, Sendable {
 private struct RawJSONParser {
     let bytes: [UInt8]
     var index: Int = 0
+    let maxDepth: Int = 64
 
     mutating func skipWhitespace() {
         while index < bytes.count {
@@ -168,12 +170,13 @@ private struct RawJSONParser {
         }
     }
 
-    mutating func parseValue() throws -> SystemOneJSONValue {
+    mutating func parseValue(depth: Int = 0) throws -> SystemOneJSONValue {
+        guard depth <= maxDepth else { throw RawJSONError.nestingDepthExceeded(offset: index) }
         skipWhitespace()
         guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
         switch bytes[index] {
-        case 0x7B: return try parseObject()  // {
-        case 0x5B: return try parseArray()   // [
+        case 0x7B: return try parseObject(depth: depth + 1)  // {
+        case 0x5B: return try parseArray(depth: depth + 1)   // [
         case 0x22: return .string(try parseString())  // "
         case 0x74: return try parseLiteral("true", value: .bool(true))
         case 0x66: return try parseLiteral("false", value: .bool(false))
@@ -193,7 +196,8 @@ private struct RawJSONParser {
         return value
     }
 
-    mutating func parseArray() throws -> SystemOneJSONValue {
+    mutating func parseArray(depth: Int) throws -> SystemOneJSONValue {
+        guard depth <= maxDepth else { throw RawJSONError.nestingDepthExceeded(offset: index) }
         index += 1  // '['
         skipWhitespace()
         var items: [SystemOneJSONValue] = []
@@ -202,7 +206,7 @@ private struct RawJSONParser {
             return .array(items)
         }
         while true {
-            items.append(try parseValue())
+            items.append(try parseValue(depth: depth))
             skipWhitespace()
             guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
             if bytes[index] == 0x5D {
@@ -214,7 +218,8 @@ private struct RawJSONParser {
         }
     }
 
-    mutating func parseObject() throws -> SystemOneJSONValue {
+    mutating func parseObject(depth: Int) throws -> SystemOneJSONValue {
+        guard depth <= maxDepth else { throw RawJSONError.nestingDepthExceeded(offset: index) }
         index += 1  // '{'
         skipWhitespace()
         var dict: [String: SystemOneJSONValue] = [:]
@@ -233,7 +238,7 @@ private struct RawJSONParser {
                 throw index < bytes.count ? RawJSONError.unexpectedByte(bytes[index], offset: index) : RawJSONError.unexpectedEndOfInput
             }
             index += 1
-            dict[key] = try parseValue()
+            dict[key] = try parseValue(depth: depth)
             skipWhitespace()
             guard index < bytes.count else { throw RawJSONError.unexpectedEndOfInput }
             if bytes[index] == 0x7D {
@@ -294,6 +299,9 @@ private struct RawJSONParser {
                 default:
                     throw RawJSONError.invalidEscape(offset: index - 1)
                 }
+            } else if b < 0x20 {
+                // RFC 8259 §7 forbids unescaped control characters U+0000..U+001F inside strings.
+                throw RawJSONError.unexpectedByte(b, offset: index)
             } else {
                 rawBytes.append(b)
                 index += 1
@@ -327,6 +335,10 @@ private struct RawJSONParser {
         let digitStart = index
         while index < bytes.count && (0x30...0x39).contains(bytes[index]) { index += 1 }
         guard index > digitStart else { throw RawJSONError.invalidNumber(offset: start) }
+        // RFC 8259 §6 forbids leading zeros on multi-digit integers (e.g. 01, -01.5).
+        if bytes[digitStart] == 0x30 && index - digitStart > 1 {
+            throw RawJSONError.invalidNumber(offset: start)
+        }
         if index < bytes.count && bytes[index] == 0x2E {
             isFloat = true
             index += 1

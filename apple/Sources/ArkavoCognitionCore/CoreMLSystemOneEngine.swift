@@ -679,16 +679,23 @@ public actor CoreMLSystemOneEngine {
         let fp16Pkg = packDirectory.appendingPathComponent("h256_base_fp16.mlpackage")
         if let chosen = pickFresh(fp16Pkg) { return chosen }
         // Generic fallback for non-H256 packs (e.g. l6_h384_int8.mlpackage) when manifest.json is absent.
+        // Preserves the INT8-over-FP16 preference of the H256 path rather than pure alphabetical order.
         if let entries = try? fm.contentsOfDirectory(at: packDirectory, includingPropertiesForKeys: nil) {
+            func preferInt8(_ a: URL, _ b: URL) -> Bool {
+                let aInt8 = a.lastPathComponent.lowercased().contains("int8")
+                let bInt8 = b.lastPathComponent.lowercased().contains("int8")
+                if aInt8 != bInt8 { return aInt8 }
+                return a.lastPathComponent < b.lastPathComponent
+            }
             let pkgs = entries
                 .filter { $0.pathExtension == "mlpackage" }
-                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                .sorted(by: preferInt8)
             if let firstPkg = pkgs.first, let chosen = pickFresh(firstPkg) {
                 return chosen
             }
             let compiled = entries
                 .filter { $0.pathExtension == "mlmodelc" }
-                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                .sorted(by: preferInt8)
             if let firstCompiled = compiled.first {
                 return firstCompiled
             }

@@ -30,23 +30,6 @@ import train_nli as TN  # noqa: E402
 from train_cross import format_numeric_cues  # noqa: E402
 
 
-def build_premise_str(req: dict[str, Any], q: dict[str, Any] | None = None, add_cues: bool = True) -> str:
-    slots = D.canonical_slots(req, multi_role=True)
-    parts: list[str] = []
-    if add_cues:
-        cues = format_numeric_cues(req.get("observation") or {})
-        if cues:
-            parts.append("Checks: " + "; ".join(cues))
-    if q is not None:
-        flines = TN.extract_focus_lines(slots, q)
-        if flines:
-            parts.append("Focus:\n" + "\n".join(flines))
-    for sname in ("context", "observation", "journey", "facts", "persona", "memory", "world"):
-        if sname in slots:
-            parts.append(f"{sname.capitalize()}: {slots[sname]}")
-    return "\n".join(parts)
-
-
 def make_fixture(name: str, req: dict[str, Any], q: dict[str, Any], max_lines: int = 2) -> dict[str, Any]:
     slots = D.canonical_slots(req, multi_role=True)
     return {
@@ -57,8 +40,8 @@ def make_fixture(name: str, req: dict[str, Any], q: dict[str, Any], max_lines: i
         "max_lines": max_lines,
         "expected_cues": format_numeric_cues(req.get("observation") or {}),
         "expected_focus": TN.extract_focus_lines(slots, q, max_lines=max_lines),
-        "expected_premise": build_premise_str(req, q, add_cues=True),
-        "expected_premise_no_cues": build_premise_str(req, q, add_cues=False),
+        "expected_premise": TN.build_premise_str(req, q=q, add_cues=True),
+        "expected_premise_no_cues": TN.build_premise_str(req, q=q, add_cues=False),
     }
 
 
@@ -156,7 +139,29 @@ def adversarial_edge_cases() -> list[tuple[str, dict[str, Any], dict[str, Any], 
                 },
             },
             {"key": "beacon_alpha", "text": "Which fox box beacon alpha alert fired?"},
-            4,
+            6,
+        ),
+        (
+            "edge_contract_valid_string_escapes",
+            {
+                "request_id": "edge-contract-valid-escapes",
+                "observation": {
+                    "slots": [
+                        {
+                            "slot": "context",
+                            "text": "Quote \"alpha\" \\ backslash\tand café naïve 🚀",
+                        }
+                    ],
+                    "features": {
+                        "char_count": 120,
+                        "limit_chars": 280,
+                        "note": "line1\nline2 \"quoted\" \\ slash",
+                        "tag": "café/naïve",
+                    },
+                },
+            },
+            {"key": "reply_style", "text": "Should the agent quote alpha backslash?"},
+            2,
         ),
         (
             "edge_max_lines_zero",
