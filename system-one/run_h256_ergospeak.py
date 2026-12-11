@@ -1,18 +1,17 @@
-"""3-seed Ergo-aligned `should_speak` + Score-MAE stabilization experiment for clean-MIT H=256.
+"""3-seed Ergo-aligned `should_speak` & Choice alignment experiments for clean-MIT H=256.
 
 Runs controlled 3-seed arms on `microsoft/xtremedistil-l6-h256-uncased` (MIT, zero third-party NLI data)
-using `stage2-train-ergo-speak.targets.jsonl` and `stage2-heldout-ergo-speak.targets.jsonl` (where only
-the `should_speak` key is relabelled with Amazon Ergo open weights via HF Router `--provider wafer`,
-eliminating the 4.5x Qwen3.8-27B vs Kimi/Ergo base-rate mismatch while keeping all other keys identical):
+using Amazon Ergo (`wafer`) relabelled `stage2` targets:
 
-  1. h256_ergospeak_lr1e4 : exact PR #12 `h256_noulpaired_lr1e4` hyperparams (pure 1-variable ablation)
-  2. h256_ergospeak_stab  : stabilized LR + mild label smoothing + higher ordinal EMD weight
-                            (`lr=7e-5`, `label_smooth=0.03`, `emd_weight=0.30`, `score_weight=1.5`)
+  1. h256_ergospeak_lr1e4 : exact PR #12 `h256_noulpaired_lr1e4` hyperparams (`should_speak` relabelled)
+  2. h256_ergospeak_stab  : `lr=7e-5`, `label_smooth=0.03`, `emd_weight=0.30`, `score_weight=1.5`
+  3. h256_ergo_da         : Ergo `should_speak + dialogue_intent + ambient_topic` (`lr=1e-4`)
+  4. h256_ergo_dac        : Ergo `should_speak + dialogue_intent + ambient_topic + commit_flag` (`lr=1e-4`)
 
-Scores every seed on 5-role held-out (FP32 & INT8), `character` dev (including separate `should_speak`
-accuracy/Brier/AUROC/yes-rate per Plan §8.2, plus both argmax and CDF-median Score MAE),
-`eval-new-roles-v0`, `eval-new-roles-v1`, and tiered 15% escalation -> E2B-S1.
-Never touches sealed `e2b-s1-data/acceptance.jsonl` (R11).
+Scores every seed on 5-role held-out (FP32 & INT8), `character` dev (logged to `dev-looks.jsonl`,
+reporting separate `should_speak` accuracy/Brier/AUROC/yes-rate per Plan §8.2, plus argmax & CDF-median
+Score MAE), `eval-new-roles-v0`, `eval-new-roles-v1`, and tiered 15% escalation -> E2B-S1.
+Reports sample std (`ddof=1`) across seeds. Never touches sealed `e2b-s1-data/acceptance.jsonl` (R11).
 """
 from __future__ import annotations
 
@@ -21,6 +20,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import time
 from typing import Any
 
 import numpy as np
@@ -314,17 +314,34 @@ def score_tiered_e2b_s1(pred_path: pathlib.Path, escalate_frac: float = 0.15) ->
     }
 
 
+DEV_LOOKS_LOG = ROOT / "experiments" / "system-one-2026-12-09" / "dev-looks.jsonl"
+
+
 def mean_std(vals: list[float]) -> list[float]:
-    return [round(float(np.mean(vals)), 4), round(float(np.std(vals)), 4)]
+    ddof = 1 if len(vals) > 1 else 0
+    return [round(float(np.mean(vals)), 4), round(float(np.std(vals, ddof=ddof)), 4)]
+
+
+def log_dev_look(run_label: str, why: str, metrics: dict[str, Any]) -> None:
+    DEV_LOOKS_LOG.parent.mkdir(parents=True, exist_ok=True)
+    entry = {
+        "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "run": run_label,
+        "why": why,
+        "dev_int8": metrics,
+    }
+    with DEV_LOOKS_LOG.open("a") as f:
+        f.write(json.dumps(entry) + "\n")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-root", default="experiments/week2-h256-2026-12-12")
     ap.add_argument("--repo", default="microsoft/xtremedistil-l6-h256-uncased")
-    ap.add_argument("--arms", nargs="+", default=["h256_ergospeak_lr1e4", "h256_ergospeak_stab"])
+    ap.add_argument("--arms", nargs="+", default=["h256_ergo_da", "h256_ergo_dac"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
-    ap.add_argument("--summary-out", default="experiments/week2-h256-2026-12-12/h256_ergospeak_summary.json")
+    ap.add_argument("--summary-out", default=None, help="Output JSON path (default derives from --arms so prior summaries are never overwritten)")
+    ap.add_argument("--no-log-dev-look", action="store_true", help="Skip appending to dev-looks.jsonl when re-aggregating already-logged runs")
     args = ap.parse_args()
 
     out_root = pathlib.Path(args.out_root)
@@ -335,12 +352,13 @@ def main() -> int:
     summary: dict[str, Any] = {
         "repo": args.repo,
         "licence": "MIT (clean)",
+        "std_ddof": 1,
         "teacher_relabel": "Amazon-FMR/Ergo via HF Router --provider wafer (see per-arm stage2_train_targets / stage2_held_targets)",
         "selection_bias_note": (
-            "best_epoch is selected by minimizing select NLL on the 5-role validation split "
-            "(with Ergo-relabelled stage2-heldout keys per arm), so heldout_* columns are epoch-selection-biased. "
-            "character dev has prior logged looks in dev-looks.jsonl; eval_v0_int8 and eval_v1_int8 are never used "
-            "for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched."
+            "best_epoch is selected by minimizing select NLL on each arm's 5-role validation split "
+            "(with Ergo-relabelled stage2-heldout keys per arm), so heldout_* columns are epoch-selection-biased "
+            "and differ in label set/size across arms. character dev has prior logged looks in dev-looks.jsonl; "
+            "eval_v0_int8 and eval_v1_int8 are never used for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched."
         ),
         "seeds": args.seeds,
         "arms": {},
@@ -361,6 +379,20 @@ def main() -> int:
                 rdir / "dev-int8-metrics.json",
             )
             dev_diag = score_dev_diagnostics(rdir / "dev-predictions-int8.jsonl")
+            if not args.no_log_dev_look:
+                dg0 = dev_m["groups"]["all/any"]
+                log_dev_look(
+                    str(rdir / "dev-predictions-int8.jsonl"),
+                    f"run_h256_ergospeak.py: {arm} seed={sd} dev + tiered evaluation",
+                    {
+                        "choice": round(dg0["choice_top1"], 4),
+                        "noul": round(dg0["noul_acc"], 4),
+                        "noul_brier": round(dg0["noul_brier"], 4),
+                        "score_mae": round(dg0["score_mae"], 4),
+                        "score_mae_median": dev_diag["score_mae_median"],
+                        "nll": round(dg0["nll"], 4),
+                    },
+                )
             v0_comb = combine_pred_files(
                 [rdir / f"eval-{r}-predictions-int8.jsonl" for r in ("companion", "business", "guardian", "guide")],
                 rdir / "eval-v0-combined-int8.jsonl",
@@ -448,7 +480,7 @@ def main() -> int:
             "seeds": seed_records,
         }
 
-    out_path = pathlib.Path(args.summary_out)
+    out_path = pathlib.Path(args.summary_out) if args.summary_out else (out_root / f"h256_{'_'.join(args.arms)}_summary.json")
     out_path.write_text(json.dumps(summary, indent=2) + "\n")
 
     print("\n=== 3-Seed Ergo-Aligned H=256 Summary (INT8, 13.0 MiB) ===")

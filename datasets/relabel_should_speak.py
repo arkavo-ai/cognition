@@ -3,8 +3,10 @@
 Addresses teacher base-rate skews between Qwen3.8-27B (`stage2-train`) and Kimi/Ergo (`character` dev,
 `gom-llm-v1`) on `should_speak`, `dialogue_intent`, `ambient_topic`, and `commit_flag`.
 
-Single-question extraction avoids multi-question reasoning truncation (`max_tokens=4096`) and preserves
-100% valid JSON rates on HF Router `--provider wafer`.
+Single-question extraction avoids multi-question reasoning truncation (`max_tokens=4096`) and emits
+unique `request_id`s (`f"{rid}::{key}"` with `origin_request_id` recorded) whenever multiple keys are
+extracted so `evaluation/decision_eval/run.py --resume` can never collide across keys of the same
+situation. `merge` handles both composite `rid::key` and legacy unprefixed `rid` prediction files.
 
 Usage:
   # 1. Extract single-question requests for one or more keys
@@ -24,19 +26,39 @@ Usage:
   python3 datasets/relabel_should_speak.py merge \\
       --base-targets datasets/e2b-s1/stage2-train-ergo-speak.targets.jsonl \\
       --pred datasets/e2b-s1/rebalanced/stage2-train-choice3.ergo.pred.jsonl \\
-      --keys dialogue_intent ambient_topic commit_flag \\
-      --out datasets/e2b-s1/stage2-train-ergo-dac.targets.jsonl
+      --keys dialogue_intent ambient_topic commit_flag --min-samples 2 \\
+      --out datasets/e2b-s1/stage2-train-ergo-dac.targets.jsonl \\
+      --stats-json experiments/week2-h256-2026-12-12/ergo_choice3_merge_stats.json
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import pathlib
+from typing import Any
+
+
+def _sha256_file(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _origin_rid(row: dict[str, Any], key: str) -> str:
+    if row.get("origin_request_id"):
+        return str(row["origin_request_id"])
+    rid = str(row["request_id"])
+    suffix = f"::{key}"
+    return rid[: -len(suffix)] if rid.endswith(suffix) else rid
 
 
 def cmd_extract(request_paths: list[pathlib.Path], out_path: pathlib.Path, keys: list[str]) -> int:
     key_set = set(keys)
+    multi_key = len(key_set) > 1
     rows = []
     per_key: collections.Counter[str] = collections.Counter()
     for rp in request_paths:
@@ -48,6 +70,9 @@ def cmd_extract(request_paths: list[pathlib.Path], out_path: pathlib.Path, keys:
                 k = q.get("key")
                 if k in key_set:
                     sub = dict(req)
+                    if multi_key:
+                        sub["origin_request_id"] = req["request_id"]
+                        sub["request_id"] = f"{req['request_id']}::{k}"
                     sub["questions"] = [q]
                     rows.append(sub)
                     per_key[k] += 1
@@ -64,9 +89,14 @@ def cmd_merge(
     pred_paths: list[pathlib.Path],
     out_path: pathlib.Path,
     keys: list[str],
+    min_samples: int = 3,
+    allow_duplicate_preds: bool = False,
+    stats_json: pathlib.Path | None = None,
 ) -> int:
     key_set = set(keys)
-    preds: dict[tuple[str, str], dict] = {}
+    preds: dict[tuple[str, str], dict[str, Any]] = {}
+    pred_sample_counts: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    pred_cost_usd = 0.0
     for pp in pred_paths:
         for ln in pp.read_text().splitlines():
             if not ln.strip():
@@ -78,15 +108,31 @@ def cmd_merge(
                     raise SystemExit(f"REFUSING evaluation-only predictions: {pp} ({use})")
                 continue
             k = row.get("key")
-            if k in key_set and len(row.get("samples") or []) >= 2:
-                preds[(row["request_id"], k)] = row
+            if k not in key_set:
+                continue
+            pred_cost_usd += float((row.get("usage") or {}).get("cost") or 0.0)
+            ns = len(row.get("samples") or [])
+            bucket = "3_of_3_valid" if row.get("valid") and ns >= 3 else ("2_of_3_partial" if ns == 2 else "lt2_invalid")
+            pred_sample_counts[k][bucket] += 1
+            passes = (bool(row.get("valid")) and ns >= min_samples) if min_samples >= 3 else (ns >= min_samples)
+            if passes:
+                ident = (_origin_rid(row, k), k)
+                if ident in preds and not allow_duplicate_preds:
+                    raise SystemExit(
+                        f"Duplicate prediction for {ident} in {pp}; pass --allow-duplicate-preds to override"
+                    )
+                preds[ident] = row
 
     out_rows = []
     replaced_by_k: collections.Counter[str] = collections.Counter()
+    rescued_by_k: collections.Counter[str] = collections.Counter()
     missing_by_k: collections.Counter[str] = collections.Counter()
     split_by_k: collections.Counter[str] = collections.Counter()
-    old_top_by_k: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    new_top_by_k: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    tie_by_k: collections.Counter[str] = collections.Counter()
+    # Matched-population before/after counters (only items that were eligible before AND replaced now)
+    matched_old_top: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    matched_new_top: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    all_new_top: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
 
     for ln in base_targets.read_text().splitlines():
         if not ln.strip():
@@ -101,8 +147,7 @@ def cmd_merge(
                 continue
             opts = list(t["options"])
             bp_old = t.get("distribution_bp")
-            if bp_old and len(bp_old) == len(opts) and sum(bp_old) > 0:
-                old_top_by_k[k][opts[max(range(len(opts)), key=lambda i: bp_old[i])]] += 1
+            was_eligible = bool(t.get("eligible") and bp_old and len(bp_old) == len(opts) and sum(bp_old) > 0)
             pr = preds.get((rid, k))
             if pr is None or not pr.get("samples"):
                 missing_by_k[k] += 1
@@ -115,23 +160,34 @@ def cmd_merge(
                 new_tgts.append(t)
                 continue
             samples = [s for s in pr["samples"] if s in opts]
-            if not samples:
+            if len(samples) < min_samples:
                 missing_by_k[k] += 1
                 new_tgts.append(t)
                 continue
             split = len(set(samples)) > 1
-            elig = bool(pr.get("valid")) or len(samples) >= 2
+            max_bp = max(bp)
+            is_tie = sum(1 for v in bp if v == max_bp) > 1
+            top_new = opts[bp.index(max_bp)]
             replaced_by_k[k] += 1
+            if not was_eligible:
+                rescued_by_k[k] += 1
+            else:
+                top_old = opts[bp_old.index(max(bp_old))]
+                matched_old_top[k][top_old] += 1
+                matched_new_top[k][top_new] += 1
+            all_new_top[k][top_new] += 1
             if split:
                 split_by_k[k] += 1
-            new_top_by_k[k][opts[max(range(len(opts)), key=lambda i: bp[i])]] += 1
+            if is_tie:
+                tie_by_k[k] += 1
             new_tgts.append(
                 {
                     "key": k,
                     "options": opts,
                     "distribution_bp": bp,
-                    "votes": {o: sum(1 for s in samples if s == o) for o in opts if any(s == o for s in samples)},
-                    "eligible": elig,
+                    # Match stage2-train.targets.jsonl schema: dict with all offered option keys
+                    "votes": {o: sum(1 for s in samples if s == o) for o in opts},
+                    "eligible": True,
                     "split_vote": split,
                     "teacher": pr.get("teacher", "hf-router:Amazon-FMR/Ergo:wafer"),
                 }
@@ -142,18 +198,45 @@ def cmd_merge(
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out_rows))
+
+    stats_payload: dict[str, Any] = {
+        "base_targets": str(base_targets),
+        "out_targets": str(out_path),
+        "out_sha256": _sha256_file(out_path),
+        "min_samples": min_samples,
+        "pred_files": [str(p) for p in pred_paths],
+        "pred_total_cost_usd": round(pred_cost_usd, 4),
+        "keys": {},
+    }
     print(f"Merged {sum(replaced_by_k.values())} targets ({sum(missing_by_k.values())} fallback/missing) -> {out_path}")
     for k in sorted(key_set):
         nr = replaced_by_k[k]
         nm = missing_by_k[k]
         ns = split_by_k[k]
-        top_old = old_top_by_k[k].most_common(3)
-        top_new = new_top_by_k[k].most_common(3)
+        n_matched = sum(matched_old_top[k].values())
+        stats_payload["keys"][k] = {
+            "pred_sample_buckets": dict(pred_sample_counts[k]),
+            "replaced": nr,
+            "matched_previously_eligible": n_matched,
+            "rescued_previously_ineligible": rescued_by_k[k],
+            "missing_fallback": nm,
+            "split_votes": ns,
+            "split_rate": round(ns / max(1, nr), 4),
+            "ties_broken_first_opt": tie_by_k[k],
+            "matched_old_dist": dict(matched_old_top[k].most_common()),
+            "matched_new_dist": dict(matched_new_top[k].most_common()),
+            "all_new_dist": dict(all_new_top[k].most_common()),
+        }
         print(
-            f"  {k:20s}: replaced={nr} missing={nm} split={ns} ({100.0 * ns / max(1, nr):.1f}%)\n"
-            f"    old top3={top_old}\n"
-            f"    new top3={top_new}"
+            f"  {k:20s}: replaced={nr} (matched={n_matched}, rescued={rescued_by_k[k]}) missing={nm} "
+            f"split={ns} ({100.0 * ns / max(1, nr):.1f}%) ties={tie_by_k[k]}\n"
+            f"    matched old top3={matched_old_top[k].most_common(3)}\n"
+            f"    matched new top3={matched_new_top[k].most_common(3)}"
         )
+    if stats_json:
+        stats_json.parent.mkdir(parents=True, exist_ok=True)
+        stats_json.write_text(json.dumps(stats_payload, indent=2) + "\n")
+        print(f"Wrote merge stats -> {stats_json}")
     return 0
 
 
@@ -172,12 +255,26 @@ def main() -> int:
     p_mg.add_argument("--out", type=pathlib.Path, required=True)
     p_mg.add_argument("--key", default=None)
     p_mg.add_argument("--keys", nargs="+", default=None)
+    p_mg.add_argument("--min-samples", type=int, default=3,
+                      help="Minimum valid samples required to accept a relabelled target (default 3; pass 2 to include 2/3 partial rows)")
+    p_mg.add_argument("--allow-duplicate-preds", action="store_true",
+                      help="Allow later --pred files to overwrite earlier entries for the same (request_id, key)")
+    p_mg.add_argument("--stats-json", type=pathlib.Path, default=None,
+                      help="Optional JSON path to write verifiable merge statistics and output SHA-256")
 
     args = ap.parse_args()
     keys = args.keys or ([args.key] if args.key else ["should_speak"])
     if args.cmd == "extract":
         return cmd_extract(args.requests, args.out, keys)
-    return cmd_merge(args.base_targets, args.pred, args.out, keys)
+    return cmd_merge(
+        args.base_targets,
+        args.pred,
+        args.out,
+        keys,
+        min_samples=args.min_samples,
+        allow_duplicate_preds=args.allow_duplicate_preds,
+        stats_json=args.stats_json,
+    )
 
 
 if __name__ == "__main__":

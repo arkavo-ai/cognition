@@ -41,7 +41,7 @@ class CoreMLNLIRuntime:
         self,
         pack_dir: pathlib.Path,
         compute_unit: str = "CPU_AND_NE",
-        tile_batch: int = 4,
+        tile_batch: int = 12,
         pad_tiles: bool = False,
     ) -> None:
         self.pack_dir = pack_dir
@@ -126,7 +126,7 @@ class CoreMLNLIRuntime:
             real_b = len(sub)
             if self.pad_tiles and real_b < step:
                 b = step
-            elif real_b == 3 and step >= 4:
+            elif self.compute_unit == "CPU_AND_NE" and real_b == 3 and step >= 4:
                 b = 4
             else:
                 b = real_b
@@ -177,12 +177,52 @@ def main() -> int:
     ap.add_argument("--pack", type=pathlib.Path, required=True)
     ap.add_argument("--bench", type=pathlib.Path, required=True)
     ap.add_argument("--compute-unit", choices=["ALL", "CPU_AND_NE", "CPU_AND_GPU"], default="CPU_AND_NE")
-    ap.add_argument("--tile-batch", type=int, default=4, help="ANE tile batch size (default 4; set 12 for legacy chunking)")
+    ap.add_argument("--tile-batch", type=int, default=12, help="Batch chunk size (default 12 for §6 reproducibility; pass 4 for ANE batch-4 tiling)")
     ap.add_argument("--pad-tiles", action="store_true", help="Pad trailing partial tile up to --tile-batch")
+    ap.add_argument("--sweep-tiles", nargs="+", default=None, help="Optional tile sweep specs, e.g. 1 2 4 4p 6 8 12 (suffix 'p' enables --pad-tiles)")
     ap.add_argument("--limit", type=int, default=150)
     ap.add_argument("--loop", type=pathlib.Path, default=None, help="Run continuously until this stop file exists")
     ap.add_argument("--json", type=pathlib.Path, default=None)
     args = ap.parse_args()
+
+    reqs = [json.loads(ln) for ln in args.bench.read_text().splitlines() if ln.strip()][: args.limit]
+    if args.sweep_tiles:
+        sweep_rows = []
+        for spec in args.sweep_tiles:
+            pad = spec.endswith("p")
+            tb = int(spec[:-1] if pad else spec)
+            rt = CoreMLNLIRuntime(args.pack, compute_unit=args.compute_unit, tile_batch=tb, pad_tiles=pad)
+            for r in reqs[:10]:
+                rt.decide(r)
+            ts = []
+            for r in reqs:
+                t0 = time.perf_counter()
+                rt.decide(r)
+                ts.append((time.perf_counter() - t0) * 1000.0)
+            ts.sort()
+            n = len(ts)
+            row = {
+                "tile_batch": tb,
+                "pad_tiles": pad,
+                "p50_ms": round(ts[n // 2], 2),
+                "p95_ms": round(ts[int(0.95 * n)], 2),
+                "p99_ms": round(ts[min(n - 1, int(0.99 * n))], 2),
+                "max_ms": round(ts[-1], 2),
+            }
+            sweep_rows.append(row)
+            print(f"tile={tb:2d} pad={str(pad):5s} | p50={row['p50_ms']:6.2f} ms  p95={row['p95_ms']:6.2f} ms  p99={row['p99_ms']:6.2f} ms", flush=True)
+        payload = {
+            "device": "Mac Studio M4 Max (Mac16,9)",
+            "compute_unit": args.compute_unit,
+            "pack": str(args.pack),
+            "n_decisions": len(reqs),
+            "avg_q_per_dec": round(float(np.mean([len(r["questions"]) for r in reqs])), 2),
+            "sweep": sweep_rows,
+        }
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            args.json.write_text(json.dumps(payload, indent=2) + "\n")
+        return 0
 
     rt = CoreMLNLIRuntime(
         args.pack,
@@ -190,7 +230,6 @@ def main() -> int:
         tile_batch=args.tile_batch,
         pad_tiles=args.pad_tiles,
     )
-    reqs = [json.loads(ln) for ln in args.bench.read_text().splitlines() if ln.strip()][: args.limit]
     for r in reqs[:10]:
         rt.decide(r)
 

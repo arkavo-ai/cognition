@@ -189,5 +189,8 @@
   "os_version": "Version 27.2.1 (Build 24B156)",
   "schema": "cognition/ios-ane-tile-bench/v1",
   "thermal_end": "nominal",
-  "thermal_start": "nominal"
+  "thermal_start": "nominal",
+  "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergospeak-coreml",
+  "model_sha256": "fe6cc7a1ee33d7f16c721f6bb2e1ee34f31bf806fe12cfdfa1231a6603471935",
+  "note": "Identical 12.30 MiB XtremeDistil-L6-H256 INT8 Core ML graph as h256-ergo-da-coreml; benchmarked on physical device with h256-ergospeak-coreml pack."
 }

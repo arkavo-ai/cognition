@@ -2,6 +2,27 @@ import CoreML
 import CryptoKit
 import Foundation
 
+/// Typed errors thrown by ``CoreMLSystemOneEngine`` (never trapping the host app on invalid runtime inputs).
+public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
+    case emptyOptions(key: String)
+    case duplicateOptionIDs(key: String, duplicateID: String)
+    case incompatibleNoulOptions(key: String)
+    case missingModelOutputs
+
+    public var errorDescription: String? {
+        switch self {
+        case .emptyOptions(let key):
+            return "Question '\(key)' requires at least one option"
+        case .duplicateOptionIDs(let key, let dup):
+            return "Question '\(key)' contains duplicate option id '\(dup)'"
+        case .incompatibleNoulOptions(let key):
+            return "Single-pair Noul question '\(key)' only supports yes/no options"
+        case .missingModelOutputs:
+            return "Core ML System One output missing scaled_margin or pooled"
+        }
+    }
+}
+
 /// Single candidate option for a System One decision question.
 public struct SystemOneOption: Sendable, Equatable {
     public let id: String
@@ -19,21 +40,42 @@ public struct SystemOneQuestion: Sendable, Equatable {
     public let questionText: String
     public let options: [SystemOneOption]
     public let isNoul: Bool
+    /// Optional question-specific premise (e.g. with question-focused `Focus:` lines matching `train_nli.py`).
+    /// When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)`` uses the shared `premise` argument.
+    public let premise: String?
 
     public init(
         key: String,
         questionText: String,
         options: [SystemOneOption],
-        isNoul: Bool = false
+        isNoul: Bool = false,
+        premise: String? = nil
     ) {
         self.key = key
         self.questionText = questionText
         self.options = options
         self.isNoul = isNoul
+        self.premise = premise
+    }
+}
+
+/// Planned ANE dispatch slice for ``CoreMLSystemOneEngine/tilePlan(pairCount:tileSize:padPartialTiles:padBatch3To4:)``.
+public struct ANETileSlice: Sendable, Equatable {
+    public let start: Int
+    public let realCount: Int
+    public let batchCount: Int
+
+    public init(start: Int, realCount: Int, batchCount: Int) {
+        self.start = start
+        self.realCount = realCount
+        self.batchCount = batchCount
     }
 }
 
 /// Decision output from ``CoreMLSystemOneEngine`` running on the Apple Neural Engine.
+///
+/// Note: when returned by ``CoreMLSystemOneEngine/decideBatch(premise:questions:)``, `latencyMs`
+/// is the total bundle wall time amortized across `questions.count` (`totalMs / questions.count`).
 public struct SystemOneDecision: Sendable, Equatable {
     public let key: String
     public let choice: String
@@ -44,7 +86,7 @@ public struct SystemOneDecision: Sendable, Equatable {
 }
 
 /// Weights for the lightweight 2-layer GELU escalation head (`esc_head.json`).
-private struct EscalationHeadWeights: Codable, Sendable {
+internal struct EscalationHeadWeights: Codable, Sendable {
     let logTemp: Double
     let temp: Double
     let escFc1Weight: [[Double]]
@@ -62,23 +104,126 @@ private struct EscalationHeadWeights: Codable, Sendable {
     }
 }
 
+/// Internal abstraction allowing CI unit tests to verify tiling, padding, slicing, and escalation math
+/// without external `.mlpackage` weights.
+internal protocol SystemOnePairScoringBackend: Sendable {
+    func scoreTile(
+        inputIDs: [Int32],
+        tokenTypeIDs: [Int32],
+        attentionMask: [Float],
+        batchCount: Int,
+        seqLen: Int
+    ) throws -> (margins: [Double], pooled: [[Double]])
+}
+
+/// Core ML implementation of ``SystemOnePairScoringBackend`` with fast typed buffer extraction.
+private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unchecked Sendable {
+    private let model: MLModel
+
+    init(model: MLModel) {
+        self.model = model
+    }
+
+    func scoreTile(
+        inputIDs: [Int32],
+        tokenTypeIDs: [Int32],
+        attentionMask: [Float],
+        batchCount: Int,
+        seqLen: Int
+    ) throws -> (margins: [Double], pooled: [[Double]]) {
+        let idsArray = try MLMultiArray(shape: [NSNumber(value: batchCount), NSNumber(value: seqLen)], dataType: .int32)
+        let ttArray = try MLMultiArray(shape: [NSNumber(value: batchCount), NSNumber(value: seqLen)], dataType: .int32)
+        let maskArray = try MLMultiArray(shape: [NSNumber(value: batchCount), NSNumber(value: seqLen)], dataType: .float32)
+
+        let idsPtr = idsArray.dataPointer.assumingMemoryBound(to: Int32.self)
+        let ttPtr = ttArray.dataPointer.assumingMemoryBound(to: Int32.self)
+        let maskPtr = maskArray.dataPointer.assumingMemoryBound(to: Float.self)
+        let total = batchCount * seqLen
+        for i in 0..<total {
+            idsPtr[i] = inputIDs[i]
+            ttPtr[i] = tokenTypeIDs[i]
+            maskPtr[i] = attentionMask[i]
+        }
+
+        let provider = try MLDictionaryFeatureProvider(dictionary: [
+            "input_ids": MLFeatureValue(multiArray: idsArray),
+            "token_type_ids": MLFeatureValue(multiArray: ttArray),
+            "attention_mask": MLFeatureValue(multiArray: maskArray),
+        ])
+        let out = try model.prediction(from: provider)
+
+        guard let marginArr = out.featureValue(for: "scaled_margin")?.multiArrayValue,
+              let pooledArr = out.featureValue(for: "pooled")?.multiArrayValue else {
+            throw CoreMLSystemOneError.missingModelOutputs
+        }
+
+        let margins = Self.readDoubles(from: marginArr, count: batchCount)
+        let hiddenDim = pooledArr.shape.last?.intValue ?? 256
+        let flatPooled = Self.readDoubles(from: pooledArr, count: batchCount * hiddenDim)
+        var pooled: [[Double]] = []
+        pooled.reserveCapacity(batchCount)
+        for row in 0..<batchCount {
+            let off = row * hiddenDim
+            pooled.append(Array(flatPooled[off..<(off + hiddenDim)]))
+        }
+        return (margins, pooled)
+    }
+
+    /// Reads contiguous 1D/2D `MLMultiArray` values directly via typed buffer pointers when strides are packed,
+    /// avoiding thousands of per-element `NSNumber` boxing allocations.
+    private static func readDoubles(from arr: MLMultiArray, count: Int) -> [Double] {
+        let isContiguous: Bool = {
+            if arr.strides.count == 1 {
+                return arr.strides[0].intValue == 1
+            }
+            if arr.strides.count == 2 {
+                let cols = arr.shape[1].intValue
+                return arr.strides[1].intValue == 1 && arr.strides[0].intValue == cols
+            }
+            return false
+        }()
+        if isContiguous {
+            switch arr.dataType {
+            case .float32:
+                let ptr = arr.dataPointer.assumingMemoryBound(to: Float.self)
+                return (0..<count).map { Double(ptr[$0]) }
+            case .float16:
+                let ptr = arr.dataPointer.assumingMemoryBound(to: Float16.self)
+                return (0..<count).map { Double(ptr[$0]) }
+            case .double:
+                let ptr = arr.dataPointer.assumingMemoryBound(to: Double.self)
+                return (0..<count).map { ptr[$0] }
+            default:
+                break
+            }
+        }
+        var out = [Double](repeating: 0, count: count)
+        for i in 0..<count {
+            out[i] = arr[i].doubleValue
+        }
+        return out
+    }
+}
+
 /// Pure-Swift Core ML System One inference engine (`h256_base_int8.mlpackage`, 12.30 MiB).
 ///
 /// Runs the clean-MIT XtremeDistil-L6-H256 pairwise NLI model directly on Apple Neural Engine
 /// (`MLComputeUnits.cpuAndNeuralEngine`) with zero GPU contention and zero Python dependency.
-/// Tiles option pairs into fixed ANE-optimal chunks (`aneTileSize = 4` by default) to avoid the
-/// ~2x ANE latency cliff at `batch >= 5` observed on A18 Pro and M1, and supports arbitrary option
-/// counts and whole-situation multi-question batching via ``decideBatch(premise:questions:)``.
+/// Under `.cpuAndNeuralEngine`, tiles option pairs into ANE-optimal chunks (`aneTileSize = 4` by
+/// default, auto-padding `batch=3 -> 4`) to avoid the ~2x ANE latency cliff at `batch >= 5`
+/// observed on A18 Pro and M1, cutting 4-question bundle latency ~1.7-1.8x and supporting arbitrary
+/// option counts and whole-situation multi-question batching via ``decideBatch(premise:questions:)``.
 public actor CoreMLSystemOneEngine {
     public let seqLen: Int
     public let noulPaired: Bool
     public let maxBatch: Int
     public let aneTileSize: Int
     public let padPartialTiles: Bool
+    public let padBatch3To4: Bool
     public let modelID: String
     public let backendName: String
 
-    private let model: MLModel
+    private let backend: any SystemOnePairScoringBackend
     private let tokenizer: WordPieceTokenizer
     private let escHead: EscalationHeadWeights
 
@@ -86,7 +231,7 @@ public actor CoreMLSystemOneEngine {
         packDirectory: URL,
         computeUnits: MLComputeUnits = .cpuAndNeuralEngine,
         seqLen: Int? = nil,
-        aneTileSize: Int = 4,
+        aneTileSize: Int? = nil,
         padPartialTiles: Bool = false
     ) throws {
         let manifestURL = packDirectory.appendingPathComponent("manifest.json")
@@ -112,107 +257,130 @@ public actor CoreMLSystemOneEngine {
         self.seqLen = resolvedSeqLen
         self.noulPaired = resolvedNoulPaired
         self.maxBatch = resolvedMaxBatch
-        self.aneTileSize = max(1, min(aneTileSize, resolvedMaxBatch))
+        let isANE = (computeUnits == .cpuAndNeuralEngine)
+        let defaultTile = isANE ? 4 : resolvedMaxBatch
+        self.aneTileSize = max(1, min(aneTileSize ?? defaultTile, resolvedMaxBatch))
         self.padPartialTiles = padPartialTiles
+        self.padBatch3To4 = isANE
+
         let vocabURL = packDirectory.appendingPathComponent("vocab.txt")
         let escURL = packDirectory.appendingPathComponent("esc_head.json")
         self.tokenizer = try WordPieceTokenizer(vocabURL: vocabURL)
         let escData = try Data(contentsOf: escURL)
         self.escHead = try JSONDecoder().decode(EscalationHeadWeights.self, from: escData)
 
-        let int8Pkg = packDirectory.appendingPathComponent("h256_base_int8.mlpackage")
-        let fp16Pkg = packDirectory.appendingPathComponent("h256_base_fp16.mlpackage")
-        let rawPkgURL: URL
-        if let pkgName = manifestPackageName {
-            rawPkgURL = packDirectory.appendingPathComponent(pkgName)
-        } else {
-            rawPkgURL = FileManager.default.fileExists(atPath: int8Pkg.path) ? int8Pkg : fp16Pkg
-        }
-        // Prefer Xcode pre-compiled `.mlmodelc` when shipped inside an iOS/macOS app bundle.
-        let compiledSibling = rawPkgURL.deletingPathExtension().appendingPathExtension("mlmodelc")
-        let pkgURL = FileManager.default.fileExists(atPath: compiledSibling.path) ? compiledSibling : rawPkgURL
+        let pkgURL = Self.resolvePackageURL(in: packDirectory, manifestPackageName: manifestPackageName)
         self.modelID = pkgURL.deletingPathExtension().lastPathComponent
-        self.backendName = (computeUnits == .cpuAndNeuralEngine) ? "coreml-ane" : "coreml-all"
+        self.backendName = Self.backendLabel(for: computeUnits)
 
         let compiledURL = try Self.compiledModelURL(for: pkgURL)
         let cfg = MLModelConfiguration()
         cfg.computeUnits = computeUnits
-        self.model = try MLModel(contentsOf: compiledURL, configuration: cfg)
+        let model = try MLModel(contentsOf: compiledURL, configuration: cfg)
+        self.backend = CoreMLPairScoringBackend(model: model)
     }
 
-    /// Executes one or more ANE-tiled Core ML forward passes over pre-encoded token pairs.
+    internal init(
+        backend: any SystemOnePairScoringBackend,
+        tokenizer: WordPieceTokenizer,
+        escHead: EscalationHeadWeights,
+        seqLen: Int = 64,
+        noulPaired: Bool = true,
+        maxBatch: Int = 12,
+        aneTileSize: Int = 4,
+        padPartialTiles: Bool = false,
+        padBatch3To4: Bool = true,
+        modelID: String = "mock-s1",
+        backendName: String = "coreml-ane"
+    ) {
+        self.backend = backend
+        self.tokenizer = tokenizer
+        self.escHead = escHead
+        self.seqLen = seqLen
+        self.noulPaired = noulPaired
+        self.maxBatch = maxBatch
+        self.aneTileSize = max(1, min(aneTileSize, maxBatch))
+        self.padPartialTiles = padPartialTiles
+        self.padBatch3To4 = padBatch3To4
+        self.modelID = modelID
+        self.backendName = backendName
+    }
+
+    /// Computes deterministic ANE dispatch tiles for `pairCount` option pairs.
     ///
-    /// Chunking at ``aneTileSize`` (default 4) keeps every ANE dispatch inside the batch-4 fast
-    /// path measured on A18 Pro / M1 / M4 Max and safely handles arbitrary pair counts (> `maxBatch`).
+    /// - Chunking by `tileSize` (default 4 on `.cpuAndNeuralEngine`) avoids the ~2x ANE cliff at
+    ///   `batch >= 5` on A18 Pro and M1, and safely handles `pairCount > maxBatch`.
+    /// - When `padBatch3To4` is true, `realCount == 3` is padded to `batchCount = 4`, because
+    ///   `batch=4` is strictly faster than `batch=3` on both A18 Pro (`6.54` vs `8.16 ms`) and M1
+    ///   (`8.61` vs `12.50 ms`), while `batch=1` (`3.02 ms` on A18 Pro) and `batch=2` (`5.49 ms` on
+    ///   A18 Pro) stay unpadded unless `padPartialTiles` is explicitly requested.
+    public static func tilePlan(
+        pairCount: Int,
+        tileSize: Int,
+        padPartialTiles: Bool = false,
+        padBatch3To4: Bool = true
+    ) -> [ANETileSlice] {
+        guard pairCount > 0 else { return [] }
+        let clampedTile = max(1, tileSize)
+        var slices: [ANETileSlice] = []
+        var start = 0
+        while start < pairCount {
+            let realCount = min(clampedTile, pairCount - start)
+            let batchCount: Int
+            if padPartialTiles && realCount < clampedTile {
+                batchCount = clampedTile
+            } else if padBatch3To4 && realCount == 3 && clampedTile >= 4 {
+                batchCount = 4
+            } else {
+                batchCount = realCount
+            }
+            slices.append(ANETileSlice(start: start, realCount: realCount, batchCount: batchCount))
+            start += realCount
+        }
+        return slices
+    }
+
+    /// Executes one or more tiled forward passes over pre-encoded token pairs.
     private func scoreEncodedPairs(
         _ pairs: [(inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float])]
     ) throws -> (margins: [Double], pooled: [[Double]]) {
         guard !pairs.isEmpty else { return ([], []) }
+        let slices = Self.tilePlan(
+            pairCount: pairs.count,
+            tileSize: aneTileSize,
+            padPartialTiles: padPartialTiles,
+            padBatch3To4: padBatch3To4
+        )
         var allMargins: [Double] = []
         allMargins.reserveCapacity(pairs.count)
         var allPooled: [[Double]] = []
         allPooled.reserveCapacity(pairs.count)
 
-        var start = 0
-        while start < pairs.count {
-            let end = min(start + aneTileSize, pairs.count)
-            let realCount = end - start
-            // On A18 Pro and M1 ANE, batch=4 is strictly faster than batch=3 (6.54 vs 8.16 ms on A18 Pro;
-            // 8.61 vs 12.50 ms on M1), while batch=1/2 are faster unpadded unless full tile padding is requested.
-            let batchCount: Int
-            if padPartialTiles && realCount < aneTileSize {
-                batchCount = aneTileSize
-            } else if realCount == 3 && aneTileSize >= 4 {
-                batchCount = 4
-            } else {
-                batchCount = realCount
-            }
+        for slice in slices {
+            let total = slice.batchCount * seqLen
+            var flatIDs = [Int32](repeating: 0, count: total)
+            var flatTT = [Int32](repeating: 0, count: total)
+            var flatMask = [Float](repeating: 0, count: total)
 
-            let idsArray = try MLMultiArray(shape: [NSNumber(value: batchCount), NSNumber(value: seqLen)], dataType: .int32)
-            let ttArray = try MLMultiArray(shape: [NSNumber(value: batchCount), NSNumber(value: seqLen)], dataType: .int32)
-            let maskArray = try MLMultiArray(shape: [NSNumber(value: batchCount), NSNumber(value: seqLen)], dataType: .float32)
-
-            let idsPtr = idsArray.dataPointer.assumingMemoryBound(to: Int32.self)
-            let ttPtr = ttArray.dataPointer.assumingMemoryBound(to: Int32.self)
-            let maskPtr = maskArray.dataPointer.assumingMemoryBound(to: Float.self)
-
-            for row in 0..<batchCount {
-                let src = pairs[start + min(row, realCount - 1)]
+            for row in 0..<slice.batchCount {
+                let src = pairs[slice.start + min(row, slice.realCount - 1)]
                 let base = row * seqLen
                 for i in 0..<seqLen {
-                    idsPtr[base + i] = src.inputIDs[i]
-                    ttPtr[base + i] = src.tokenTypeIDs[i]
-                    maskPtr[base + i] = src.attentionMask[i]
+                    flatIDs[base + i] = src.inputIDs[i]
+                    flatTT[base + i] = src.tokenTypeIDs[i]
+                    flatMask[base + i] = src.attentionMask[i]
                 }
             }
 
-            let provider = try MLDictionaryFeatureProvider(dictionary: [
-                "input_ids": MLFeatureValue(multiArray: idsArray),
-                "token_type_ids": MLFeatureValue(multiArray: ttArray),
-                "attention_mask": MLFeatureValue(multiArray: maskArray),
-            ])
-            let out = try model.prediction(from: provider)
-
-            guard let marginArr = out.featureValue(for: "scaled_margin")?.multiArrayValue,
-                  let pooledArr = out.featureValue(for: "pooled")?.multiArrayValue else {
-                throw NSError(
-                    domain: "ArkavoCognitionCore",
-                    code: 101,
-                    userInfo: [NSLocalizedDescriptionKey: "Core ML System One output missing scaled_margin or pooled"]
-                )
-            }
-
-            let hiddenDim = pooledArr.shape.last?.intValue ?? 256
-            for row in 0..<realCount {
-                allMargins.append(marginArr[row].doubleValue)
-                var vec = [Double](repeating: 0, count: hiddenDim)
-                let rowOff = row * hiddenDim
-                for d in 0..<hiddenDim {
-                    vec[d] = pooledArr[rowOff + d].doubleValue
-                }
-                allPooled.append(vec)
-            }
-            start = end
+            let (margins, pooled) = try backend.scoreTile(
+                inputIDs: flatIDs,
+                tokenTypeIDs: flatTT,
+                attentionMask: flatMask,
+                batchCount: slice.batchCount,
+                seqLen: seqLen
+            )
+            allMargins.append(contentsOf: margins.prefix(slice.realCount))
+            allPooled.append(contentsOf: pooled.prefix(slice.realCount))
         }
         return (allMargins, allPooled)
     }
@@ -224,7 +392,9 @@ public actor CoreMLSystemOneEngine {
         premise: String,
         options: [(id: String, text: String)]
     ) throws -> SystemOneDecision {
-        precondition(!options.isEmpty, "At least one option is required")
+        guard !options.isEmpty else {
+            throw CoreMLSystemOneError.emptyOptions(key: key)
+        }
         let q = SystemOneQuestion(
             key: key,
             questionText: questionText,
@@ -235,7 +405,12 @@ public actor CoreMLSystemOneEngine {
     }
 
     /// Scores an entire bundle of questions for one situation by packing all option pairs densely
-    /// into ``aneTileSize`` ANE tiles (cutting 4-question bundle latency ~2x vs unaligned calls).
+    /// into ``aneTileSize`` ANE tiles (cutting 4-question bundle latency ~1.7-1.8x on A18 Pro / M1).
+    ///
+    /// Premise tokenization is cached across options sharing the same premise string; individual
+    /// questions may override `premise` via ``SystemOneQuestion/premise`` (e.g. for per-question
+    /// `Focus:` lines matching `train_nli.py`). Returned ``SystemOneDecision/latencyMs`` values
+    /// reflect total batch wall time amortized across `questions.count`.
     public func decideBatch(
         premise: String,
         questions: [SystemOneQuestion]
@@ -243,27 +418,50 @@ public actor CoreMLSystemOneEngine {
         guard !questions.isEmpty else { return [] }
         let t0 = ProcessInfo.processInfo.systemUptime
 
+        var premiseTokenCache: [String: [Int32]] = [:]
         var encodedPairs: [(inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float])] = []
         var ranges: [(start: Int, count: Int, singlePairNoul: Bool, optionIDs: [String])] = []
         ranges.reserveCapacity(questions.count)
 
         for q in questions {
+            let effPremise = q.premise ?? premise
+            let premToks: [Int32]
+            if let cached = premiseTokenCache[effPremise] {
+                premToks = cached
+            } else {
+                let toks = tokenizer.encode(effPremise)
+                premiseTokenCache[effPremise] = toks
+                premToks = toks
+            }
+
             let start = encodedPairs.count
             if q.isNoul && !noulPaired {
+                if !q.options.isEmpty && Set(q.options.map(\.id)) != Set(["yes", "no"]) {
+                    throw CoreMLSystemOneError.incompatibleNoulOptions(key: q.key)
+                }
                 encodedPairs.append(
-                    tokenizer.encodePair(premise: premise, hypothesis: q.questionText, seqLen: seqLen)
+                    tokenizer.encodePair(premiseTokens: premToks, hypothesis: q.questionText, seqLen: seqLen)
                 )
                 ranges.append((start, 1, true, ["yes", "no"]))
             } else {
-                let opts = q.isNoul && q.options.isEmpty
+                let opts = (q.isNoul && q.options.isEmpty)
                     ? [SystemOneOption(id: "yes", text: "Yes"), SystemOneOption(id: "no", text: "No")]
                     : q.options
-                precondition(!opts.isEmpty, "Question \(q.key) requires at least one option")
+                guard !opts.isEmpty else {
+                    throw CoreMLSystemOneError.emptyOptions(key: q.key)
+                }
+                var seenIDs = Set<String>()
+                for opt in opts {
+                    if !seenIDs.insert(opt.id).inserted {
+                        throw CoreMLSystemOneError.duplicateOptionIDs(key: q.key, duplicateID: opt.id)
+                    }
+                }
+                let qToks = tokenizer.encode(q.questionText)
                 for opt in opts {
                     encodedPairs.append(
                         tokenizer.encodePair(
-                            premise: premise,
-                            question: q.questionText,
+                            premiseTokens: premToks,
+                            questionTokens: qToks,
                             option: opt.text,
                             seqLen: seqLen
                         )
@@ -358,6 +556,45 @@ public actor CoreMLSystemOneEngine {
                 ("escalate_s2", "escalate to System Two reasoning"),
             ]
         )
+    }
+
+    internal static func backendLabel(for computeUnits: MLComputeUnits) -> String {
+        switch computeUnits {
+        case .cpuAndNeuralEngine: return "coreml-ane"
+        case .cpuOnly: return "coreml-cpu"
+        case .cpuAndGPU: return "coreml-gpu"
+        case .all: return "coreml-all"
+        @unknown default: return "coreml-all"
+        }
+    }
+
+    /// Resolves the model package URL, preferring a fresh pre-compiled `.mlmodelc` sibling (e.g.
+    /// inside an iOS/macOS app bundle) only when it is not stale relative to the `.mlpackage`.
+    internal static func resolvePackageURL(in packDirectory: URL, manifestPackageName: String?) -> URL {
+        let fm = FileManager.default
+        func pickFresh(_ pkgURL: URL) -> URL? {
+            let compiled = pkgURL.deletingPathExtension().appendingPathExtension("mlmodelc")
+            let hasPkg = fm.fileExists(atPath: pkgURL.path)
+            let hasCompiled = fm.fileExists(atPath: compiled.path)
+            if hasCompiled && !hasPkg { return compiled }
+            if hasCompiled && hasPkg {
+                let innerModel = pkgURL.appendingPathComponent("Data/com.apple.CoreML/model.mlmodel")
+                let srcProbe = fm.fileExists(atPath: innerModel.path) ? innerModel : pkgURL
+                let srcDate = (try? fm.attributesOfItem(atPath: srcProbe.path)[.modificationDate] as? Date) ?? .distantFuture
+                let compDate = (try? fm.attributesOfItem(atPath: compiled.path)[.modificationDate] as? Date) ?? .distantPast
+                return compDate >= srcDate ? compiled : pkgURL
+            }
+            return hasPkg ? pkgURL : nil
+        }
+
+        if let pkgName = manifestPackageName {
+            let candidate = packDirectory.appendingPathComponent(pkgName)
+            return pickFresh(candidate) ?? candidate
+        }
+        let int8Pkg = packDirectory.appendingPathComponent("h256_base_int8.mlpackage")
+        if let chosen = pickFresh(int8Pkg) { return chosen }
+        let fp16Pkg = packDirectory.appendingPathComponent("h256_base_fp16.mlpackage")
+        return pickFresh(fp16Pkg) ?? fp16Pkg
     }
 
     private static func computeEscalateP(

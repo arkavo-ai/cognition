@@ -1,65 +1,65 @@
 {
   "device": "Mac Studio M4 Max (Mac16,9)",
   "compute_unit": "CPU_AND_NE",
-  "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergospeak-coreml",
+  "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergo-da-coreml",
   "n_decisions": 100,
   "avg_q_per_dec": 3.94,
   "sweep": [
     {
       "tile_batch": 1,
       "pad_tiles": false,
-      "p50_ms": 56.81,
-      "p95_ms": 68.93,
-      "p99_ms": 73.1,
-      "max_ms": 73.1
+      "p50_ms": 55.72,
+      "p95_ms": 70.66,
+      "p99_ms": 75.23,
+      "max_ms": 75.23
     },
     {
       "tile_batch": 2,
       "pad_tiles": false,
-      "p50_ms": 52.3,
-      "p95_ms": 64.74,
-      "p99_ms": 68.2,
-      "max_ms": 68.2
+      "p50_ms": 52.85,
+      "p95_ms": 66.82,
+      "p99_ms": 69.69,
+      "max_ms": 69.69
     },
     {
       "tile_batch": 4,
       "pad_tiles": false,
-      "p50_ms": 32.81,
-      "p95_ms": 40.5,
-      "p99_ms": 43.56,
-      "max_ms": 43.56
+      "p50_ms": 31.92,
+      "p95_ms": 38.88,
+      "p99_ms": 39.73,
+      "max_ms": 39.73
     },
     {
       "tile_batch": 4,
       "pad_tiles": true,
-      "p50_ms": 31.7,
-      "p95_ms": 39.16,
-      "p99_ms": 41.22,
-      "max_ms": 41.22
+      "p50_ms": 32.22,
+      "p95_ms": 40.7,
+      "p99_ms": 41.1,
+      "max_ms": 41.1
     },
     {
       "tile_batch": 6,
       "pad_tiles": false,
-      "p50_ms": 49.89,
-      "p95_ms": 68.97,
-      "p99_ms": 125.68,
-      "max_ms": 125.68
+      "p50_ms": 46.63,
+      "p95_ms": 58.3,
+      "p99_ms": 60.67,
+      "max_ms": 60.67
     },
     {
       "tile_batch": 8,
       "pad_tiles": false,
-      "p50_ms": 45.42,
-      "p95_ms": 55.91,
-      "p99_ms": 58.55,
-      "max_ms": 58.55
+      "p50_ms": 44.8,
+      "p95_ms": 55.52,
+      "p99_ms": 58.77,
+      "max_ms": 58.77
     },
     {
       "tile_batch": 12,
       "pad_tiles": false,
-      "p50_ms": 43.47,
-      "p95_ms": 52.78,
-      "p99_ms": 54.7,
-      "max_ms": 54.7
+      "p50_ms": 43.81,
+      "p95_ms": 53.68,
+      "p99_ms": 57.44,
+      "max_ms": 57.44
     }
   ]
 }

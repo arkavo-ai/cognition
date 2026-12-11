@@ -1,0 +1,594 @@
+{
+  "provider": "hf-router:Amazon-FMR/Ergo:wafer",
+  "min_samples": 2,
+  "train_ergo_da": {
+    "base_targets": "datasets/e2b-s1/stage2-train-ergo-speak.targets.jsonl",
+    "out_targets": "datasets/e2b-s1/stage2-train-ergo-da.targets.jsonl",
+    "out_sha256": "524802849a02fe298031f386b95b90f335a14e0a61cbc9051b74f3c92e61a077",
+    "min_samples": 2,
+    "pred_files": [
+      "datasets/e2b-s1/rebalanced/stage2-all-choice3.ergo.pred.jsonl"
+    ],
+    "pred_total_cost_usd": 2.7471,
+    "keys": {
+      "ambient_topic": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 386,
+          "2_of_3_partial": 22,
+          "lt2_invalid": 2
+        },
+        "replaced": 277,
+        "matched_previously_eligible": 277,
+        "rescued_previously_ineligible": 0,
+        "missing_fallback": 2,
+        "split_votes": 121,
+        "split_rate": 0.4368,
+        "ties_broken_first_opt": 7,
+        "matched_old_dist": {
+          "none": 240,
+          "chore": 21,
+          "gossip": 13,
+          "greeting": 3
+        },
+        "matched_new_dist": {
+          "none": 146,
+          "chore": 86,
+          "gossip": 38,
+          "greeting": 7
+        },
+        "all_new_dist": {
+          "none": 146,
+          "chore": 86,
+          "gossip": 38,
+          "greeting": 7
+        }
+      },
+      "dialogue_intent": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 584,
+          "2_of_3_partial": 35,
+          "lt2_invalid": 3
+        },
+        "replaced": 421,
+        "matched_previously_eligible": 320,
+        "rescued_previously_ineligible": 101,
+        "missing_fallback": 2,
+        "split_votes": 141,
+        "split_rate": 0.3349,
+        "ties_broken_first_opt": 8,
+        "matched_old_dist": {
+          "inform": 120,
+          "deflect": 98,
+          "ask": 67,
+          "warn": 17,
+          "joke": 10,
+          "plead": 8
+        },
+        "matched_new_dist": {
+          "inform": 105,
+          "ask": 92,
+          "warn": 50,
+          "deflect": 35,
+          "plead": 23,
+          "joke": 15
+        },
+        "all_new_dist": {
+          "ask": 147,
+          "inform": 114,
+          "warn": 81,
+          "deflect": 35,
+          "plead": 29,
+          "joke": 15
+        }
+      }
+    }
+  },
+  "heldout_ergo_da": {
+    "base_targets": "datasets/e2b-s1/stage2-heldout-ergo-speak.targets.jsonl",
+    "out_targets": "datasets/e2b-s1/stage2-heldout-ergo-da.targets.jsonl",
+    "out_sha256": "c5b6d193639172d256ddd36d7f32289e5fa55fcb9df4c594ca361e8202b9b1f4",
+    "min_samples": 2,
+    "pred_files": [
+      "datasets/e2b-s1/rebalanced/stage2-all-choice3.ergo.pred.jsonl"
+    ],
+    "pred_total_cost_usd": 2.7471,
+    "keys": {
+      "ambient_topic": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 386,
+          "2_of_3_partial": 22,
+          "lt2_invalid": 2
+        },
+        "replaced": 131,
+        "matched_previously_eligible": 131,
+        "rescued_previously_ineligible": 0,
+        "missing_fallback": 0,
+        "split_votes": 58,
+        "split_rate": 0.4427,
+        "ties_broken_first_opt": 0,
+        "matched_old_dist": {
+          "none": 102,
+          "chore": 23,
+          "gossip": 5,
+          "greeting": 1
+        },
+        "matched_new_dist": {
+          "none": 62,
+          "chore": 51,
+          "gossip": 17,
+          "greeting": 1
+        },
+        "all_new_dist": {
+          "none": 62,
+          "chore": 51,
+          "gossip": 17,
+          "greeting": 1
+        }
+      },
+      "dialogue_intent": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 584,
+          "2_of_3_partial": 35,
+          "lt2_invalid": 3
+        },
+        "replaced": 198,
+        "matched_previously_eligible": 159,
+        "rescued_previously_ineligible": 39,
+        "missing_fallback": 1,
+        "split_votes": 75,
+        "split_rate": 0.3788,
+        "ties_broken_first_opt": 6,
+        "matched_old_dist": {
+          "inform": 60,
+          "ask": 52,
+          "deflect": 35,
+          "warn": 10,
+          "joke": 2
+        },
+        "matched_new_dist": {
+          "ask": 58,
+          "inform": 46,
+          "warn": 25,
+          "deflect": 20,
+          "plead": 6,
+          "joke": 4
+        },
+        "all_new_dist": {
+          "ask": 87,
+          "inform": 49,
+          "warn": 32,
+          "deflect": 20,
+          "plead": 6,
+          "joke": 4
+        }
+      }
+    }
+  },
+  "train_ergo_dac": {
+    "base_targets": "datasets/e2b-s1/stage2-train-ergo-speak.targets.jsonl",
+    "out_targets": "datasets/e2b-s1/stage2-train-ergo-dac.targets.jsonl",
+    "out_sha256": "7768586dc5e570008c39fed2c31f6ca5ecd861e0f265e168b33d912dcb37a60f",
+    "min_samples": 2,
+    "pred_files": [
+      "datasets/e2b-s1/rebalanced/stage2-all-choice3.ergo.pred.jsonl"
+    ],
+    "pred_total_cost_usd": 3.9985,
+    "keys": {
+      "ambient_topic": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 386,
+          "2_of_3_partial": 22,
+          "lt2_invalid": 2
+        },
+        "replaced": 277,
+        "matched_previously_eligible": 277,
+        "rescued_previously_ineligible": 0,
+        "missing_fallback": 2,
+        "split_votes": 121,
+        "split_rate": 0.4368,
+        "ties_broken_first_opt": 7,
+        "matched_old_dist": {
+          "none": 240,
+          "chore": 21,
+          "gossip": 13,
+          "greeting": 3
+        },
+        "matched_new_dist": {
+          "none": 146,
+          "chore": 86,
+          "gossip": 38,
+          "greeting": 7
+        },
+        "all_new_dist": {
+          "none": 146,
+          "chore": 86,
+          "gossip": 38,
+          "greeting": 7
+        }
+      },
+      "commit_flag": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 517,
+          "2_of_3_partial": 33,
+          "lt2_invalid": 7
+        },
+        "replaced": 362,
+        "matched_previously_eligible": 362,
+        "rescued_previously_ineligible": 0,
+        "missing_fallback": 6,
+        "split_votes": 69,
+        "split_rate": 0.1906,
+        "ties_broken_first_opt": 10,
+        "matched_old_dist": {
+          "none": 275,
+          "contact_given": 12,
+          "kaden_witnessed_without_pity": 8,
+          "softfork.calyx.refuses": 7,
+          "npc_annie_respects_player": 6,
+          "shared_a_quiet": 6,
+          "mira_shared_longing": 6,
+          "theo_noticed_stillness": 6,
+          "theo_deepened_quiet": 6,
+          "softfork.oona.refuses": 4,
+          "softfork.latch.refuses": 3,
+          "mira_almost_there": 3,
+          "schedule_doubted": 2,
+          "premature_ask_juno": 2,
+          "rally.the_threshold.kaden.joined": 2,
+          "theo_shared_undercarriage": 2,
+          "npc_annie_revealed_vulnerability": 1,
+          "annie_warned_about_border": 1,
+          "premature_ask_ash": 1,
+          "contact_from_juno": 1,
+          "softfork.kade.gives_fragment": 1,
+          "premature_ask_kit": 1,
+          "mira_suitcase_mentioned": 1,
+          "rally.the_threshold.miri.joined": 1,
+          "miri_permitted_to_grieve": 1,
+          "premature_ask_nico": 1,
+          "contact_from_vex": 1,
+          "npc_vita_trusts_player": 1
+        },
+        "matched_new_dist": {
+          "none": 187,
+          "kaden_witnessed_without_pity": 12,
+          "schedule_doubted": 11,
+          "premature_ask_kit": 10,
+          "npc_annie_respects_player": 9,
+          "softfork.calyx.refuses": 9,
+          "softfork.oona.refuses": 8,
+          "shared_a_quiet": 6,
+          "mira_shared_longing": 6,
+          "theo_noticed_stillness": 6,
+          "premature_ask_ash": 5,
+          "contact_given": 5,
+          "npc_pompa_acknowledges_player": 5,
+          "npc_vita_trusts_player": 5,
+          "contact_from_juno": 4,
+          "premature_ask_juno": 4,
+          "softfork.kade.gives_fragment": 4,
+          "softfork.latch.refuses": 4,
+          "softfork.latch.gives_fragment": 4,
+          "premature_ask_nico": 4,
+          "premature_ask_paz": 4,
+          "premature_ask_rhea": 4,
+          "theo_deepened_quiet": 4,
+          "rally.the_threshold.kaden.joined": 3,
+          "miri_permitted_to_grieve": 3,
+          "rally.the_threshold.miri.refused": 3,
+          "theo_shared_undercarriage": 3,
+          "annie_warned_about_border": 2,
+          "asked_about_destination": 2,
+          "softfork.kade.refuses": 2,
+          "softfork.kade.consents": 2,
+          "softfork.latch.consents": 2,
+          "mira_refused_restless": 2,
+          "rally.the_threshold.miri.joined": 2,
+          "pompa_warned_about_stillness": 2,
+          "premature_ask_sol": 2,
+          "npc_annie_revealed_vulnerability": 1,
+          "contact_from_ash": 1,
+          "softfork.calyx.consents": 1,
+          "softfork.kade.reveals_distribution": 1,
+          "contact_from_kit": 1,
+          "mira_almost_there": 1,
+          "mira_suitcase_mentioned": 1,
+          "softfork.oona.gives_fragment": 1,
+          "contact_from_paz": 1,
+          "contact_from_rhea": 1,
+          "premature_ask_vex": 1,
+          "npc_vita_shared_secret": 1
+        },
+        "all_new_dist": {
+          "none": 187,
+          "kaden_witnessed_without_pity": 12,
+          "schedule_doubted": 11,
+          "premature_ask_kit": 10,
+          "npc_annie_respects_player": 9,
+          "softfork.calyx.refuses": 9,
+          "softfork.oona.refuses": 8,
+          "shared_a_quiet": 6,
+          "mira_shared_longing": 6,
+          "theo_noticed_stillness": 6,
+          "premature_ask_ash": 5,
+          "contact_given": 5,
+          "npc_pompa_acknowledges_player": 5,
+          "npc_vita_trusts_player": 5,
+          "contact_from_juno": 4,
+          "premature_ask_juno": 4,
+          "softfork.kade.gives_fragment": 4,
+          "softfork.latch.refuses": 4,
+          "softfork.latch.gives_fragment": 4,
+          "premature_ask_nico": 4,
+          "premature_ask_paz": 4,
+          "premature_ask_rhea": 4,
+          "theo_deepened_quiet": 4,
+          "rally.the_threshold.kaden.joined": 3,
+          "miri_permitted_to_grieve": 3,
+          "rally.the_threshold.miri.refused": 3,
+          "theo_shared_undercarriage": 3,
+          "annie_warned_about_border": 2,
+          "asked_about_destination": 2,
+          "softfork.kade.refuses": 2,
+          "softfork.kade.consents": 2,
+          "softfork.latch.consents": 2,
+          "mira_refused_restless": 2,
+          "rally.the_threshold.miri.joined": 2,
+          "pompa_warned_about_stillness": 2,
+          "premature_ask_sol": 2,
+          "npc_annie_revealed_vulnerability": 1,
+          "contact_from_ash": 1,
+          "softfork.calyx.consents": 1,
+          "softfork.kade.reveals_distribution": 1,
+          "contact_from_kit": 1,
+          "mira_almost_there": 1,
+          "mira_suitcase_mentioned": 1,
+          "softfork.oona.gives_fragment": 1,
+          "contact_from_paz": 1,
+          "contact_from_rhea": 1,
+          "premature_ask_vex": 1,
+          "npc_vita_shared_secret": 1
+        }
+      },
+      "dialogue_intent": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 584,
+          "2_of_3_partial": 35,
+          "lt2_invalid": 3
+        },
+        "replaced": 421,
+        "matched_previously_eligible": 320,
+        "rescued_previously_ineligible": 101,
+        "missing_fallback": 2,
+        "split_votes": 141,
+        "split_rate": 0.3349,
+        "ties_broken_first_opt": 8,
+        "matched_old_dist": {
+          "inform": 120,
+          "deflect": 98,
+          "ask": 67,
+          "warn": 17,
+          "joke": 10,
+          "plead": 8
+        },
+        "matched_new_dist": {
+          "inform": 105,
+          "ask": 92,
+          "warn": 50,
+          "deflect": 35,
+          "plead": 23,
+          "joke": 15
+        },
+        "all_new_dist": {
+          "ask": 147,
+          "inform": 114,
+          "warn": 81,
+          "deflect": 35,
+          "plead": 29,
+          "joke": 15
+        }
+      }
+    }
+  },
+  "heldout_ergo_dac": {
+    "base_targets": "datasets/e2b-s1/stage2-heldout-ergo-speak.targets.jsonl",
+    "out_targets": "datasets/e2b-s1/stage2-heldout-ergo-dac.targets.jsonl",
+    "out_sha256": "11f4cce595e72df24a3d44e8f71cf462563621afae14d18547685ad480222f6f",
+    "min_samples": 2,
+    "pred_files": [
+      "datasets/e2b-s1/rebalanced/stage2-all-choice3.ergo.pred.jsonl"
+    ],
+    "pred_total_cost_usd": 3.9985,
+    "keys": {
+      "ambient_topic": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 386,
+          "2_of_3_partial": 22,
+          "lt2_invalid": 2
+        },
+        "replaced": 131,
+        "matched_previously_eligible": 131,
+        "rescued_previously_ineligible": 0,
+        "missing_fallback": 0,
+        "split_votes": 58,
+        "split_rate": 0.4427,
+        "ties_broken_first_opt": 0,
+        "matched_old_dist": {
+          "none": 102,
+          "chore": 23,
+          "gossip": 5,
+          "greeting": 1
+        },
+        "matched_new_dist": {
+          "none": 62,
+          "chore": 51,
+          "gossip": 17,
+          "greeting": 1
+        },
+        "all_new_dist": {
+          "none": 62,
+          "chore": 51,
+          "gossip": 17,
+          "greeting": 1
+        }
+      },
+      "commit_flag": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 517,
+          "2_of_3_partial": 33,
+          "lt2_invalid": 7
+        },
+        "replaced": 188,
+        "matched_previously_eligible": 188,
+        "rescued_previously_ineligible": 0,
+        "missing_fallback": 1,
+        "split_votes": 37,
+        "split_rate": 0.1968,
+        "ties_broken_first_opt": 5,
+        "matched_old_dist": {
+          "none": 136,
+          "zara_taken_seriously": 6,
+          "contact_given": 5,
+          "softfork.calyx.refuses": 3,
+          "kaden_witnessed_without_pity": 3,
+          "mira_shared_longing": 3,
+          "softfork.oona.gives_fragment": 3,
+          "softfork.oona.refuses": 3,
+          "contact_from_oz": 3,
+          "npc_annie_respects_player": 2,
+          "premature_ask_ash": 2,
+          "schedule_doubted": 2,
+          "softfork.latch.refuses": 2,
+          "contact_from_len": 2,
+          "premature_ask_len": 2,
+          "shared_a_quiet": 1,
+          "contact_from_juno": 1,
+          "softfork.kade.refuses": 1,
+          "premature_ask_nico": 1,
+          "softfork.pell.offer_extended": 1,
+          "softfork.pell.offer_accepted_by_player": 1,
+          "npc_pompa_acknowledges_player": 1,
+          "theo_noticed_stillness": 1,
+          "theo_shared_undercarriage": 1,
+          "theo_deepened_quiet": 1,
+          "rally.the_threshold.zara.joined": 1
+        },
+        "matched_new_dist": {
+          "none": 102,
+          "zara_taken_seriously": 12,
+          "premature_ask_len": 8,
+          "softfork.pell.offer_extended": 5,
+          "kaden_witnessed_without_pity": 4,
+          "mira_shared_longing": 4,
+          "softfork.oona.refuses": 4,
+          "contact_from_oz": 4,
+          "softfork.pell.governor_off": 4,
+          "npc_annie_respects_player": 3,
+          "premature_ask_ash": 3,
+          "softfork.calyx.refuses": 3,
+          "contact_given": 3,
+          "schedule_doubted": 2,
+          "softfork.latch.refuses": 2,
+          "premature_ask_nico": 2,
+          "premature_ask_oz": 2,
+          "rally.the_threshold.zara.joined": 2,
+          "shared_a_quiet": 1,
+          "contact_from_juno": 1,
+          "softfork.kade.refuses": 1,
+          "rally.the_threshold.kaden.joined": 1,
+          "contact_from_len": 1,
+          "miri_permitted_to_grieve": 1,
+          "rally.the_threshold.miri.joined": 1,
+          "rally.the_threshold.miri.refused": 1,
+          "softfork.oona.gives_fragment": 1,
+          "premature_ask_paz": 1,
+          "softfork.pell.offer_accepted_by_player": 1,
+          "pompa_warned_about_stillness": 1,
+          "npc_pompa_acknowledges_player": 1,
+          "premature_ask_rhea": 1,
+          "theo_noticed_stillness": 1,
+          "theo_shared_undercarriage": 1,
+          "theo_deepened_quiet": 1,
+          "premature_ask_vex": 1,
+          "contact_from_vex": 1
+        },
+        "all_new_dist": {
+          "none": 102,
+          "zara_taken_seriously": 12,
+          "premature_ask_len": 8,
+          "softfork.pell.offer_extended": 5,
+          "kaden_witnessed_without_pity": 4,
+          "mira_shared_longing": 4,
+          "softfork.oona.refuses": 4,
+          "contact_from_oz": 4,
+          "softfork.pell.governor_off": 4,
+          "npc_annie_respects_player": 3,
+          "premature_ask_ash": 3,
+          "softfork.calyx.refuses": 3,
+          "contact_given": 3,
+          "schedule_doubted": 2,
+          "softfork.latch.refuses": 2,
+          "premature_ask_nico": 2,
+          "premature_ask_oz": 2,
+          "rally.the_threshold.zara.joined": 2,
+          "shared_a_quiet": 1,
+          "contact_from_juno": 1,
+          "softfork.kade.refuses": 1,
+          "rally.the_threshold.kaden.joined": 1,
+          "contact_from_len": 1,
+          "miri_permitted_to_grieve": 1,
+          "rally.the_threshold.miri.joined": 1,
+          "rally.the_threshold.miri.refused": 1,
+          "softfork.oona.gives_fragment": 1,
+          "premature_ask_paz": 1,
+          "softfork.pell.offer_accepted_by_player": 1,
+          "pompa_warned_about_stillness": 1,
+          "npc_pompa_acknowledges_player": 1,
+          "premature_ask_rhea": 1,
+          "theo_noticed_stillness": 1,
+          "theo_shared_undercarriage": 1,
+          "theo_deepened_quiet": 1,
+          "premature_ask_vex": 1,
+          "contact_from_vex": 1
+        }
+      },
+      "dialogue_intent": {
+        "pred_sample_buckets": {
+          "3_of_3_valid": 584,
+          "2_of_3_partial": 35,
+          "lt2_invalid": 3
+        },
+        "replaced": 198,
+        "matched_previously_eligible": 159,
+        "rescued_previously_ineligible": 39,
+        "missing_fallback": 1,
+        "split_votes": 75,
+        "split_rate": 0.3788,
+        "ties_broken_first_opt": 6,
+        "matched_old_dist": {
+          "inform": 60,
+          "ask": 52,
+          "deflect": 35,
+          "warn": 10,
+          "joke": 2
+        },
+        "matched_new_dist": {
+          "ask": 58,
+          "inform": 46,
+          "warn": 25,
+          "deflect": 20,
+          "plead": 6,
+          "joke": 4
+        },
+        "all_new_dist": {
+          "ask": 87,
+          "inform": 49,
+          "warn": 32,
+          "deflect": 20,
+          "plead": 6,
+          "joke": 4
+        }
+      }
+    }
+  }
+}

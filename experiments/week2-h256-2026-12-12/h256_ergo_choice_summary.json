@@ -1,8 +1,9 @@
 {
   "repo": "microsoft/xtremedistil-l6-h256-uncased",
   "licence": "MIT (clean)",
-  "teacher_relabel": "Amazon-FMR/Ergo via HF Router --provider wafer (should_speak + dialogue_intent + ambient_topic in h256_ergo_da; + commit_flag in h256_ergo_dac)",
-  "selection_bias_note": "best_epoch is selected by minimizing select NLL on the n=1,855 5-role validation split (with Ergo-relabelled stage2-heldout keys per arm), so heldout_* columns are epoch-selection-biased. character dev has prior logged looks in dev-looks.jsonl; eval_v0_int8 and eval_v1_int8 are never used for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched.",
+  "std_ddof": 1,
+  "teacher_relabel": "Amazon-FMR/Ergo via HF Router --provider wafer (see per-arm stage2_train_targets / stage2_held_targets)",
+  "selection_bias_note": "best_epoch is selected by minimizing select NLL on each arm's 5-role validation split (with Ergo-relabelled stage2-heldout keys per arm), so heldout_* columns are epoch-selection-biased and differ in label set/size across arms. character dev has prior logged looks in dev-looks.jsonl; eval_v0_int8 and eval_v1_int8 are never used for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched.",
   "seeds": [
     0,
     1,
@@ -24,103 +25,103 @@
       "mean_std_3seeds": {
         "heldout_int8_select_nll": [
           0.7289,
-          0.033
+          0.0404
         ],
         "heldout_int8_noul_nll": [
           0.2913,
-          0.0182
+          0.0222
         ],
         "heldout_int8_noul_agree": [
           0.8582,
-          0.0118
+          0.0145
         ],
         "heldout_int8_macro_acc": [
           0.8316,
-          0.0122
+          0.0149
         ],
         "dev_choice": [
           0.7889,
-          0.005
+          0.0061
         ],
         "dev_noul": [
           0.8431,
-          0.0187
+          0.0229
         ],
         "dev_noul_brier": [
           0.0997,
-          0.0086
+          0.0105
         ],
         "dev_should_speak_acc": [
           0.6475,
-          0.0432
+          0.0529
         ],
         "dev_should_speak_brier": [
           0.2201,
-          0.0199
+          0.0244
         ],
         "dev_should_speak_auroc": [
           0.6926,
-          0.0913
+          0.1118
         ],
         "dev_should_speak_pred_yes_rate": [
           0.4084,
-          0.0267
+          0.0327
         ],
         "dev_score_mae": [
           0.6478,
-          0.1103
+          0.1351
         ],
         "dev_score_mae_median": [
           0.6003,
-          0.066
+          0.0808
         ],
         "dev_nll": [
           0.8681,
-          0.0408
+          0.0499
         ],
         "v0_choice": [
           0.4915,
-          0.016
+          0.0196
         ],
         "v0_noul": [
           0.5778,
-          0.0396
+          0.0484
         ],
         "v0_nll": [
           2.0781,
-          0.1771
+          0.217
         ],
         "v1_choice": [
           0.6916,
-          0.007
+          0.0086
         ],
         "v1_noul": [
           0.7609,
-          0.0235
+          0.0288
         ],
         "v1_score_mae": [
           0.5806,
-          0.0527
+          0.0646
         ],
         "v1_nll": [
           0.8693,
-          0.0609
+          0.0746
         ],
         "tiered_15pct_choice": [
           0.8037,
-          0.0036
+          0.0045
         ],
         "tiered_15pct_noul": [
           0.8431,
-          0.0187
+          0.0229
         ],
         "tiered_15pct_score_mae": [
           0.6241,
-          0.0893
+          0.1094
         ],
         "esc_auroc": [
           0.6416,
-          0.01
+          0.0122
         ]
       },
       "seeds": [
@@ -321,103 +322,103 @@
       "mean_std_3seeds": {
         "heldout_int8_select_nll": [
           0.7477,
-          0.033
+          0.0405
         ],
         "heldout_int8_noul_nll": [
           0.2748,
-          0.0214
+          0.0262
         ],
         "heldout_int8_noul_agree": [
           0.8594,
-          0.032
+          0.0392
         ],
         "heldout_int8_macro_acc": [
           0.8365,
-          0.0158
+          0.0194
         ],
         "dev_choice": [
           0.7764,
-          0.006
+          0.0073
         ],
         "dev_noul": [
           0.8348,
-          0.0322
+          0.0394
         ],
         "dev_noul_brier": [
           0.0998,
-          0.0111
+          0.0136
         ],
         "dev_should_speak_acc": [
           0.6283,
-          0.0745
+          0.0913
         ],
         "dev_should_speak_brier": [
           0.2204,
-          0.0257
+          0.0315
         ],
         "dev_should_speak_auroc": [
           0.6798,
-          0.1154
+          0.1414
         ],
         "dev_should_speak_pred_yes_rate": [
           0.5637,
-          0.0556
+          0.0681
         ],
         "dev_score_mae": [
           0.6291,
-          0.0391
+          0.0479
         ],
         "dev_score_mae_median": [
           0.5927,
-          0.0064
+          0.0078
         ],
         "dev_nll": [
           0.8311,
-          0.0215
+          0.0263
         ],
         "v0_choice": [
           0.5,
-          0.0181
+          0.0222
         ],
         "v0_noul": [
           0.5334,
-          0.0396
+          0.0484
         ],
         "v0_nll": [
           1.7863,
-          0.1331
+          0.1631
         ],
         "v1_choice": [
           0.6468,
-          0.0307
+          0.0376
         ],
         "v1_noul": [
           0.7319,
-          0.0369
+          0.0452
         ],
         "v1_score_mae": [
           0.4301,
-          0.0925
+          0.1133
         ],
         "v1_nll": [
           0.836,
-          0.0908
+          0.1113
         ],
         "tiered_15pct_choice": [
           0.794,
-          0.0086
+          0.0105
         ],
         "tiered_15pct_noul": [
           0.8348,
-          0.0322
+          0.0394
         ],
         "tiered_15pct_score_mae": [
           0.5902,
-          0.043
+          0.0527
         ],
         "esc_auroc": [
           0.6316,
-          0.0081
+          0.0099
         ]
       },
       "seeds": [
