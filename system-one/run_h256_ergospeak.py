@@ -81,6 +81,8 @@ ARM_CONFIGS: dict[str, dict[str, Any]] = {
         "score_weight": 1.4,
         "emd_weight": 0.15,
         "epochs": 6,
+        "stage2_train_targets": "stage2-train-ergo-speak.targets.jsonl",
+        "stage2_held_targets": "stage2-heldout-ergo-speak.targets.jsonl",
     },
     "h256_ergospeak_stab": {
         "desc": "Stabilized lr=7e-5 + label_smooth=0.03 + emd_weight=0.30 + score_weight=1.5 on Ergo-aligned targets",
@@ -89,6 +91,28 @@ ARM_CONFIGS: dict[str, dict[str, Any]] = {
         "score_weight": 1.5,
         "emd_weight": 0.30,
         "epochs": 6,
+        "stage2_train_targets": "stage2-train-ergo-speak.targets.jsonl",
+        "stage2_held_targets": "stage2-heldout-ergo-speak.targets.jsonl",
+    },
+    "h256_ergo_da": {
+        "desc": "Ergo-aligned should_speak + dialogue_intent + ambient_topic (exact PR #12 lr=1e-4 hyperparams)",
+        "lr": 1e-4,
+        "label_smooth": 0.0,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "epochs": 6,
+        "stage2_train_targets": "stage2-train-ergo-da.targets.jsonl",
+        "stage2_held_targets": "stage2-heldout-ergo-da.targets.jsonl",
+    },
+    "h256_ergo_dac": {
+        "desc": "Ergo-aligned should_speak + dialogue_intent + ambient_topic + commit_flag (all 4 skewed keys + split-vote supervision)",
+        "lr": 1e-4,
+        "label_smooth": 0.0,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "epochs": 6,
+        "stage2_train_targets": "stage2-train-ergo-dac.targets.jsonl",
+        "stage2_held_targets": "stage2-heldout-ergo-dac.targets.jsonl",
     },
 }
 
@@ -98,15 +122,18 @@ def run_train(arm: str, cfg: dict[str, Any], seed: int, out_dir: pathlib.Path, r
         print(f"[skip] {arm} seed={seed} already finished in {out_dir}", flush=True)
         return out_dir
 
+    train_tgts = [E2B / cfg["stage2_train_targets"], *TRAIN_TGTS[1:]]
+    held_tgts = [E2B / cfg["stage2_held_targets"], *HELD_TGTS[1:]]
+
     cmd = [
         sys.executable,
         str(ROOT / "system-one" / "train_nli.py"),
         "--repo", repo,
         "--out", str(out_dir),
         "--train-requests", *[str(p) for p in TRAIN_REQS],
-        "--train-targets", *[str(p) for p in TRAIN_TGTS],
+        "--train-targets", *[str(p) for p in train_tgts],
         "--held-requests", *[str(p) for p in HELD_REQS],
-        "--held-targets", *[str(p) for p in HELD_TGTS],
+        "--held-targets", *[str(p) for p in held_tgts],
         "--eval-roles",
         str(EV0 / "companion.requests.jsonl"),
         str(EV0 / "business.requests.jsonl"),
@@ -308,10 +335,10 @@ def main() -> int:
     summary: dict[str, Any] = {
         "repo": args.repo,
         "licence": "MIT (clean)",
-        "teacher_relabel": "Amazon-FMR/Ergo via HF Router --provider wafer (should_speak key only on stage2-train & stage2-heldout)",
+        "teacher_relabel": "Amazon-FMR/Ergo via HF Router --provider wafer (see per-arm stage2_train_targets / stage2_held_targets)",
         "selection_bias_note": (
-            "best_epoch is selected by minimizing select NLL on the n=1,816 5-role validation split "
-            "(with Ergo-relabelled stage2-heldout should_speak), so heldout_* columns are epoch-selection-biased. "
+            "best_epoch is selected by minimizing select NLL on the 5-role validation split "
+            "(with Ergo-relabelled stage2-heldout keys per arm), so heldout_* columns are epoch-selection-biased. "
             "character dev has prior logged looks in dev-looks.jsonl; eval_v0_int8 and eval_v1_int8 are never used "
             "for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched."
         ),

@@ -1,0 +1,65 @@
+{
+  "device": "Mac Studio M4 Max (Mac16,9)",
+  "compute_unit": "CPU_AND_NE",
+  "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergospeak-coreml",
+  "n_decisions": 100,
+  "avg_q_per_dec": 3.94,
+  "sweep": [
+    {
+      "tile_batch": 1,
+      "pad_tiles": false,
+      "p50_ms": 56.81,
+      "p95_ms": 68.93,
+      "p99_ms": 73.1,
+      "max_ms": 73.1
+    },
+    {
+      "tile_batch": 2,
+      "pad_tiles": false,
+      "p50_ms": 52.3,
+      "p95_ms": 64.74,
+      "p99_ms": 68.2,
+      "max_ms": 68.2
+    },
+    {
+      "tile_batch": 4,
+      "pad_tiles": false,
+      "p50_ms": 32.81,
+      "p95_ms": 40.5,
+      "p99_ms": 43.56,
+      "max_ms": 43.56
+    },
+    {
+      "tile_batch": 4,
+      "pad_tiles": true,
+      "p50_ms": 31.7,
+      "p95_ms": 39.16,
+      "p99_ms": 41.22,
+      "max_ms": 41.22
+    },
+    {
+      "tile_batch": 6,
+      "pad_tiles": false,
+      "p50_ms": 49.89,
+      "p95_ms": 68.97,
+      "p99_ms": 125.68,
+      "max_ms": 125.68
+    },
+    {
+      "tile_batch": 8,
+      "pad_tiles": false,
+      "p50_ms": 45.42,
+      "p95_ms": 55.91,
+      "p99_ms": 58.55,
+      "max_ms": 58.55
+    },
+    {
+      "tile_batch": 12,
+      "pad_tiles": false,
+      "p50_ms": 43.47,
+      "p95_ms": 52.78,
+      "p99_ms": 54.7,
+      "max_ms": 54.7
+    }
+  ]
+}

@@ -280,6 +280,63 @@ struct ArkavoCognitionCoreTests {
             #expect(dec.escalateP >= 0.0 && dec.escalateP <= 1.0)
             #expect(dec.backend == "coreml-ane")
             #expect(dec.latencyMs < 500.0)
+
+            // Verify ANE batch-4 tiling (decideBatch) matches untiled (tile=12) parity and supports >12 pairs
+            let untiledEngine = try CoreMLSystemOneEngine(
+                packDirectory: URL(fileURLWithPath: s1Path),
+                computeUnits: .cpuAndNeuralEngine,
+                aneTileSize: 12
+            )
+            let bundlePremise = "Character Mira waits at the gate while Player asks about the northern crossing."
+            let bundleQs: [SystemOneQuestion] = [
+                SystemOneQuestion(key: "should_speak", questionText: "Should Mira speak now?", options: [], isNoul: true),
+                SystemOneQuestion(
+                    key: "trust_shift",
+                    questionText: "How does Mira's trust shift?",
+                    options: [
+                        SystemOneOption(id: "much_less", text: "much less"),
+                        SystemOneOption(id: "less", text: "less"),
+                        SystemOneOption(id: "same", text: "same"),
+                        SystemOneOption(id: "more", text: "more"),
+                        SystemOneOption(id: "much_more", text: "much more"),
+                    ]
+                ),
+                SystemOneQuestion(
+                    key: "ambient_topic",
+                    questionText: "Which ambient topic fits?",
+                    options: [
+                        SystemOneOption(id: "none", text: "none"),
+                        SystemOneOption(id: "chore", text: "chore"),
+                        SystemOneOption(id: "gossip", text: "gossip"),
+                        SystemOneOption(id: "greeting", text: "greeting"),
+                    ]
+                ),
+                SystemOneQuestion(
+                    key: "dialogue_intent",
+                    questionText: "What dialogue intent should Mira choose?",
+                    options: [
+                        SystemOneOption(id: "ask", text: "ask"),
+                        SystemOneOption(id: "deflect", text: "deflect"),
+                        SystemOneOption(id: "inform", text: "inform"),
+                        SystemOneOption(id: "joke", text: "joke"),
+                        SystemOneOption(id: "plead", text: "plead"),
+                        SystemOneOption(id: "warn", text: "warn"),
+                    ]
+                ),
+            ]
+            let tiledBundle = try await engine.decideBatch(premise: bundlePremise, questions: bundleQs)
+            let untiledBundle = try await untiledEngine.decideBatch(premise: bundlePremise, questions: bundleQs)
+            #expect(tiledBundle.count == 4)
+            #expect(untiledBundle.count == 4)
+            for (tb, ub) in zip(tiledBundle, untiledBundle) {
+                #expect(tb.key == ub.key)
+                #expect(tb.choice == ub.choice)
+                for (oid, pT) in tb.optionProbs {
+                    let pU = try #require(ub.optionProbs[oid])
+                    // batch=4 runs on ANE FP16 while batch=12 may split across ANE/CPU accumulation orders
+                    #expect(abs(pT - pU) < 0.05)
+                }
+            }
         }
 
         // Vision ANE fallback always works without external model weights
