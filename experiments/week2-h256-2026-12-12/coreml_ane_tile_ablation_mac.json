@@ -1,65 +1,75 @@
 {
-  "device": "Mac Studio M4 Max (Mac16,9)",
+  "device": "Apple M4 Max (Mac16,9)",
+  "timestamp_utc": "2026-12-11T05:07:35Z",
   "compute_unit": "CPU_AND_NE",
   "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergo-da-coreml",
+  "weights_sha256": "c7c0b4b9b8e32d473a81363cabba2cc82649286c5c311bf481cb7b1340f77c3b",
+  "model_mlmodel_sha256": "20c128596f80dde7315f479b35b422507d6436aaf47dad5496a833e3830430bb",
   "n_decisions": 100,
   "avg_q_per_dec": 3.94,
   "sweep": [
     {
       "tile_batch": 1,
       "pad_tiles": false,
-      "p50_ms": 55.72,
-      "p95_ms": 70.66,
-      "p99_ms": 75.23,
-      "max_ms": 75.23
+      "pad_batch3_to_4": false,
+      "p50_ms": 55.11,
+      "p95_ms": 73.41,
+      "p99_ms": 76.79,
+      "max_ms": 76.79
     },
     {
       "tile_batch": 2,
       "pad_tiles": false,
-      "p50_ms": 52.85,
-      "p95_ms": 66.82,
-      "p99_ms": 69.69,
-      "max_ms": 69.69
+      "pad_batch3_to_4": false,
+      "p50_ms": 52.12,
+      "p95_ms": 63.44,
+      "p99_ms": 70.78,
+      "max_ms": 70.78
     },
     {
       "tile_batch": 4,
       "pad_tiles": false,
-      "p50_ms": 31.92,
-      "p95_ms": 38.88,
-      "p99_ms": 39.73,
-      "max_ms": 39.73
+      "pad_batch3_to_4": true,
+      "p50_ms": 31.86,
+      "p95_ms": 39.07,
+      "p99_ms": 40.94,
+      "max_ms": 40.94
     },
     {
       "tile_batch": 4,
       "pad_tiles": true,
-      "p50_ms": 32.22,
-      "p95_ms": 40.7,
-      "p99_ms": 41.1,
-      "max_ms": 41.1
+      "pad_batch3_to_4": true,
+      "p50_ms": 31.73,
+      "p95_ms": 38.8,
+      "p99_ms": 41.49,
+      "max_ms": 41.49
     },
     {
       "tile_batch": 6,
       "pad_tiles": false,
-      "p50_ms": 46.63,
-      "p95_ms": 58.3,
-      "p99_ms": 60.67,
-      "max_ms": 60.67
+      "pad_batch3_to_4": false,
+      "p50_ms": 46.05,
+      "p95_ms": 55.41,
+      "p99_ms": 64.27,
+      "max_ms": 64.27
     },
     {
       "tile_batch": 8,
       "pad_tiles": false,
-      "p50_ms": 44.8,
-      "p95_ms": 55.52,
-      "p99_ms": 58.77,
-      "max_ms": 58.77
+      "pad_batch3_to_4": false,
+      "p50_ms": 45.29,
+      "p95_ms": 55.65,
+      "p99_ms": 57.99,
+      "max_ms": 57.99
     },
     {
       "tile_batch": 12,
       "pad_tiles": false,
-      "p50_ms": 43.81,
-      "p95_ms": 53.68,
-      "p99_ms": 57.44,
-      "max_ms": 57.44
+      "pad_batch3_to_4": false,
+      "p50_ms": 44.41,
+      "p95_ms": 53.46,
+      "p99_ms": 57.58,
+      "max_ms": 57.58
     }
   ]
 }

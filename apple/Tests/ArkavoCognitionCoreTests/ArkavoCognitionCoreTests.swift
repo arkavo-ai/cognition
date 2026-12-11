@@ -282,39 +282,34 @@ struct ArkavoCognitionCoreTests {
             #expect(dec.backend == "coreml-ane")
             #expect(dec.latencyMs < 500.0)
 
-            // Verify ANE batch-4 tiling: exact decide == decideBatch([q])[0], 3-option 3->4 auto-pad, and >12-pair bundle
-            let threeOpt = try await engine.decide(
-                key: "route",
-                questionText: "Which route should Mira take?",
-                premise: "Mira waits at the gate with three exits.",
-                options: [("north", "north gate"), ("east", "east alley"), ("stay", "stay put")]
-            )
-            let threeOptBatch = try await engine.decideBatch(
-                premise: "Mira waits at the gate with three exits.",
-                questions: [
-                    SystemOneQuestion(
-                        key: "route",
-                        questionText: "Which route should Mira take?",
-                        options: [
-                            SystemOneOption(id: "north", text: "north gate"),
-                            SystemOneOption(id: "east", text: "east alley"),
-                            SystemOneOption(id: "stay", text: "stay put"),
-                        ]
-                    )
-                ]
-            )
-            #expect(threeOptBatch.count == 1)
-            #expect(threeOpt.choice == threeOptBatch[0].choice)
-            for (oid, pA) in threeOpt.optionProbs {
-                let pB = try #require(threeOptBatch[0].optionProbs[oid])
-                #expect(abs(pA - pB) < 1e-4)
-            }
-
+            // Verify ANE batch-4 tiling: 3-option padded (3->4 on ANE) vs true unpadded batch=3 on hardware,
+            // plus 4-question bundle (> maxBatch=12 pairs) tiled vs untiled parity.
             let untiledEngine = try CoreMLSystemOneEngine(
                 packDirectory: URL(fileURLWithPath: s1Path),
                 computeUnits: .cpuAndNeuralEngine,
                 aneTileSize: 12
             )
+            #expect(await engine.padBatch3To4 == true)
+            #expect(await untiledEngine.padBatch3To4 == false)
+
+            let threeOptPadded = try await engine.decide(
+                key: "route",
+                questionText: "Which route should Mira take?",
+                premise: "Mira waits at the gate with three exits.",
+                options: [("north", "north gate"), ("east", "east alley"), ("stay", "stay put")]
+            )
+            let threeOptUnpadded = try await untiledEngine.decide(
+                key: "route",
+                questionText: "Which route should Mira take?",
+                premise: "Mira waits at the gate with three exits.",
+                options: [("north", "north gate"), ("east", "east alley"), ("stay", "stay put")]
+            )
+            #expect(threeOptPadded.choice == threeOptUnpadded.choice)
+            for (oid, pA) in threeOptPadded.optionProbs {
+                let pB = try #require(threeOptUnpadded.optionProbs[oid])
+                // batch=4 (ANE FP16) vs unpadded batch=3 (CPU/ANE FP16 accumulation order)
+                #expect(abs(pA - pB) < 0.04)
+            }
             let bundlePremise = "Character Mira waits at the gate while Player asks about the northern crossing."
             let bundleQs: [SystemOneQuestion] = [
                 SystemOneQuestion(key: "should_speak", questionText: "Should Mira speak now?", options: [], isNoul: true),
@@ -358,12 +353,13 @@ struct ArkavoCognitionCoreTests {
             #expect(untiledBundle.count == 4)
             for (tb, ub) in zip(tiledBundle, untiledBundle) {
                 #expect(tb.key == ub.key)
+                #expect(tb.choice == ub.choice)
                 let sumT = tb.optionProbs.values.reduce(0, +)
                 #expect(abs(sumT - 1.0) < 1e-4)
                 for (oid, pT) in tb.optionProbs {
                     let pU = try #require(ub.optionProbs[oid])
-                    // batch=4 runs on ANE FP16 while batch=12 may split across ANE/CPU accumulation orders
-                    #expect(abs(pT - pU) < 0.05)
+                    // Observed max FP16 ANE-vs-fallback diff on h256-ergo-da-coreml is ~0.034 across batch=4 vs batch=12
+                    #expect(abs(pT - pU) < 0.04)
                 }
             }
         }
@@ -565,8 +561,10 @@ struct ArkavoCognitionCoreTests {
         #expect((json["env_cameras"] as? Int ?? 0) >= 1)
     }
 
-    /// Deterministic mock backend verifying ANE tiling, padding, slicing, Noul modes, per-question premises,
-    /// and throwing validation without requiring external `.mlpackage` weights (always runs in CI).
+    /// Deterministic mock backend verifying ANE tiling, padding, slicing, Noul modes, per-question premise
+    /// pass-through, and throwing validation without requiring external `.mlpackage` weights.
+    /// Runs locally via `swift test --package-path apple` (note: `.github/workflows/ci.yml` currently runs
+    /// Python/MLX jobs on `ubuntu-latest`/`macos-15` and does not yet include a macOS 26 / Swift 6.3 job).
     private final class MockPairScoringBackend: SystemOnePairScoringBackend, @unchecked Sendable {
         let lock = NSLock()
         var recordedBatches: [Int] = []
@@ -604,7 +602,7 @@ struct ArkavoCognitionCoreTests {
     }
 
     @Test("CoreMLSystemOneEngine tilePlan, mock tiling/padding, Noul modes, per-question premise, errors, and bundle lookup")
-    func coreMLSystemOneTilingAndEdgeCasesCI() async throws {
+    func coreMLSystemOneTilingAndEdgeCasesPackFree() async throws {
         // 1. Pure tilePlan checks across 0, 1, 2, 3, 4, 5, 7, 17
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 0, tileSize: 4).isEmpty)
         #expect(CoreMLSystemOneEngine.tilePlan(pairCount: 1, tileSize: 4, padPartialTiles: false, padBatch3To4: true)

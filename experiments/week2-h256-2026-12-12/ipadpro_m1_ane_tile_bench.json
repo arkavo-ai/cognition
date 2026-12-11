@@ -191,6 +191,9 @@
   "thermal_end": "nominal",
   "thermal_start": "nominal",
   "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergospeak-coreml",
-  "model_sha256": "fe6cc7a1ee33d7f16c721f6bb2e1ee34f31bf806fe12cfdfa1231a6603471935",
-  "note": "Identical 12.30 MiB XtremeDistil-L6-H256 INT8 Core ML graph as h256-ergo-da-coreml; benchmarked on physical device with h256-ergospeak-coreml pack."
+  "weights_sha256": "b43412c33798b1b8fab5f028ae8505ccce6000a066f9bcd131360fd589130c79",
+  "weights_sha256_file": "h256_base_int8.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+  "model_mlmodel_sha256": "57f924f11c56bf416fbb5ec9b2792be2d9518769f745d1bc527f3a48af941458",
+  "model_mlmodel_sha256_file": "h256_base_int8.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+  "post_run_provenance_note": "Metadata fields from pack onward were annotated post-run. Benchmarked on physical device via external local Xcode harness (ios-ane-tile-bench/v1, not committed in repo) against PR #15 initial-commit CoreMLSystemOneEngine (prior to backend refactor) using h256-ergospeak-coreml (same 12.30 MiB XtremeDistil-L6-H256 INT8 Core ML architecture/shapes as h256-ergo-da-coreml, different weights; 198/200 parity is on h256-ergospeak-coreml weights)."
 }

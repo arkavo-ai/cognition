@@ -8,6 +8,7 @@ top-1 agreement and max probability diff against the MLX reference predictions J
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import pathlib
 import sys
@@ -22,6 +23,16 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "evaluation" / "decision_eval"))
 import train_nli as TN  # noqa: E402
+
+
+def _sha256_file(path: pathlib.Path) -> str | None:
+    if not path.is_file():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main() -> int:
@@ -73,6 +84,7 @@ def main() -> int:
 
     pred_rows: list[dict] = []
     step = max(1, min(args.tile_batch, int(manifest.get("max_batch", 12))))
+    pad_batch3_to_4 = args.compute_unit == "CPU_AND_NE" and step == 4
 
     for r in rows:
         ref = ref_map.get((r["request_id"], r["key"]))
@@ -89,7 +101,7 @@ def main() -> int:
             real_b = len(sub)
             if args.pad_tiles and real_b < step:
                 b = step
-            elif args.compute_unit == "CPU_AND_NE" and real_b == 3 and step >= 4:
+            elif pad_batch3_to_4 and real_b == 3 and step >= 4:
                 b = 4
             else:
                 b = real_b
@@ -156,9 +168,12 @@ def main() -> int:
     summary = {
         "pack": str(args.pack),
         "package": manifest["package"],
+        "weights_sha256": _sha256_file(pkg_path / "Data/com.apple.CoreML/weights/weight.bin"),
+        "model_mlmodel_sha256": _sha256_file(pkg_path / "Data/com.apple.CoreML/model.mlmodel"),
         "compute_unit_preference": args.compute_unit,
         "tile_batch": step,
         "pad_tiles": bool(args.pad_tiles),
+        "pad_batch3_to_4": pad_batch3_to_4,
         "questions_evaluated": total,
         "missing_reference_rows": missing_ref,
         "top1_agree_count": agree,
@@ -169,6 +184,13 @@ def main() -> int:
         "p50_ms": round(latencies_ms[len(latencies_ms) // 2], 2),
         "p95_ms": round(latencies_ms[int(0.95 * len(latencies_ms))], 2),
     }
+    if args.out_preds:
+        try:
+            rel_preds = str(args.out_preds.resolve().relative_to(ROOT.resolve()))
+        except ValueError:
+            rel_preds = str(args.out_preds)
+        summary["out_preds"] = rel_preds
+        summary["out_preds_sha256"] = _sha256_file(args.out_preds)
     print(json.dumps(summary, indent=2), flush=True)
     if args.out_json:
         args.out_json.write_text(json.dumps(summary, indent=2) + "\n")

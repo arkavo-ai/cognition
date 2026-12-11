@@ -1,9 +1,12 @@
 {
   "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergo-da-coreml",
   "package": "h256_base_int8.mlpackage",
+  "weights_sha256": "c7c0b4b9b8e32d473a81363cabba2cc82649286c5c311bf481cb7b1340f77c3b",
+  "model_mlmodel_sha256": "20c128596f80dde7315f479b35b422507d6436aaf47dad5496a833e3830430bb",
   "compute_unit_preference": "CPU_AND_NE",
   "tile_batch": 4,
   "pad_tiles": false,
+  "pad_batch3_to_4": true,
   "questions_evaluated": 1424,
   "missing_reference_rows": 0,
   "top1_agree_count": 1383,
@@ -12,13 +15,16 @@
   "mean_max_prob_diff": 0.0167,
   "median_max_prob_diff": 0.0127,
   "p50_ms": 6.23,
-  "p95_ms": 11.64,
+  "p95_ms": 11.52,
   "character_dev_parity": {
     "pack": "experiments/week2-h256-2026-12-12/packs/h256-ergo-da-coreml",
     "package": "h256_base_int8.mlpackage",
+    "weights_sha256": "c7c0b4b9b8e32d473a81363cabba2cc82649286c5c311bf481cb7b1340f77c3b",
+    "model_mlmodel_sha256": "20c128596f80dde7315f479b35b422507d6436aaf47dad5496a833e3830430bb",
     "compute_unit_preference": "CPU_AND_NE",
     "tile_batch": 4,
     "pad_tiles": false,
+    "pad_batch3_to_4": true,
     "questions_evaluated": 1931,
     "missing_reference_rows": 0,
     "top1_agree_count": 1881,
@@ -26,8 +32,10 @@
     "top1_agreement": 0.9741,
     "mean_max_prob_diff": 0.0172,
     "median_max_prob_diff": 0.0135,
-    "p50_ms": 8.75,
-    "p95_ms": 11.65
+    "p50_ms": 8.76,
+    "p95_ms": 11.53,
+    "out_preds": "experiments/week2-h256-2026-12-12/runs/h256_ergo_da_s0_coreml_tile4_dev.pred.jsonl",
+    "out_preds_sha256": "e4befdd4d3d459250987f20c61d461526cde20d9737e2d30c0df599df588df26"
   },
   "character_dev_coreml_int8_metrics": {
     "choice": 0.7903,
@@ -40,5 +48,51 @@
     "score_mae_median": 0.5038,
     "nll": 0.8131,
     "ece_top1": 0.0768
+  },
+  "character_dev_paired_vs_mlx_int8": {
+    "choice_top1": {
+      "n": 720,
+      "situations": 414,
+      "a": 0.7902777777777777,
+      "b": 0.7930555555555555,
+      "diff": -0.002777777777777768,
+      "ci95": [
+        -0.009722222222222222,
+        0.004037685060565276
+      ]
+    },
+    "noul_acc": {
+      "n": 442,
+      "situations": 442,
+      "a": 0.8642533936651584,
+      "b": 0.8574660633484162,
+      "diff": 0.006787330316742168,
+      "ci95": [
+        -0.006787330316742082,
+        0.020361990950226245
+      ]
+    },
+    "noul_brier": {
+      "n": 442,
+      "situations": 442,
+      "a": 0.08955739273755656,
+      "b": 0.09081663676470587,
+      "diff": -0.0012592440271493172,
+      "ci95": [
+        -0.0030125326923078717,
+        0.00059528527149327
+      ]
+    },
+    "score_mae_median": {
+      "n": 266,
+      "situations": 266,
+      "a": 0.5037593984962406,
+      "b": 0.5112781954887218,
+      "diff": -0.007518796992481147,
+      "ci95": [
+        -0.03007518796992481,
+        0.015037593984962405
+      ]
+    }
   }
 }

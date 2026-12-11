@@ -28,7 +28,8 @@ Usage:
       --pred datasets/e2b-s1/rebalanced/stage2-train-choice3.ergo.pred.jsonl \\
       --keys dialogue_intent ambient_topic commit_flag --min-samples 2 \\
       --out datasets/e2b-s1/stage2-train-ergo-dac.targets.jsonl \\
-      --stats-json experiments/week2-h256-2026-12-12/ergo_choice3_merge_stats.json
+      --stats-json experiments/week2-h256-2026-12-12/ergo_choice3_merge_stats.json \\
+      --stats-section train_ergo_dac
 """
 from __future__ import annotations
 
@@ -92,6 +93,7 @@ def cmd_merge(
     min_samples: int = 3,
     allow_duplicate_preds: bool = False,
     stats_json: pathlib.Path | None = None,
+    stats_section: str | None = None,
 ) -> int:
     key_set = set(keys)
     preds: dict[tuple[str, str], dict[str, Any]] = {}
@@ -111,10 +113,24 @@ def cmd_merge(
             if k not in key_set:
                 continue
             pred_cost_usd += float((row.get("usage") or {}).get("cost") or 0.0)
+            is_valid = bool(row.get("valid"))
             ns = len(row.get("samples") or [])
-            bucket = "3_of_3_valid" if row.get("valid") and ns >= 3 else ("2_of_3_partial" if ns == 2 else "lt2_invalid")
+            if is_valid and ns >= 3:
+                bucket = "3_of_3_valid"
+            elif ns >= 3:
+                bucket = "ge3_invalid"
+            elif ns == 2:
+                bucket = "2_of_3_partial"
+            else:
+                bucket = "lt2_invalid"
             pred_sample_counts[k][bucket] += 1
-            passes = (bool(row.get("valid")) and ns >= min_samples) if min_samples >= 3 else (ns >= min_samples)
+            # Require run.py's valid=True whenever min_samples >= 3 or ns >= 3; when min_samples < 3,
+            # allow 2/3 partial rows (where run.py sets valid=False only because <3 samples succeeded)
+            # provided distribution_bp is populated.
+            if min_samples >= 3 or ns >= 3:
+                passes = is_valid and ns >= min_samples
+            else:
+                passes = ns >= min_samples and bool(row.get("distribution_bp"))
             if passes:
                 ident = (_origin_rid(row, k), k)
                 if ident in preds and not allow_duplicate_preds:
@@ -235,8 +251,18 @@ def cmd_merge(
         )
     if stats_json:
         stats_json.parent.mkdir(parents=True, exist_ok=True)
-        stats_json.write_text(json.dumps(stats_payload, indent=2) + "\n")
-        print(f"Wrote merge stats -> {stats_json}")
+        if stats_section:
+            existing: dict[str, Any] = {}
+            if stats_json.exists():
+                existing = json.loads(stats_json.read_text())
+            existing.setdefault("provider", "hf-router:Amazon-FMR/Ergo:wafer")
+            existing["min_samples"] = min_samples
+            existing[stats_section] = stats_payload
+            stats_json.write_text(json.dumps(existing, indent=2) + "\n")
+            print(f"Updated merge stats section '{stats_section}' -> {stats_json}")
+        else:
+            stats_json.write_text(json.dumps(stats_payload, indent=2) + "\n")
+            print(f"Wrote merge stats -> {stats_json}")
     return 0
 
 
@@ -261,6 +287,8 @@ def main() -> int:
                       help="Allow later --pred files to overwrite earlier entries for the same (request_id, key)")
     p_mg.add_argument("--stats-json", type=pathlib.Path, default=None,
                       help="Optional JSON path to write verifiable merge statistics and output SHA-256")
+    p_mg.add_argument("--stats-section", default=None,
+                      help="Optional section key to update inside --stats-json instead of overwriting the file")
 
     args = ap.parse_args()
     keys = args.keys or ([args.key] if args.key else ["should_speak"])
@@ -274,6 +302,7 @@ def main() -> int:
         min_samples=args.min_samples,
         allow_duplicate_preds=args.allow_duplicate_preds,
         stats_json=args.stats_json,
+        stats_section=args.stats_section,
     )
 
 

@@ -32,6 +32,8 @@ jobs:
         run: uv run --with 'jsonschema>=4.23,<5' python datasets/schema/validate.py
       - name: Decision evaluation self-tests
         run: uv run python evaluation/decision_eval/selftest.py
+      - name: Relabel extract/merge self-tests
+        run: uv run python datasets/selftest_relabel.py
       - name: Perception codec & session self-tests
         run: uv run --with numpy python perception/selftest.py
       - name: Policy gate red-team suite (16 adversarial + 4 benign)

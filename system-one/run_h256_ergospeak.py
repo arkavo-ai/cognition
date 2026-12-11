@@ -480,7 +480,13 @@ def main() -> int:
             "seeds": seed_records,
         }
 
-    out_path = pathlib.Path(args.summary_out) if args.summary_out else (out_root / f"h256_{'_'.join(args.arms)}_summary.json")
+    if args.summary_out:
+        out_path = pathlib.Path(args.summary_out)
+    elif tuple(args.arms) == ("h256_ergo_da", "h256_ergo_dac"):
+        out_path = out_root / "h256_ergo_choice_summary.json"
+    else:
+        slug = "_".join(a[5:] if a.startswith("h256_") else a for a in args.arms)
+        out_path = out_root / f"h256_{slug}_summary.json"
     out_path.write_text(json.dumps(summary, indent=2) + "\n")
 
     print("\n=== 3-Seed Ergo-Aligned H=256 Summary (INT8, 13.0 MiB) ===")
