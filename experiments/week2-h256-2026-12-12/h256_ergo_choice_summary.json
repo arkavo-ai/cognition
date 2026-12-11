@@ -1,0 +1,607 @@
+{
+  "repo": "microsoft/xtremedistil-l6-h256-uncased",
+  "licence": "MIT (clean)",
+  "teacher_relabel": "Amazon-FMR/Ergo via HF Router --provider wafer (should_speak + dialogue_intent + ambient_topic in h256_ergo_da; + commit_flag in h256_ergo_dac)",
+  "selection_bias_note": "best_epoch is selected by minimizing select NLL on the n=1,855 5-role validation split (with Ergo-relabelled stage2-heldout keys per arm), so heldout_* columns are epoch-selection-biased. character dev has prior logged looks in dev-looks.jsonl; eval_v0_int8 and eval_v1_int8 are never used for epoch selection; sealed e2b-s1-data/acceptance.jsonl (R11) remains untouched.",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "arms": {
+    "h256_ergo_da": {
+      "config": {
+        "desc": "Ergo-aligned should_speak + dialogue_intent + ambient_topic (exact PR #12 lr=1e-4 hyperparams)",
+        "lr": 0.0001,
+        "label_smooth": 0.0,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "epochs": 6,
+        "stage2_train_targets": "stage2-train-ergo-da.targets.jsonl",
+        "stage2_held_targets": "stage2-heldout-ergo-da.targets.jsonl"
+      },
+      "size_mib_int8": 13.0,
+      "mean_std_3seeds": {
+        "heldout_int8_select_nll": [
+          0.7289,
+          0.033
+        ],
+        "heldout_int8_noul_nll": [
+          0.2913,
+          0.0182
+        ],
+        "heldout_int8_noul_agree": [
+          0.8582,
+          0.0118
+        ],
+        "heldout_int8_macro_acc": [
+          0.8316,
+          0.0122
+        ],
+        "dev_choice": [
+          0.7889,
+          0.005
+        ],
+        "dev_noul": [
+          0.8431,
+          0.0187
+        ],
+        "dev_noul_brier": [
+          0.0997,
+          0.0086
+        ],
+        "dev_should_speak_acc": [
+          0.6475,
+          0.0432
+        ],
+        "dev_should_speak_brier": [
+          0.2201,
+          0.0199
+        ],
+        "dev_should_speak_auroc": [
+          0.6926,
+          0.0913
+        ],
+        "dev_should_speak_pred_yes_rate": [
+          0.4084,
+          0.0267
+        ],
+        "dev_score_mae": [
+          0.6478,
+          0.1103
+        ],
+        "dev_score_mae_median": [
+          0.6003,
+          0.066
+        ],
+        "dev_nll": [
+          0.8681,
+          0.0408
+        ],
+        "v0_choice": [
+          0.4915,
+          0.016
+        ],
+        "v0_noul": [
+          0.5778,
+          0.0396
+        ],
+        "v0_nll": [
+          2.0781,
+          0.1771
+        ],
+        "v1_choice": [
+          0.6916,
+          0.007
+        ],
+        "v1_noul": [
+          0.7609,
+          0.0235
+        ],
+        "v1_score_mae": [
+          0.5806,
+          0.0527
+        ],
+        "v1_nll": [
+          0.8693,
+          0.0609
+        ],
+        "tiered_15pct_choice": [
+          0.8037,
+          0.0036
+        ],
+        "tiered_15pct_noul": [
+          0.8431,
+          0.0187
+        ],
+        "tiered_15pct_score_mae": [
+          0.6241,
+          0.0893
+        ],
+        "esc_auroc": [
+          0.6416,
+          0.01
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 2,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.6881,
+          "heldout_int8_select_nll": 0.6889,
+          "heldout_int8_noul_nll": 0.2825,
+          "heldout_int8_noul_agree": 0.8639,
+          "heldout_int8_macro_acc": 0.8472,
+          "heldout_int8_by_role": {
+            "business": 0.9091,
+            "character": 0.6735,
+            "companion": 0.9254,
+            "guardian": 0.9925,
+            "guide": 0.7356
+          },
+          "heldout_int8_should_speak": {
+            "n": 184,
+            "agree": 0.6630434782608695,
+            "nll": 0.5926482282255007
+          },
+          "dev_int8": {
+            "choice": 0.7931,
+            "noul": 0.8575,
+            "noul_brier": 0.0908,
+            "score_mae": 0.4962,
+            "score_mae_median": 0.5113,
+            "nll": 0.8107,
+            "ece_top1": 0.081,
+            "should_speak_n": 191,
+            "should_speak_gt_yes_rate": 0.5026,
+            "should_speak_pred_yes_rate": 0.3717,
+            "should_speak_mean_p_yes": 0.4605,
+            "should_speak_acc": 0.6806,
+            "should_speak_brier": 0.1996,
+            "should_speak_auroc": 0.7732
+          },
+          "eval_v0_int8": {
+            "choice": 0.4744,
+            "noul": 0.5222,
+            "noul_brier": 0.3615,
+            "score_mae": 1.3889,
+            "nll": 2.1942
+          },
+          "eval_v1_int8": {
+            "choice": 0.7015,
+            "noul": 0.75,
+            "noul_brier": 0.2155,
+            "score_mae": 0.6452,
+            "nll": 0.9517
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6528,
+            "esc_auprc": 0.3816,
+            "tiered_15pct_choice": 0.8056,
+            "tiered_15pct_noul": 0.8575,
+            "tiered_15pct_score_mae": 0.5,
+            "escalated_gain_all": 0.028
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 3,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7275,
+          "heldout_int8_select_nll": 0.7282,
+          "heldout_int8_noul_nll": 0.2748,
+          "heldout_int8_noul_agree": 0.869,
+          "heldout_int8_macro_acc": 0.83,
+          "heldout_int8_by_role": {
+            "business": 0.8531,
+            "character": 0.658,
+            "companion": 0.9104,
+            "guardian": 0.9925,
+            "guide": 0.7356
+          },
+          "heldout_int8_should_speak": {
+            "n": 184,
+            "agree": 0.6630434782608695,
+            "nll": 0.6216019660072483
+          },
+          "dev_int8": {
+            "choice": 0.7917,
+            "noul": 0.8552,
+            "noul_brier": 0.0971,
+            "score_mae": 0.6917,
+            "score_mae_median": 0.6692,
+            "nll": 0.9014,
+            "ece_top1": 0.0979,
+            "should_speak_n": 191,
+            "should_speak_gt_yes_rate": 0.5026,
+            "should_speak_pred_yes_rate": 0.4188,
+            "should_speak_mean_p_yes": 0.4484,
+            "should_speak_acc": 0.6754,
+            "should_speak_brier": 0.2136,
+            "should_speak_auroc": 0.7397
+          },
+          "eval_v0_int8": {
+            "choice": 0.4872,
+            "noul": 0.6111,
+            "noul_brier": 0.3255,
+            "score_mae": 1.4167,
+            "nll": 2.2123
+          },
+          "eval_v1_int8": {
+            "choice": 0.6866,
+            "noul": 0.7935,
+            "noul_brier": 0.1681,
+            "score_mae": 0.5161,
+            "nll": 0.8499
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6433,
+            "esc_auprc": 0.3743,
+            "tiered_15pct_choice": 0.8069,
+            "tiered_15pct_noul": 0.8552,
+            "tiered_15pct_score_mae": 0.6654,
+            "escalated_gain_all": 0.0654
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7683,
+          "heldout_int8_select_nll": 0.7697,
+          "heldout_int8_noul_nll": 0.3166,
+          "heldout_int8_noul_agree": 0.8418,
+          "heldout_int8_macro_acc": 0.8175,
+          "heldout_int8_by_role": {
+            "business": 0.7343,
+            "character": 0.6524,
+            "companion": 0.8955,
+            "guardian": 0.9776,
+            "guide": 0.8276
+          },
+          "heldout_int8_should_speak": {
+            "n": 184,
+            "agree": 0.625,
+            "nll": 0.666743148604165
+          },
+          "dev_int8": {
+            "choice": 0.7819,
+            "noul": 0.8167,
+            "noul_brier": 0.1113,
+            "score_mae": 0.7556,
+            "score_mae_median": 0.6203,
+            "nll": 0.8922,
+            "ece_top1": 0.1453,
+            "should_speak_n": 191,
+            "should_speak_gt_yes_rate": 0.5026,
+            "should_speak_pred_yes_rate": 0.4346,
+            "should_speak_mean_p_yes": 0.4905,
+            "should_speak_acc": 0.5864,
+            "should_speak_brier": 0.247,
+            "should_speak_auroc": 0.565
+          },
+          "eval_v0_int8": {
+            "choice": 0.5128,
+            "noul": 0.6,
+            "noul_brier": 0.313,
+            "score_mae": 1.3611,
+            "nll": 1.8278
+          },
+          "eval_v1_int8": {
+            "choice": 0.6866,
+            "noul": 0.7391,
+            "noul_brier": 0.1945,
+            "score_mae": 0.5806,
+            "nll": 0.8064
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6286,
+            "esc_auprc": 0.3493,
+            "tiered_15pct_choice": 0.7986,
+            "tiered_15pct_noul": 0.8167,
+            "tiered_15pct_score_mae": 0.7068,
+            "escalated_gain_all": 0.1168
+          }
+        }
+      ]
+    },
+    "h256_ergo_dac": {
+      "config": {
+        "desc": "Ergo-aligned should_speak + dialogue_intent + ambient_topic + commit_flag (all 4 skewed keys + split-vote supervision)",
+        "lr": 0.0001,
+        "label_smooth": 0.0,
+        "score_weight": 1.4,
+        "emd_weight": 0.15,
+        "epochs": 6,
+        "stage2_train_targets": "stage2-train-ergo-dac.targets.jsonl",
+        "stage2_held_targets": "stage2-heldout-ergo-dac.targets.jsonl"
+      },
+      "size_mib_int8": 13.0,
+      "mean_std_3seeds": {
+        "heldout_int8_select_nll": [
+          0.7477,
+          0.033
+        ],
+        "heldout_int8_noul_nll": [
+          0.2748,
+          0.0214
+        ],
+        "heldout_int8_noul_agree": [
+          0.8594,
+          0.032
+        ],
+        "heldout_int8_macro_acc": [
+          0.8365,
+          0.0158
+        ],
+        "dev_choice": [
+          0.7764,
+          0.006
+        ],
+        "dev_noul": [
+          0.8348,
+          0.0322
+        ],
+        "dev_noul_brier": [
+          0.0998,
+          0.0111
+        ],
+        "dev_should_speak_acc": [
+          0.6283,
+          0.0745
+        ],
+        "dev_should_speak_brier": [
+          0.2204,
+          0.0257
+        ],
+        "dev_should_speak_auroc": [
+          0.6798,
+          0.1154
+        ],
+        "dev_should_speak_pred_yes_rate": [
+          0.5637,
+          0.0556
+        ],
+        "dev_score_mae": [
+          0.6291,
+          0.0391
+        ],
+        "dev_score_mae_median": [
+          0.5927,
+          0.0064
+        ],
+        "dev_nll": [
+          0.8311,
+          0.0215
+        ],
+        "v0_choice": [
+          0.5,
+          0.0181
+        ],
+        "v0_noul": [
+          0.5334,
+          0.0396
+        ],
+        "v0_nll": [
+          1.7863,
+          0.1331
+        ],
+        "v1_choice": [
+          0.6468,
+          0.0307
+        ],
+        "v1_noul": [
+          0.7319,
+          0.0369
+        ],
+        "v1_score_mae": [
+          0.4301,
+          0.0925
+        ],
+        "v1_nll": [
+          0.836,
+          0.0908
+        ],
+        "tiered_15pct_choice": [
+          0.794,
+          0.0086
+        ],
+        "tiered_15pct_noul": [
+          0.8348,
+          0.0322
+        ],
+        "tiered_15pct_score_mae": [
+          0.5902,
+          0.043
+        ],
+        "esc_auroc": [
+          0.6316,
+          0.0081
+        ]
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7044,
+          "heldout_int8_select_nll": 0.7023,
+          "heldout_int8_noul_nll": 0.2503,
+          "heldout_int8_noul_agree": 0.898,
+          "heldout_int8_macro_acc": 0.8587,
+          "heldout_int8_by_role": {
+            "business": 0.8951,
+            "character": 0.6657,
+            "companion": 0.9701,
+            "guardian": 0.9925,
+            "guide": 0.7701
+          },
+          "heldout_int8_should_speak": {
+            "n": 184,
+            "agree": 0.75,
+            "nll": 0.5330241021254788
+          },
+          "dev_int8": {
+            "choice": 0.7819,
+            "noul": 0.862,
+            "noul_brier": 0.0861,
+            "score_mae": 0.5977,
+            "score_mae_median": 0.5902,
+            "nll": 0.8009,
+            "ece_top1": 0.1019,
+            "should_speak_n": 191,
+            "should_speak_gt_yes_rate": 0.5026,
+            "should_speak_pred_yes_rate": 0.6335,
+            "should_speak_mean_p_yes": 0.5045,
+            "should_speak_acc": 0.6911,
+            "should_speak_brier": 0.1888,
+            "should_speak_auroc": 0.7788
+          },
+          "eval_v0_int8": {
+            "choice": 0.5256,
+            "noul": 0.4778,
+            "noul_brier": 0.3704,
+            "score_mae": 1.4444,
+            "nll": 1.8246
+          },
+          "eval_v1_int8": {
+            "choice": 0.6418,
+            "noul": 0.7826,
+            "noul_brier": 0.147,
+            "score_mae": 0.4194,
+            "nll": 0.7514
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6429,
+            "esc_auprc": 0.368,
+            "tiered_15pct_choice": 0.7986,
+            "tiered_15pct_noul": 0.862,
+            "tiered_15pct_score_mae": 0.5902,
+            "escalated_gain_all": 0.0421
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7597,
+          "heldout_int8_select_nll": 0.7608,
+          "heldout_int8_noul_nll": 0.3025,
+          "heldout_int8_noul_agree": 0.8197,
+          "heldout_int8_macro_acc": 0.8232,
+          "heldout_int8_by_role": {
+            "business": 0.8182,
+            "character": 0.632,
+            "companion": 0.9254,
+            "guardian": 0.9701,
+            "guide": 0.7701
+          },
+          "heldout_int8_should_speak": {
+            "n": 184,
+            "agree": 0.532608695652174,
+            "nll": 0.6950090339650279
+          },
+          "dev_int8": {
+            "choice": 0.7792,
+            "noul": 0.7896,
+            "noul_brier": 0.1133,
+            "score_mae": 0.6053,
+            "score_mae_median": 0.6015,
+            "nll": 0.8494,
+            "ece_top1": 0.1222,
+            "should_speak_n": 191,
+            "should_speak_gt_yes_rate": 0.5026,
+            "should_speak_pred_yes_rate": 0.5602,
+            "should_speak_mean_p_yes": 0.4953,
+            "should_speak_acc": 0.5236,
+            "should_speak_brier": 0.2517,
+            "should_speak_auroc": 0.5179
+          },
+          "eval_v0_int8": {
+            "choice": 0.4872,
+            "noul": 0.5556,
+            "noul_brier": 0.3086,
+            "score_mae": 1.5833,
+            "nll": 1.6075
+          },
+          "eval_v1_int8": {
+            "choice": 0.6866,
+            "noul": 0.7174,
+            "noul_brier": 0.1775,
+            "score_mae": 0.3226,
+            "nll": 0.7945
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6242,
+            "esc_auprc": 0.3568,
+            "tiered_15pct_choice": 0.8014,
+            "tiered_15pct_noul": 0.7896,
+            "tiered_15pct_score_mae": 0.5376,
+            "escalated_gain_all": 0.1028
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 1,
+          "size_mib_int8": 13.0,
+          "heldout_fp32_select_nll": 0.7818,
+          "heldout_int8_select_nll": 0.78,
+          "heldout_int8_noul_nll": 0.2717,
+          "heldout_int8_noul_agree": 0.8605,
+          "heldout_int8_macro_acc": 0.8275,
+          "heldout_int8_by_role": {
+            "business": 0.7902,
+            "character": 0.6215,
+            "companion": 0.9403,
+            "guardian": 0.9925,
+            "guide": 0.7931
+          },
+          "heldout_int8_should_speak": {
+            "n": 184,
+            "agree": 0.6521739130434783,
+            "nll": 0.6361656363081672
+          },
+          "dev_int8": {
+            "choice": 0.7681,
+            "noul": 0.8529,
+            "noul_brier": 0.1,
+            "score_mae": 0.6842,
+            "score_mae_median": 0.5865,
+            "nll": 0.8429,
+            "ece_top1": 0.1436,
+            "should_speak_n": 191,
+            "should_speak_gt_yes_rate": 0.5026,
+            "should_speak_pred_yes_rate": 0.4974,
+            "should_speak_mean_p_yes": 0.475,
+            "should_speak_acc": 0.6702,
+            "should_speak_brier": 0.2207,
+            "should_speak_auroc": 0.7427
+          },
+          "eval_v0_int8": {
+            "choice": 0.4872,
+            "noul": 0.5667,
+            "noul_brier": 0.3297,
+            "score_mae": 1.3333,
+            "nll": 1.9268
+          },
+          "eval_v1_int8": {
+            "choice": 0.6119,
+            "noul": 0.6957,
+            "noul_brier": 0.228,
+            "score_mae": 0.5484,
+            "nll": 0.962
+          },
+          "tiered_e2b_s1": {
+            "esc_auroc": 0.6277,
+            "esc_auprc": 0.3391,
+            "tiered_15pct_choice": 0.7819,
+            "tiered_15pct_noul": 0.8529,
+            "tiered_15pct_score_mae": 0.6429,
+            "escalated_gain_all": 0.1075
+          }
+        }
+      ]
+    }
+  }
+}

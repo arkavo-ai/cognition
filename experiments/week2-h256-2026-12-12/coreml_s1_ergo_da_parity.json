@@ -1,0 +1,11 @@
+{
+  "package": "h256_base_int8.mlpackage",
+  "compute_unit_preference": "CPU_AND_NE",
+  "questions_evaluated": 1424,
+  "missing_reference_rows": 0,
+  "top1_agreement": 0.9698,
+  "mean_max_prob_diff": 0.0172,
+  "median_max_prob_diff": 0.0132,
+  "p50_ms": 8.07,
+  "p95_ms": 14.67
+}

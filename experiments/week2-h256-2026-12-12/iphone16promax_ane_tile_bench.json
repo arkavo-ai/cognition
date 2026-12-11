@@ -1,0 +1,193 @@
+{
+  "avg_pairs_per_4q_bundle": 19.62,
+  "choice_parity_vs_tile12": {
+    "ALL_tile4_pad": {
+      "agree": 199,
+      "rate": 0.995,
+      "total": 200
+    },
+    "ALL_tile12": {
+      "agree": 200,
+      "rate": 1,
+      "total": 200
+    },
+    "CPU_AND_NE_tile4": {
+      "agree": 199,
+      "rate": 0.995,
+      "total": 200
+    },
+    "CPU_AND_NE_tile4_pad": {
+      "agree": 199,
+      "rate": 0.995,
+      "total": 200
+    }
+  },
+  "engine_configs": {
+    "ALL_tile4_pad": {
+      "bundle_4q_ms": {
+        "max_ms": 84.56,
+        "n": 50,
+        "p50_ms": 68.71,
+        "p95_ms": 83.68,
+        "p99_ms": 84.56
+      },
+      "pad_partial_tiles": true,
+      "single_q_ms": {
+        "max_ms": 32.59,
+        "n": 200,
+        "p50_ms": 28.22,
+        "p95_ms": 31.02,
+        "p99_ms": 32.54
+      },
+      "tile_size": 4
+    },
+    "ALL_tile12": {
+      "bundle_4q_ms": {
+        "max_ms": 163.57,
+        "n": 50,
+        "p50_ms": 70.89,
+        "p95_ms": 80.41,
+        "p99_ms": 163.57
+      },
+      "pad_partial_tiles": false,
+      "single_q_ms": {
+        "max_ms": 111.42,
+        "n": 200,
+        "p50_ms": 19.57,
+        "p95_ms": 24.23,
+        "p99_ms": 26.2
+      },
+      "tile_size": 12
+    },
+    "CPU_AND_NE_tile4": {
+      "bundle_4q_ms": {
+        "max_ms": 44.23,
+        "n": 50,
+        "p50_ms": 38.6,
+        "p95_ms": 43,
+        "p99_ms": 44.23
+      },
+      "pad_partial_tiles": false,
+      "single_q_ms": {
+        "max_ms": 14.85,
+        "n": 200,
+        "p50_ms": 11.24,
+        "p95_ms": 13.99,
+        "p99_ms": 14.14
+      },
+      "tile_size": 4
+    },
+    "CPU_AND_NE_tile4_pad": {
+      "bundle_4q_ms": {
+        "max_ms": 44.84,
+        "n": 50,
+        "p50_ms": 37.48,
+        "p95_ms": 44.59,
+        "p99_ms": 44.84
+      },
+      "pad_partial_tiles": true,
+      "single_q_ms": {
+        "max_ms": 14.94,
+        "n": 200,
+        "p50_ms": 14.25,
+        "p95_ms": 14.73,
+        "p99_ms": 14.87
+      },
+      "tile_size": 4
+    },
+    "CPU_AND_NE_tile12": {
+      "bundle_4q_ms": {
+        "max_ms": 72.84,
+        "n": 50,
+        "p50_ms": 64.68,
+        "p95_ms": 70.09,
+        "p99_ms": 72.84
+      },
+      "pad_partial_tiles": false,
+      "single_q_ms": {
+        "max_ms": 19.24,
+        "n": 200,
+        "p50_ms": 15.51,
+        "p95_ms": 18.81,
+        "p99_ms": 19.18
+      },
+      "tile_size": 12
+    }
+  },
+  "fixed_batch_sweep_cpu_and_ne": [
+    {
+      "batch": 1,
+      "max_ms": 3.28,
+      "n": 30,
+      "p50_ms": 3.02,
+      "p95_ms": 3.08,
+      "p99_ms": 3.28
+    },
+    {
+      "batch": 2,
+      "max_ms": 5.57,
+      "n": 30,
+      "p50_ms": 5.49,
+      "p95_ms": 5.55,
+      "p99_ms": 5.57
+    },
+    {
+      "batch": 3,
+      "max_ms": 8.38,
+      "n": 30,
+      "p50_ms": 8.16,
+      "p95_ms": 8.25,
+      "p99_ms": 8.38
+    },
+    {
+      "batch": 4,
+      "max_ms": 6.69,
+      "n": 30,
+      "p50_ms": 6.54,
+      "p95_ms": 6.65,
+      "p99_ms": 6.69
+    },
+    {
+      "batch": 5,
+      "max_ms": 13.7,
+      "n": 30,
+      "p50_ms": 13.6,
+      "p95_ms": 13.69,
+      "p99_ms": 13.7
+    },
+    {
+      "batch": 6,
+      "max_ms": 16.12,
+      "n": 30,
+      "p50_ms": 15.94,
+      "p95_ms": 16.08,
+      "p99_ms": 16.12
+    },
+    {
+      "batch": 8,
+      "max_ms": 21.95,
+      "n": 30,
+      "p50_ms": 21.52,
+      "p95_ms": 21.94,
+      "p99_ms": 21.95
+    },
+    {
+      "batch": 12,
+      "max_ms": 37.66,
+      "n": 30,
+      "p50_ms": 36.32,
+      "p95_ms": 36.88,
+      "p99_ms": 37.66
+    }
+  ],
+  "machine": "iPhone17,2",
+  "memory_mib": {
+    "after_bench": 20.9,
+    "after_load": 53.4,
+    "before_load": 8.3
+  },
+  "os_version": "Version 27.2.1 (Build 24B156)",
+  "schema": "cognition/ios-ane-tile-bench/v1",
+  "thermal_end": "nominal",
+  "thermal_start": "nominal"
+}

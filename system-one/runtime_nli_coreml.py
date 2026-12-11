@@ -37,10 +37,19 @@ from render import options_of  # noqa: E402
 class CoreMLNLIRuntime:
     """Whole-decision Core ML System One engine (paired NLI + 2-layer escalation MLP)."""
 
-    def __init__(self, pack_dir: pathlib.Path, compute_unit: str = "CPU_AND_NE") -> None:
+    def __init__(
+        self,
+        pack_dir: pathlib.Path,
+        compute_unit: str = "CPU_AND_NE",
+        tile_batch: int = 4,
+        pad_tiles: bool = False,
+    ) -> None:
         self.pack_dir = pack_dir
         self.manifest = json.loads((pack_dir / "manifest.json").read_text())
         self.seq_len = int(self.manifest["seq_len"])
+        self.max_batch = int(self.manifest.get("max_batch", 12))
+        self.tile_batch = max(1, min(int(tile_batch), self.max_batch))
+        self.pad_tiles = bool(pad_tiles)
         self.noul_paired = bool(self.manifest.get("noul_paired", False))
         self.add_cues = bool(self.manifest.get("add_cues", True))
         self.compute_unit = compute_unit
@@ -108,16 +117,24 @@ class CoreMLNLIRuntime:
         if not all_pairs:
             return []
 
-        # Core ML package supports batch up to 12 (RangeDim 1..12); chunk cleanly if a request exceeds 12 pairs
+        # Tile option pairs into ANE-optimal chunks (default tile_batch=4 avoids the >=5 ANE cliff)
         margins_chunks: list[np.ndarray] = []
         cls_chunks: list[np.ndarray] = []
-        for s in range(0, len(all_pairs), 12):
-            sub = all_pairs[s : s + 12]
-            b = len(sub)
+        step = self.tile_batch
+        for s in range(0, len(all_pairs), step):
+            sub = all_pairs[s : s + step]
+            real_b = len(sub)
+            if self.pad_tiles and real_b < step:
+                b = step
+            elif real_b == 3 and step >= 4:
+                b = 4
+            else:
+                b = real_b
             arr_ids = np.full((b, self.seq_len), self.pad_id, dtype=np.int32)
             arr_tt = np.zeros((b, self.seq_len), dtype=np.int32)
             arr_mask = np.zeros((b, self.seq_len), dtype=np.float32)
-            for i, (ids, tt) in enumerate(sub):
+            for i in range(b):
+                ids, tt = sub[min(i, real_b - 1)]
                 n = min(len(ids), self.seq_len)
                 arr_ids[i, :n] = ids[:n]
                 arr_tt[i, :n] = tt[:n]
@@ -125,8 +142,8 @@ class CoreMLNLIRuntime:
             out = self.mlmodel.predict(
                 {"input_ids": arr_ids, "token_type_ids": arr_tt, "attention_mask": arr_mask}
             )
-            margins_chunks.append(out["scaled_margin"].reshape(-1))
-            cls_chunks.append(out["pooled"])
+            margins_chunks.append(out["scaled_margin"].reshape(-1)[:real_b])
+            cls_chunks.append(out["pooled"][:real_b])
 
         all_margins = np.concatenate(margins_chunks, axis=0)
         all_cls = np.concatenate(cls_chunks, axis=0)
@@ -160,12 +177,19 @@ def main() -> int:
     ap.add_argument("--pack", type=pathlib.Path, required=True)
     ap.add_argument("--bench", type=pathlib.Path, required=True)
     ap.add_argument("--compute-unit", choices=["ALL", "CPU_AND_NE", "CPU_AND_GPU"], default="CPU_AND_NE")
+    ap.add_argument("--tile-batch", type=int, default=4, help="ANE tile batch size (default 4; set 12 for legacy chunking)")
+    ap.add_argument("--pad-tiles", action="store_true", help="Pad trailing partial tile up to --tile-batch")
     ap.add_argument("--limit", type=int, default=150)
     ap.add_argument("--loop", type=pathlib.Path, default=None, help="Run continuously until this stop file exists")
     ap.add_argument("--json", type=pathlib.Path, default=None)
     args = ap.parse_args()
 
-    rt = CoreMLNLIRuntime(args.pack, compute_unit=args.compute_unit)
+    rt = CoreMLNLIRuntime(
+        args.pack,
+        compute_unit=args.compute_unit,
+        tile_batch=args.tile_batch,
+        pad_tiles=args.pad_tiles,
+    )
     reqs = [json.loads(ln) for ln in args.bench.read_text().splitlines() if ln.strip()][: args.limit]
     for r in reqs[:10]:
         rt.decide(r)
@@ -194,6 +218,8 @@ def main() -> int:
     stats = {
         "n": n,
         "compute_unit_preference": args.compute_unit,
+        "tile_batch": rt.tile_batch,
+        "pad_tiles": rt.pad_tiles,
         "avg_q_per_dec": round(float(np.mean(q_counts)), 2),
         "model_size_mib": rt.manifest.get("size_mib", 0.0),
         "p50_ms": round(times[n // 2], 2),
