@@ -457,6 +457,94 @@ def main() -> int:
     mx.eval(sp_lg_q)
     check("SinglePassSystemOne INT8 quantization produces finite logits", bool(np.isfinite(np.array(sp_lg_q[0, :3])).all()))
 
+    # 7b. Choice/Noul option-order shuffle augmentation preserves length/tt/targets and never shuffles Score
+    perm_ids, perm_spans, perm_tgt = TSP.permute_row_options(sp_row, [2, 0, 1])
+    check("permute_row_options preserves length, prefix, suffix, spans, and target alignment",
+          len(perm_ids) == len(sp_row["ids"])
+          and perm_ids[0] == sp_row["ids"][0]
+          and perm_ids[6:] == sp_row["ids"][6:]
+          and [perm_ids[a:b] for a, b in perm_spans] == [[14], [10, 11], [12, 13]]
+          and float(perm_tgt[1]) == 1.0 and float(perm_tgt.sum()) == 1.0)
+    score_shuf_row = {
+        "request_id": "sp-score-1", "key": "trust_shift", "role": "character",
+        "option_ids": ["-2", "-1", "0", "+1", "+2"],
+        "ids": [1, 10, 11, 12, 13, 14, 2, 20, 21, 2],
+        "tt": [0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+        "spans": [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6)],
+        "primitive": 2,
+        "target": np.array([0.0, 0.0, 1.0, 0.0, 0.0] + [0.0] * 7, np.float32),
+        "split": 0.0, "pad_id": 0,
+    }
+    noul_shuf_row = {
+        "request_id": "sp-noul-1", "key": "should_speak", "role": "character",
+        "option_ids": ["yes", "no"],
+        "ids": [1, 30, 31, 32, 2, 20, 21, 2],
+        "tt": [0, 0, 0, 0, 0, 1, 1, 1],
+        "spans": [(1, 2), (2, 4)],
+        "primitive": 0,
+        "target": np.array([1.0, 0.0] + [0.0] * 10, np.float32),
+        "split": 0.0, "pad_id": 0,
+    }
+    shuf_rng = np.random.default_rng(7)
+    score_unchanged = True
+    choice_permuted = False
+    noul_permuted = False
+    for _ in range(25):
+        b_shuf = TSP.collate([sp_row, noul_shuf_row, score_shuf_row], shuffle_rng=shuf_rng)
+        ids_np = np.array(b_shuf["ids"])
+        tgt_np = np.array(b_shuf["target"])
+        if not np.array_equal(ids_np[2, :10], np.array(score_shuf_row["ids"], np.int32)):
+            score_unchanged = False
+        if not np.allclose(tgt_np[2, :5], score_shuf_row["target"][:5]):
+            score_unchanged = False
+        if not np.array_equal(ids_np[0, :10], np.array(sp_row["ids"], np.int32)):
+            choice_permuted = True
+        if not np.array_equal(ids_np[1, :8], np.array(noul_shuf_row["ids"], np.int32)):
+            noul_permuted = True
+    check("SinglePassSystemOne collate(shuffle_rng) shuffles Choice & Noul while keeping Score strictly ordinal",
+          score_unchanged and choice_permuted and noul_permuted)
+
+    # 7c. Step-matched eval schedule exact count & soft-target loader integrity validation
+    check("build_eval_schedule delivers exact checkpoint count including terminal step",
+          TSP.build_eval_schedule(100, 6) == {17, 33, 50, 67, 83, 100}
+          and len(TSP.build_eval_schedule(10, 6)) == 6 and 10 in TSP.build_eval_schedule(10, 6)
+          and TSP.build_eval_schedule(4, 6) == {1, 2, 3, 4})
+    with tempfile.TemporaryDirectory() as td:
+        tdp = pathlib.Path(td)
+        ok_p = tdp / "ok.jsonl"
+        ok_p.write_text(json.dumps({
+            "request_id": "sp-test-1", "key": "next_action",
+            "option_ids": ["a", "b", "c"], "probs": [0.2, 0.5, 0.3],
+        }) + "\n")
+        row_cp = dict(sp_row, target=sp_row["target"].copy())
+        n_blended = TSP.load_and_blend_soft_targets([row_cp], ok_p, alpha=0.5)
+        check("load_and_blend_soft_targets validates option_ids and blends probabilities",
+              n_blended == 1 and np.allclose(row_cp["target"][:3], [0.6, 0.25, 0.15], atol=1e-5))
+        bad_order_p = tdp / "bad_order.jsonl"
+        bad_order_p.write_text(json.dumps({
+            "request_id": "sp-test-1", "key": "next_action",
+            "option_ids": ["c", "b", "a"], "probs": [0.2, 0.5, 0.3],
+        }) + "\n")
+        bad_dup_p = tdp / "bad_dup.jsonl"
+        bad_dup_p.write_text(ok_p.read_text() + ok_p.read_text())
+        bad_nan_p = tdp / "bad_nan.jsonl"
+        bad_nan_p.write_text(json.dumps({
+            "request_id": "sp-test-1", "key": "next_action",
+            "option_ids": ["a", "b", "c"], "probs": [-0.1, 0.6, 0.5],
+        }) + "\n")
+        def _raises(fn) -> bool:
+            try:
+                fn()
+                return False
+            except ValueError:
+                return True
+        check("load_and_blend_soft_targets rejects bad option order, duplicates, negative probs, bad alpha, missing rows",
+              _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], bad_order_p, 0.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], bad_dup_p, 0.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], bad_nan_p, 0.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], ok_p, 1.5))
+              and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy()), noul_shuf_row], ok_p, 0.5)))
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 

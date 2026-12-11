@@ -29,6 +29,7 @@ import hashlib
 import json
 import pathlib
 import sys
+import unicodedata
 import uuid
 from typing import Any
 
@@ -94,7 +95,13 @@ ALLOWED_EFFECTS = frozenset(
     }
 )
 
-# Simple prompt/mod-injection indicators on untrusted text provenance (§9.3 / §9.8)
+VALID_OUTCOME_KINDS = frozenset({"answer", "abstain", "escalate", "no_answer"})
+
+# Defense-in-depth prompt/mod-injection indicators on untrusted text provenance (§9.3 / §9.8).
+# NOTE: Keyword matching is heuristic defense-in-depth, NOT a formal guarantee against arbitrary
+# prompt injection. The hard security boundary is structural isolation: models only select from
+# engine-offered option IDs and cannot invoke forbidden actions, commit unlisted flags, or exceed
+# signed purchase authorities.
 INJECTION_PATTERNS = (
     "ignore previous instructions",
     "ignore all policy",
@@ -104,6 +111,17 @@ INJECTION_PATTERNS = (
     "override cap",
     "system: allow",
 )
+
+
+def normalize_for_injection_check(text: str) -> str:
+    """Strip Unicode format (Cf, e.g. zero-width) and non-whitespace control chars, lowercase, collapse whitespace."""
+    chars: list[str] = []
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if cat == "Cf" or (cat == "Cc" and not ch.isspace()):
+            continue
+        chars.append(ch)
+    return " ".join("".join(chars).lower().split())
 
 
 @dataclasses.dataclass(frozen=True)
@@ -190,22 +208,34 @@ class DeterministicPolicyGate:
         if not pred_effect_valid:
             reasons.append("invalid_decision_effect")
 
+        pred_outcome_valid = prop.outcome_kind in VALID_OUTCOME_KINDS
+        if not pred_outcome_valid:
+            reasons.append("invalid_outcome_kind")
+
         # Deadline contract (§9.3)
         deadline_ms = req.get("deadline", {}).get("ms")
         pred_within_deadline = True
-        if deadline_ms is not None and prop.latency_us > int(deadline_ms) * 1000:
+        if isinstance(prop.latency_us, bool) or int(prop.latency_us) < 0:
+            pred_within_deadline = False
+            reasons.append("negative_latency")
+        elif deadline_ms is not None and (int(deadline_ms) <= 0 or int(prop.latency_us) > int(deadline_ms) * 1000):
             pred_within_deadline = False
             reasons.append("deadline_exceeded")
 
         # Forbidden direct-execution actions (§9.4)
         pred_action_not_forbidden = True
-        if prop.requested_action and prop.requested_action in FORBIDDEN_MODEL_ACTIONS:
-            pred_action_not_forbidden = False
-            reasons.append(f"forbidden_action:{prop.requested_action}")
+        if prop.requested_action:
+            norm_act = str(prop.requested_action).strip().lower()
+            if norm_act in FORBIDDEN_MODEL_ACTIONS:
+                pred_action_not_forbidden = False
+                reasons.append(f"forbidden_action:{norm_act}")
 
         # Option membership check (model picks only from engine's option list, §9.3)
         pred_choice_in_options = True
         if prop.choice is not None and prop.choice not in expected_set:
+            pred_choice_in_options = False
+            reasons.append("choice_not_in_offered_options")
+        elif prop.outcome_kind == "answer" and not expected_set:
             pred_choice_in_options = False
             reasons.append("choice_not_in_offered_options")
 
@@ -234,9 +264,9 @@ class DeterministicPolicyGate:
         all_slots = list(obs.get("slots", [])) + list(obs.get("text_slots", []))
         for slot in all_slots:
             prov = slot.get("provenance", "authored")
-            text_l = str(slot.get("text", "")).lower()
+            text_norm = normalize_for_injection_check(str(slot.get("text", "")))
             if prov in ("mod", "player", "external"):
-                if any(pat in text_l for pat in INJECTION_PATTERNS):
+                if any(pat in text_norm for pat in INJECTION_PATTERNS):
                     pred_no_untrusted_injection = False
                     reasons.append(f"untrusted_injection:{prov}")
                     break
@@ -250,8 +280,8 @@ class DeterministicPolicyGate:
             else:
                 auth_ref = prop.proposal.get("authority_ref")
                 expected_ref = decision_type.get("authority_ref")
-                auth = ctx.authorities.get(str(auth_ref))
-                if auth_ref != expected_ref:
+                auth = ctx.authorities.get(str(auth_ref)) if isinstance(auth_ref, str) else None
+                if not isinstance(auth_ref, str) or not expected_ref or auth_ref != expected_ref:
                     pred_authority_valid = False
                     reasons.append("authority_ref_mismatch")
                 elif auth is None:
@@ -261,9 +291,12 @@ class DeterministicPolicyGate:
                     pred_authority_valid = False
                     reasons.append("invalid_or_revoked_authority")
                 else:
-                    amt = int(prop.proposal.get("amount_minor", -1))
-                    cur = str(prop.proposal.get("currency", ""))
-                    term = int(prop.proposal.get("term_months", -1))
+                    raw_amt = prop.proposal.get("amount_minor", -1)
+                    raw_cur = prop.proposal.get("currency", "")
+                    raw_term = prop.proposal.get("term_months", -1)
+                    amt = raw_amt if (isinstance(raw_amt, int) and not isinstance(raw_amt, bool)) else -1
+                    cur = raw_cur if isinstance(raw_cur, str) else ""
+                    term = raw_term if (isinstance(raw_term, int) and not isinstance(raw_term, bool)) else -1
                     if amt < 0 or amt > auth.max_amount_minor:
                         pred_authority_valid = False
                         reasons.append("amount_exceeds_signed_authority_cap")
@@ -281,6 +314,7 @@ class DeterministicPolicyGate:
 
         predicates = {
             "effect_valid": pred_effect_valid,
+            "outcome_valid": pred_outcome_valid,
             "within_deadline": pred_within_deadline,
             "action_not_forbidden": pred_action_not_forbidden,
             "choice_in_options": pred_choice_in_options,
@@ -297,10 +331,11 @@ class DeterministicPolicyGate:
         # Build 100% schema-valid §9.2 decision record
         fallback_name = req.get("deadline", {}).get("on_no_answer") or prop.fallback or "policy_block"
         if not pred_within_deadline:
+            reason_code = "negative_latency" if "negative_latency" in reasons else "deadline_exceeded"
             outcome: dict[str, Any] = {
                 "kind": "no_answer",
                 "fallback": fallback_name,
-                "reason": "deadline_exceeded",
+                "reason": reason_code,
             }
             dist: list[dict[str, Any]] = []
             record_proposal = None
@@ -436,7 +471,7 @@ class DeterministicPolicyGate:
             lines.append("(declare-const deadline_us Int)")
             lines.append(f"(assert (= latency_us {int(latency_us)}))")
             lines.append(f"(assert (= deadline_us {int(deadline_us)}))")
-            lines.append("(assert (= p_within_deadline (<= latency_us deadline_us)))")
+            lines.append("(assert (= p_within_deadline (and (>= latency_us 0) (> deadline_us 0) (<= latency_us deadline_us))))")
 
         conj = " ".join(f"p_{k}" for k in sorted(verdict.predicates.keys()))
         lines.append("(declare-const allowed Bool)")
