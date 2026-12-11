@@ -1,0 +1,10 @@
+{
+  "n": 521,
+  "compute_unit_preference": "CPU_AND_NE",
+  "avg_q_per_dec": 3.89,
+  "model_size_mib": 12.3,
+  "p50_ms": 43.89,
+  "p95_ms": 54.33,
+  "p99_ms": 56.3,
+  "max_ms": 66.83
+}

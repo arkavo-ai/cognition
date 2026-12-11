@@ -6,8 +6,9 @@
 2. **Narrow synthetic template NLI pretraining (`h256_synthnli`) hurt on every metric.** Pretraining `h256_base` for 4 epochs on 24,000 synthetic 6-family binary NLI pairs reached `99.3%` synthetic val accuracy by epoch 2, causing catastrophic forgetting of general BERT representations (`dev Choice 0.783 -> 0.751`, `dev argmax MAE 0.566 -> 0.649`, `v1 Choice 0.592 -> 0.433`).
 3. **Standalone System One still does not pass the absolute character-dev gate (`Choice >= 0.821`, `Noul >= 0.828`, `Score MAE <= 0.436`),** and `h256_base` sits right at the `0.778` label prior on `character` dev Noul (`0.775 ± 0.001`) while trailing PR #4's `SimAttn` on 5-role held-out macro accuracy (`0.768 ± 0.013` vs `0.829`).
 4. **Where `h256_base` is a real engineering step forward (if paired with tiered escalation):** 100% clean MIT licence (revision `8d58f0e6`, zero third-party NLI data), `13.70 MiB` total portable v2 INT8 pack (`41%` smaller than `SimAttn`'s `23.16 MiB`), `1385/1385` top-1 pack parity, bit-identical MLX GPU reproducibility (`SHA-256` exact match across two full 6-epoch runs), `13.35 ms` idle / `15.42 ms` contention p95 whole-decision latency on M4 Max MLX, and better out-of-domain NLL than `SimAttn` on both `eval-v0` (`1.429` vs `2.502`) and `eval-v1` (`0.833` vs `1.045`).
-5. **Contention trade-off (honest caveat):** Because pairwise `H=256` runs a full 6-layer transformer per decision (~11–14 pairs/decision), running it continuously in a tight zero-sleep loop (~90 decisions/sec, 100% GPU duty cycle) alongside `arkavo-bench` E2B dialogue raises E2B TTFT p50 from `37.2 ms` to `58.0 ms` (`+20.8 ms`) and turn p50 from `119.3 ms` to `211.7 ms` (`+92.4 ms`), vs `+2.4 ms` TTFT for cached-slot `SimAttn`. Also, **`h256_base` has NOT yet been ported to or timed on iPhone `ArkavoAgent`**.
-6. **Sealed `e2b-s1-data/acceptance.jsonl` (R11) remains untouched** (`$0.00` spent in Week Two; cumulative spend `$9.87 / $250`).
+5. **Contention resolved via Core ML `CPU_AND_NE` (ANE isolation):** Running pairwise `H=256` continuously at 100% GPU duty cycle on MLX Metal alongside `arkavo-bench` E2B dialogue raised E2B TTFT p50 from `37.2 ms` to `58.0 ms` (`+20.8 ms`) and turn p50 from `119.3 ms` to `211.7 ms` (`+92.4 ms`). Moving the exact same continuous loop to Core ML `CPU_AND_NE` (`runtime_nli_coreml.py`) collapses E2B TTFT overhead to **`+0.5 ms`** (`37.9 → 38.4 ms`) and turn p50 to **`-3.5 ms`** (`125.2 → 121.7 ms`) while holding whole-decision p95 at **`56.31 ms`** (well inside Creator's `< 100 ms` bar). On physical **iPhone 16 Pro Max (`A18 Pro`)**, `h256_base_int8` (`CPU_AND_NE`) runs real single questions at **`14.37 ms p50 / 19.02 ms p95`** (clearing `≤ 20 ms p95`) and 4-question bundles at `61.49 / 72.88 ms` (~25× faster than E2B-S1); on **iPad Pro 12.9" (`M1`)**, `20.42 / 26.28 ms` (`17.27 / 22.11 ms` on `ALL`) single-question and `80.57 / 103.83 ms` (`77.47 / 88.81 ms` on `ALL`) per 4-question bundle. Both chips exhibit sharp ANE batch-4 tiling (`batch=4` `6.72 ms` vs `batch=5` `13.84 ms` on A18 Pro; `9.52 ms` vs `19.67 ms` on M1).
+6. **Amazon Ergo `should_speak` alignment clears the Plan §8.2 Noul gate & beats 2.3B `E2B-S1` on Noul — with an honest Choice trade-off:** Relabelling only the `should_speak` key on `stage2-train` (`407/407`, `10.6% → 45.0%` yes) and `stage2-heldout` (`184/184`, `10.9% → 50.0%` yes) via ToS-verified Amazon Ergo on HF Router `--provider wafer` (`$0.85`; `akashml` removed Ergo) lifted 3-seed `h256_ergospeak_lr1e4` `character` dev Noul from `0.779 ± 0.002 → 0.861 ± 0.037` (held-out-selected seed 0: **`0.882`**, `+10.2 pp [+6.6, +13.8]`, beating Plan §8.2's `≥ 0.828` gate, Label Prior by `+10.4 pp [+6.6, +14.5]`, and 2.3B `E2B-S1`'s `0.799` by `+8.4 pp [+4.5, +12.2]`), halved Noul Brier (`0.155 → 0.080`), lifted `should_speak` alone (`n=191`) from `0.503 → 0.738` acc and **`0.830` AUROC** (beating `E2B-S1`'s `0.783`), halved dev ECE (`0.125 → 0.060`), and jumped unseen-role `eval-v0`/`v1` Choice (`0.551` / `0.731`). However, `character` dev Choice dropped `-3.5 pp [-5.9, -1.1]` (`0.779 → 0.744`), concentrated in still-Qwen-labelled `dialogue_intent` (`0.663 → 0.581`, `-8.1 pp`) as `best_epoch` shifted from 1 → 2.
+7. **Sealed `e2b-s1-data/acceptance.jsonl` (R11) remains untouched** (`$0.85` spent in Week Two on Wafer Ergo `should_speak`; cumulative spend **`$10.72 / $250`**).
 
 ---
 
@@ -107,10 +108,91 @@ Addressing Week-One Scorecard Row 14 (which previously checked only the sensor p
 
 ---
 
-## 6. Recommendation & Next Steps
+## 6. Core ML `CPU_AND_NE` Contention Isolation on M4 Max (`contention-coreml-ane/`)
 
-- **Do NOT touch sealed `e2b-s1-data/acceptance.jsonl` yet.** Standalone System One still misses the absolute character-dev gate (`0.821` Choice / `0.828` Noul / `0.436` MAE) because of the Qwen-vs-Ergo/Kimi `should_speak` base-rate mismatch and `trust_shift` MAE variance.
-- **Concrete next steps before an acceptance look:**
-  1. **Resolve the `should_speak` teacher base-rate mismatch** by training/evaluating with consistent Amazon Ergo labels on `stage2-train` `should_speak` (replacing the 10.6%-yes Qwen3.8-27B subset).
-  2. **Benchmark `h256_base_int8.mlpackage` (`CPU_AND_NE`) on the connected iPhone 16 Pro Max (`A18 Pro`) and under Mac E2B contention** to verify ANE isolation eliminates MLX GPU TTFT contention.
-  3. **Run the real-video JEPA + IMU predictor ablation** on the team-staged iPhone/iPad sessions in `datasets/raw/` and export `FutureStatePredictor.mlpackage` into `apple/Sources/ArkavoCognitionCore/`.
+To test whether moving pairwise `H=256` off Metal onto Core ML `CPU_AND_NE` eliminates the `+20.8 ms` E2B TTFT regression measured under MLX GPU in Section 3, we added a Core ML whole-decision runner (`system-one/runtime_nli_coreml.py`, chunking option pairs to `max_batch=12` to match `h256_base_int8.mlpackage`) and re-ran `system-one/contention.py --coreml-pack` against the exact same `arkavo-bench --s1-crowd` (`0` NPCs, `1` dialogue stream) workload on M4 Max Studio:
+
+| System One Runtime (100% continuous loop) | E2B TTFT p50 (alone → w/ S1) | E2B TTFT max | E2B Turn p50 (alone → w/ S1) | S1 Whole-Decision p50 / p95 (alone → w/ E2B) |
+| --- | ---: | ---: | ---: | ---: |
+| MLX Metal GPU (`h256-base-int8`, §3) | `37.2 → 58.0 ms` (`+20.8 ms`) | `42.0 → 61.8 ms` | `119.3 → 211.7 ms` (`+92.4 ms`) | `10.69 / 15.00 ms → 11.07 / 15.42 ms` |
+| **Core ML `CPU_AND_NE` (`12.3 MiB` INT8)** | **`37.9 → 38.4 ms` (`+0.5 ms`)** | **`41.8 → 44.3 ms`** | **`125.2 → 121.7 ms` (`-3.5 ms`)** | **`43.89 / 54.33 ms → 46.50 / 56.31 ms`** (`n=521 / 198`, avg `3.9` q/dec) |
+
+**Verdict:** Core ML `CPU_AND_NE` completely eliminates GPU contention with E2B dialogue (`+0.5 ms` TTFT, zero Metal memory increase at `4.97 GB` peak) while keeping whole-situation latency (`56.31 ms p95` under load) well below Creator's `< 100 ms` live co-host budget.
+
+---
+
+## 7. Physical iPhone 16 Pro Max (`A18 Pro`) & iPad Pro (`M1`) Core ML Benchmarks
+
+Built and executed a native Swift Core ML benchmark harness on physically connected **iPhone 16 Pro Max (`iPhone17,2`, `A18 Pro`)** (`iphone16promax_coreml_bench.json`) and **iPad Pro 12.9" 5th gen (`iPad13,10`, `M1`)** (`ipadpro_m1_coreml_bench.json`), both running `iOS/iPadOS 27.2.1 (24B156)`, thermal state `nominal → nominal`, measuring `h256_base_int8.mlpackage` (`12.30 MiB`, `seq_len=320`, `noul_paired=true`) with on-device Swift WordPiece tokenization on 200 real Game of Mods questions (50 four-question bundles) plus `FutureStatePredictor.mlpackage` v2 (`0.85 MiB` FP16) against all 4 real iPad Pro calm+pan fixtures:
+
+| Device & Compute Unit | Fixed `batch=2` p50 / p95 | Fixed `batch=4` p50 / p95 | Fixed `batch=5` p50 / p95 | Real 1-Q (`n=200`) p50 / p95 | Real 4-Q Bundle (`n=50`) per-Q / batched12 p95 | World Model v2 (`n=100`) p50 / p95 & min cos | App `phys_footprint` (before → loaded → after) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **iPhone 16 Pro Max (`A18 Pro`) `CPU_AND_NE`** | **`5.37 / 5.49 ms`** | **`6.65 / 6.72 ms`** | `13.46 / 13.84 ms` | **`14.37 / 19.02 ms`** | **`72.88 ms`** / `88.01 ms` (`61.49` p50) | **`0.05 / 0.07 ms`** (`1.000000`) | `7.8 → 70.7 → 69.2 MiB` |
+| iPhone 16 Pro Max (`A18 Pro`) `ALL` | `6.45 / 6.74 ms` | `10.24 / 11.28 ms` | `15.67 / 16.17 ms` | `19.28 / 27.38 ms` | `113.57 ms` / `86.02 ms` (`68.35` p50) | `0.04 / 0.05 ms` (`1.000000`) | *(same session)* |
+| **iPad Pro 12.9" (`M1`) `CPU_AND_NE`** | **`8.01 / 8.31 ms`** | **`8.52 / 9.52 ms`** | `19.44 / 19.67 ms` | `20.42 / 26.28 ms` | `103.83 ms` / `111.84 ms` (`80.57` p50) | **`0.08 / 0.10 ms`** (`1.000000`) | `7.8 → 41.2 → 64.3 MiB` |
+| iPad Pro 12.9" (`M1`) `ALL` | `8.10 / 8.84 ms` | `8.42 / 10.17 ms` | `16.61 / 16.75 ms` | **`17.27 / 22.11 ms`** | `88.81 ms` / **`81.74 ms`** (`68.07` p50) | `0.08 / 0.11 ms` (`1.000000`) | *(same session)* |
+
+Key hardware findings:
+1. **`A18 Pro` clears `≤ 20 ms p95` on real single questions (`19.02 ms p95`) strictly on `CPU_AND_NE`**, outperforming `ALL` (`27.38 ms p95`) because ANE execution avoids GPU dispatch overhead and leaves the GPU completely free for E2B/rendering.
+2. **ANE batch-4 tiling sweet spot:** On both `A18 Pro` and `M1`, `batch=4` takes almost the same wall time as `batch=2` (`6.72` vs `5.49 ms` on A18 Pro; `9.52` vs `8.31 ms` on M1), while `batch=5` jumps **~2×** (`13.84 ms` / `19.67 ms`). Padding or tiling Core ML calls into `batch=4` chunks is an immediate ~2× throughput optimization for multi-option Swift inference.
+3. **~25× faster than E2B-S1 on iPhone:** A 4-question bundle on iPhone 16 Pro Max takes `61.49 ms p50 / 72.88 ms p95` (`CPU_AND_NE`), vs E2B-S1's `1,566 / 1,942 ms` (`~25×` speedup) at only `~63 MiB` incremental resident memory.
+4. **World Model v2 (`FutureStatePredictor.mlpackage`)** runs in **`0.05–0.10 ms`** on both iPhone and iPad with `1.000000` cosine parity and `0.000339` max `expected_err` diff against the PyTorch reference.
+
+---
+
+## 8. Amazon Ergo (`wafer`) `should_speak` Alignment & Escalation Re-Evaluation
+
+> **Selection-bias & dev-look transparency:** `train_nli.py` selects `best_epoch` on the `n=1,816` 5-role validation split (`stage2-heldout-ergo-speak` + 4 synthetic held-out roles), so `Val (epoch-sel, biased)` columns below are optimistic. `character` dev now has `40` cumulative logged reads in `dev-looks.jsonl` (tuning-contaminated). `eval-new-roles-v0` and `eval-new-roles-v1` are never used for epoch selection; sealed `e2b-s1-data/acceptance.jsonl` (R11) remains untouched.
+
+### 8.1 Data Relabelling (`datasets/relabel_should_speak.py`, `datasets/licences.md`)
+
+Because `akashml` removed `Amazon-FMR/Ergo` from HF Router on 2026-12-10, we verified fallback provider **`wafer`** (`mxfp4`, non-competing consumer/on-device use documented in `datasets/licences.md`) and relabelled **only** the `should_speak` key across `stage2-train` and `stage2-heldout` (`K=3`, `temperature=0.7`, `--reasoning-effort low`, 100% valid after a 37-request low-concurrency retry for HTTP 429s):
+- **`stage2-train` (`407/407` valid):** `should_speak` `yes` base rate shifted from Qwen3.8-27B's **`10.6%` (`43/407`) → `45.0%` (`183/407`)**, `19.2%` split-vote (`78/407`).
+- **`stage2-heldout` (`184/184` valid):** `should_speak` `yes` base rate shifted from **`10.9%` (`20/184`) → `50.0%` (`92/184`)**, `19.6%` split-vote (`36/184`) — matching Kimi `character` dev (`50.3%` yes) and `gom-llm-v1` (`51.2%` yes) within `0.3 pp`.
+- **Total cost:** **`$0.85`** (`$0.8472`; cumulative project spend **`$10.72 / $250`**). All other keys in `stage2-train` and `stage2-heldout` were left completely untouched.
+
+### 8.2 3-Seed Results (`h256_ergospeak_summary.json`, INT8 `13.00 MiB` MLX / `12.30 MiB` Core ML)
+
+Tested two 3-seed arms (`0, 1, 2`) on clean MIT `microsoft/xtremedistil-l6-h256-uncased` (`--noul-paired --small-head-init`):
+- **`h256_ergospeak_lr1e4`**: Exact PR #12 `h256_noulpaired_lr1e4` hyperparameters (pure 1-variable ablation of Ergo `should_speak` alignment).
+- **`h256_ergospeak_stab`**: Stabilized `lr=7e-5`, `label_smooth=0.03`, `emd_weight=0.30`, `score_weight=1.5` targeting `Score MAE` variance.
+
+| Arm | Val (biased) Select NLL / Macro Acc | Dev Choice (`n=720`) | Dev Pooled Noul Acc / Brier (`n=442`) | Dev `should_speak` Acc / Brier / AUROC / Pred-Yes (`n=191`, Plan §8.2) | Dev Score MAE argmax / med (`n=266`) | Dev ECE / NLL | `v0` Choice / NLL | `v1` Choice / Noul / NLL | Tier 15%→`E2B-S1` Ch / Noul / MAE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `h256_noulpaired_lr1e4` (PR #12, Qwen speak) | `0.679` / `0.844` | **`0.773 ± 0.016`** | `0.779 ± 0.002` / `0.164` | `0.499` / `0.370` / `0.597` / `0.04` | `0.653` / `0.610` | `0.144` / `0.951` | `0.453` / `1.920` | **`0.652`** / `0.721` / **`0.892`** | **`0.800`** / `0.779` / `0.585` |
+| **`h256_ergospeak_lr1e4`** (3-seed mean) | **`0.688`** / **`0.855`** | `0.748 ± 0.006` | **`0.861 ± 0.037`** / **`0.089`** | **`0.688`** / **`0.195`** / **`0.745`** / `0.42` | `0.664` / `0.644` | **`0.066`** / `0.912` | `0.466` / `2.121` | `0.627` / **`0.732`** / `0.957` | `0.782` / **`0.860`** / `0.612` |
+| `h256_ergospeak_stab` (3-seed mean) | `0.726` / `0.780` | `0.751 ± 0.009` | `0.806 ± 0.020` / `0.113` | `0.565` / `0.249` / `0.604` / `0.51` | **`0.638`** / **`0.583`** | `0.093` / **`0.904`** | **`0.517`** / **`1.563`** | `0.602` / `0.707` / `0.880` | `0.789` / `0.806` / **`0.573`** |
+| **Best held-out seed: `h256_ergospeak_lr1e4-s0`** | **`0.6722`** / **`0.8600`** | `0.744` | **`0.882`** / **`0.080`** | **`0.738`** / **`0.175`** / **`0.830`** / `0.44` | **`0.526`** / **`0.538`** | **`0.060`** / **`0.861`** | **`0.551`** / `2.070` | **`0.731`** / **`0.761`** / **`0.802`** | `0.788` / **`0.882`** / **`0.504`** |
+| *Reference: `SimAttn` (`23.16 MiB`, s1)* | `0.717` / `0.829` | `0.792` | `0.796` / `0.161` | `0.539` / `0.361` / `0.691` / `0.13` | `0.586` / `0.586` | — | `0.410` / `2.502` | `0.672` / `0.750` / `1.045` | `0.806` / — / `0.538` |
+| *Reference: `E2B-S1` (local 2.3B)* | — | `0.835` | `0.799` / `0.144` | `0.545` / `0.325` / `0.783` / `0.11` | `0.459` / `0.459` | — | — | — | — |
+
+- **Strictly held-out arm & seed selection:** `h256_ergospeak_lr1e4` beats `h256_ergospeak_stab` on 5-role held-out validation select NLL (`0.688 ± 0.011` vs `0.726 ± 0.015`) and macro accuracy (`0.855` vs `0.780`), with **`h256_ergospeak_lr1e4-s0`** lowest at `0.6722` (`best_epoch=2`; `s2` also reaches `0.891` dev Noul / `0.759` `should_speak` / `0.827` AUROC, while `s1` still exhibits seed variance at `0.808` Noul / `0.565` `should_speak`).
+- **Paired bootstrap 95% CIs (`paired_cis_ergospeak.json`, `2,000` situation resamples):**
+  - `h256_ergospeak_lr1e4-s0` vs `h256_noulpaired_lr1e4-s0`: Noul acc **`+0.102 [+0.066, +0.138]`**, Noul Brier **`-0.075 [-0.097, -0.053]`**, Score MAE median `-0.011 [-0.086, +0.064]`, Choice **`-0.035 [-0.059, -0.011]`**.
+  - `h256_ergospeak_lr1e4-s0` vs Label Prior: Noul acc **`+0.104 [+0.066, +0.145]`** (first System One model to beat Label Prior on Noul by `> +5 pp` with CI clear of zero), Noul Brier **`-0.098 [-0.125, -0.072]`**, Score MAE median `-0.049 [-0.124, +0.026]`, Choice `-0.026 [-0.057, +0.006]`.
+  - `h256_ergospeak_lr1e4-s0` vs `SimAttn`: Noul acc **`+0.086 [+0.048, +0.127]`**, Noul Brier **`-0.081 [-0.107, -0.054]`**, Score MAE median `-0.049 [-0.124, +0.026]`, Choice `-0.047 [-0.076, -0.020]`.
+  - `h256_ergospeak_lr1e4-s0` vs `E2B-S1` (2.3B): Noul acc **`+0.084 [+0.045, +0.122]`**, Noul Brier **`-0.064 [-0.088, -0.041]`**, Score MAE median `+0.079 [+0.000, +0.162]`, Choice `-0.090 [-0.118, -0.063]`.
+- **Root cause of the `-3.5 pp` `character` dev Choice regression:** Per-key diagnostics show `should_speak` jumped **`+23.6 pp`** (`0.503 → 0.738`, NLL `0.996 → 0.520`), `should_update_goals` held at `0.992`, and `trust_shift` improved (`0.575 → 0.526` argmax MAE), while **`dialogue_intent` dropped `-8.1 pp`** (`0.663 → 0.581`, 13 of the 25 lost Choice items). Because `dialogue_intent` in `stage2-train` was NOT relabelled and still carries Qwen3.8-27B's `deflect` over-prediction bias, selecting `best_epoch=2` instead of `1` overfit `dialogue_intent` to Qwen's `deflect` skew.
+
+### 8.3 Updated Core ML Export Parity & Local System Two Escalation (`coreml_s1_ergospeak_parity.json`, `escalation_h256_ergospeak.json`)
+
+- **Core ML export (`h256-ergospeak-coreml`, `12.30 MiB` INT8, `noul_paired=true`):** Verified all **`1,385 / 1,385`** eligible `stage2-heldout` questions (`missing_reference_rows = 0`) on `CPU_AND_NE`: **`98.48%` top-1 agreement**, `0.0105` median max prob diff, **`7.94 ms p50` / `14.59 ms p95`** (batch=4 `5.91 / 5.94 ms`, `pooled_cos = 0.999614`).
+- **System One → System Two escalation (`escalation_h256_ergospeak.json`, `1,931` dev items / `503` Kimi split votes = `26.0%`):**
+  - Ambiguity detection (`combo_head_plus_uncert`): `AUROC = 0.5932`, `AUPRC = 0.3081`, `@95%` recall escalation rate `84.3%` (`3.23×` base rate — **still fails `≤ 1.3×` cap**). Selective accuracy on unanimous items climbs from `0.742` (100% coverage) to **`0.874`** (50% coverage, up from `SimAttn`'s `0.821`).
+  - Live local `e2b_s2` (`gemma-4-E2B-it-Q4_K_M`, `139 ms` TTFT p50, `197 ms` turn p50, `184/184` episodes): `19.2%` valid JSON (`41/214`), Choice benefit **`+3.73 pp [+0.62, +6.85]`** (`0.652 → 0.689`), All `+0.47 pp [-3.27, +4.21]`.
+  - Live local `qwen4_35b_a3b` (`Qwen4-35B-A3B-Q4_K_M`, `17/35` episodes within 300 s cap, `95.2%` valid JSON): escalated All **`+28.57 pp [+9.52, +47.62]`** (`0.524 → 0.810`), Choice **`+23.08 pp [+0.00, +46.15]`** (`0.615 → 0.846`).
+  - Tiered `15% → E2B-S1 probes` (`100%` valid): escalated All **`+15.89 pp [+8.41, +23.36]`** (`0.598 → 0.757`), Choice **`+19.25 pp [+11.18, +27.33]`** (`0.652 → 0.845`), full-dev tiered **`0.788` Choice / `0.882` Noul / `0.504` Score MAE**.
+
+---
+
+## 9. Recommendation & Next Steps
+
+- **Do NOT touch sealed `e2b-s1-data/acceptance.jsonl` yet.** While `h256_ergospeak_lr1e4` clears the Plan §8.2 Noul gate (`0.882 ≥ 0.828`) and beats 2.3B `E2B-S1` on Noul by `+8.4 pp`, standalone `character` dev Choice (`0.744` vs `≥ 0.821` gate) and Score MAE (`0.526` vs `≤ 0.436`) still miss Plan §8.2, and escalation `@95%` recall (`3.23×`) remains above the `≤ 1.3×` cap.
+- **Completed from Section 6's roadmap:**
+  - ~~Resolve the `should_speak` teacher base-rate mismatch~~ — done (`+23.6 pp` on `should_speak`, `+10.2 pp` on pooled Noul, `$0.85`).
+  - ~~Benchmark `h256_base_int8.mlpackage` (`CPU_AND_NE`) on iPhone 16 Pro Max (`A18 Pro`), iPad Pro (`M1`), and Mac E2B contention~~ — done (`+0.5 ms` Mac E2B TTFT, `19.02 ms p95` single-Q on iPhone `A18 Pro`).
+  - ~~Run real-video JEPA + IMU predictor ablation & export `FutureStatePredictor.mlpackage` into `apple/Sources/ArkavoCognitionCore/`~~ — done in PR #13 (`+3.57% / +4.42% / +5.59%` L2, `0.05–0.08 ms` on iPhone/iPad).
+- **Highest-leverage Week Three steps before an acceptance look:**
+  1. **Apply the exact same Ergo (`wafer`) relabel surgery to `stage2-train` `dialogue_intent` and `ambient_topic`** (~`$1.00`), removing the Qwen3.8-27B `deflect` bias that drove the `-8.1 pp` `dialogue_intent` regression.
+  2. **Exploit the ANE batch-4 tiling sweet spot** in `apple/Sources/ArkavoCognitionCore/CoreMLSystemOne.swift` (pad/chunk option pairs into batches of 4) to cut multi-option iPhone/iPad inference nearly in half.
+  3. **Improve ambiguity/escalation calibration** (train escalation supervision on Ergo `K=3` split votes across all keys, not only Qwen split votes, to push ambiguity AUROC beyond `0.60` toward the `≤ 1.3×` `@95%`-recall cap).

@@ -480,6 +480,7 @@ def main() -> None:
     ap.add_argument("--requests", default="datasets/e2b-s1/character.requests.jsonl")
     ap.add_argument("--key", default="datasets/e2b-s1/character.key.jsonl")
     ap.add_argument("--s1-preds", default="experiments/system-one-2026-12-09/runs/multi-simattn-bal-s1/dev-predictions.jsonl")
+    ap.add_argument("--s1-label", default=None, help="Label recorded in report['s1_model']; defaults to parent dir name of --s1-preds")
     ap.add_argument("--e2b-s1-preds", default="experiments/baselines/e2b-s1-dev-rescored-2026-12-07/runs/e2b-s1-dev.jsonl")
     ap.add_argument("--arkavo-agent", default="/Users/arkavo/Projects/intelligence/arkavo-agent/.build/release/arkavo-agent")
     ap.add_argument("--e2b-gguf", default="/Users/arkavo/Library/Application Support/com.arkavo.GameOfMods/Models/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_K_M.gguf")
@@ -487,6 +488,7 @@ def main() -> None:
     ap.add_argument("--escalate-frac", type=float, default=0.15)
     ap.add_argument("--max-s2-large", type=int, default=35, help="Cap situations for large 35B comparison arm")
     ap.add_argument("--only-e2b-s1-merge", action="store_true", help="Only score on-disk E2B-S1 and merge into existing --out JSON")
+    ap.add_argument("--skip-s2-llm", action="store_true", help="Skip running local GGUF LLM System Two arms (score escalation signals + E2B-S1 probes only)")
     ap.add_argument("--out", default="experiments/week-one-go-nogo-2026-12-11/escalation_benefit.json")
     args = ap.parse_args()
 
@@ -546,7 +548,7 @@ def main() -> None:
     if args.only_e2b_s1_merge and out.exists():
         prev = json.loads(out.read_text())
         s2_results.update(prev.get("system_two_arms", {}))
-    else:
+    elif not args.skip_s2_llm:
         agent_bin = pathlib.Path(args.arkavo_agent)
         for arm_name, gguf_str, cap in [
             ("e2b_s2", args.e2b_gguf, None),
@@ -564,8 +566,10 @@ def main() -> None:
     if e2b_s1_path.exists():
         s2_results["e2b_s1_probes"] = eval_pred_file_s2("e2b_s1_probes", e2b_s1_path, items, escalated_items)
 
+    s1_label = args.s1_label or pathlib.Path(args.s1_preds).parent.name
     report = {
-        "s1_model": "multi-simattn-bal-s1",
+        "s1_model": s1_label,
+        "s1_preds": str(args.s1_preds),
         "dev_counts": {
             "total": len(items),
             "unanimous": len(unanimous),

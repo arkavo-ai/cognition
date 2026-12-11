@@ -14,6 +14,8 @@ ap.add_argument("run", type=pathlib.Path)
 ap.add_argument("--arkavo-agent", type=pathlib.Path, required=True)
 ap.add_argument("--out", type=pathlib.Path, required=True)
 ap.add_argument("--nli-pack", action="store_true", help="run runtime_nli_mlx.py on a v2 pack instead of runtime_mlx.py")
+ap.add_argument("--coreml-pack", action="store_true", help="run runtime_nli_coreml.py on a Core ML pack (e.g. CPU_AND_NE)")
+ap.add_argument("--compute-unit", choices=["ALL", "CPU_AND_NE", "CPU_AND_GPU"], default="CPU_AND_NE")
 ap.add_argument("--bench-requests", type=pathlib.Path, default=pathlib.Path("datasets/e2b-s1/character.requests.jsonl"))
 args = ap.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
@@ -29,7 +31,12 @@ def top():
 def s1_loop(name, during=None, seconds=20.0):
     stop = args.out / f".stop-{name}"
     stop.unlink(missing_ok=True)
-    if args.nli_pack:
+    if args.coreml_pack:
+        cmd = [sys.executable, str(here / "runtime_nli_coreml.py"), "--pack", str(args.run),
+               "--compute-unit", args.compute_unit,
+               "--bench", str(args.bench_requests), "--limit", "150",
+               "--loop", str(stop), "--json", str(args.out / f"{name}.json")]
+    elif args.nli_pack:
         cmd = [sys.executable, str(here / "runtime_nli_mlx.py"), "--pack", str(args.run),
                "--bench", str(args.bench_requests), "--limit", "150",
                "--loop", str(stop), "--json", str(args.out / f"{name}.json")]
