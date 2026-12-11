@@ -1,0 +1,62 @@
+{
+  "schema": "cognition/ios-n1-singlepass-bench/v1",
+  "device": "iPhone 16 Pro Max (A18 Pro)",
+  "machine": "iPhone17,2",
+  "os_version": "Version 27.2.1 (Build 24B156)",
+  "architecture": "single-pass-bert (XtremeDistil-L6-H256, 6L, 8H, H=256, INT8, 12.40-12.45 MiB)",
+  "source_run": "experiments/week3-n1-singlepass-2026-12-12/runs/sp_h256_t512_lr2e4-s2",
+  "weights_sha256": "fe93bae057b514c40af89b695bb56328c527f2768c331f3e297acb11fd61dae2",
+  "note": "Fixed static-batch Core ML INT8 models (zero shape-switching). batch=4 covers 4-question decisions; batch=5 covers 100% of real 1-5 question stage2-train/stage2-heldout decisions in a single ANE dispatch. Companion iPad Pro M1 results are in ipadpro_m1_n1_bench.json.",
+  "runs": {
+    "batch4": {
+      "batch_size": 4,
+      "thermal_start": "nominal",
+      "thermal_end": "nominal",
+      "memory_before_mib": 7.8,
+      "memory_after_mib": 397.0,
+      "models": {
+        "T320": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 6.65, "p95_ms": 7.1, "p99_ms": 7.34, "max_ms": 7.34, "memory_mib": 64.7},
+          "ALL": {"n": 40, "p50_ms": 7.48, "p95_ms": 7.65, "p99_ms": 7.71, "max_ms": 7.71, "memory_mib": 495.8}
+        },
+        "T384": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 13.03, "p95_ms": 13.31, "p99_ms": 13.49, "max_ms": 13.49, "memory_mib": 84.8},
+          "ALL": {"n": 40, "p50_ms": 13.99, "p95_ms": 14.32, "p99_ms": 14.84, "max_ms": 14.84, "memory_mib": 516.5}
+        },
+        "T448": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 18.79, "p95_ms": 19.21, "p99_ms": 19.54, "max_ms": 19.54, "memory_mib": 272.6},
+          "ALL": {"n": 40, "p50_ms": 20.06, "p95_ms": 22.07, "p99_ms": 22.3, "max_ms": 22.3, "memory_mib": 525.8}
+        },
+        "T512": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 25.6, "p95_ms": 25.95, "p99_ms": 26.11, "max_ms": 26.11, "memory_mib": 108.8},
+          "ALL": {"n": 40, "p50_ms": 26.77, "p95_ms": 27.24, "p99_ms": 27.69, "max_ms": 27.69, "memory_mib": 539.4}
+        }
+      }
+    },
+    "batch5": {
+      "batch_size": 5,
+      "thermal_start": "nominal",
+      "thermal_end": "nominal",
+      "memory_before_mib": 7.8,
+      "memory_after_mib": 119.8,
+      "models": {
+        "T320": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 8.33, "p95_ms": 8.7, "p99_ms": 8.72, "max_ms": 8.72, "memory_mib": 68.5},
+          "ALL": {"n": 40, "p50_ms": 9.35, "p95_ms": 9.58, "p99_ms": 9.72, "max_ms": 9.72, "memory_mib": 94.1}
+        },
+        "T384": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 18.74, "p95_ms": 21.44, "p99_ms": 22.43, "max_ms": 22.43, "memory_mib": 105.1},
+          "ALL": {"n": 40, "p50_ms": 20.39, "p95_ms": 22.79, "p99_ms": 23.22, "max_ms": 23.22, "memory_mib": 107.2}
+        },
+        "T448": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 24.56, "p95_ms": 25.53, "p99_ms": 25.81, "max_ms": 25.81, "memory_mib": 109.0},
+          "ALL": {"n": 40, "p50_ms": 25.81, "p95_ms": 26.65, "p99_ms": 26.8, "max_ms": 26.8, "memory_mib": 134.3}
+        },
+        "T512": {
+          "CPU_AND_NE": {"n": 40, "p50_ms": 32.16, "p95_ms": 33.45, "p99_ms": 33.85, "max_ms": 33.85, "memory_mib": 123.0},
+          "ALL": {"n": 40, "p50_ms": 33.62, "p95_ms": 34.79, "p99_ms": 35.09, "max_ms": 35.09, "memory_mib": 147.7}
+        }
+      }
+    }
+  }
+}

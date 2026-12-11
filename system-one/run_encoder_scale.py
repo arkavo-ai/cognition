@@ -107,8 +107,10 @@ def run_train_arm(
     out_dir: pathlib.Path,
     stage2_train_targets: pathlib.Path,
     stage2_held_targets: pathlib.Path,
+    predict_dev: bool = False,
 ) -> pathlib.Path:
-    if (out_dir / "summary.json").exists() and (out_dir / "dev-predictions-int8.jsonl").exists():
+    expected_pred = "dev-predictions-int8.jsonl" if predict_dev else "heldout-predictions-int8.jsonl"
+    if (out_dir / "summary.json").exists() and (out_dir / expected_pred).exists():
         print(f"[skip] {arm} seed={seed} already finished in {out_dir}", flush=True)
         return out_dir
 
@@ -148,6 +150,8 @@ def run_train_arm(
         "--quant-bits", "8",
         "--seed", str(seed),
     ]
+    if predict_dev:
+        cmd.append("--predict-dev")
     print(f"\n>>> Training {arm} ({cfg['repo']}, lr={cfg['lr']}) seed={seed} -> {out_dir}", flush=True)
     subprocess.run(cmd, check=True)
     return out_dir
@@ -161,10 +165,14 @@ def main() -> int:
     ap.add_argument("--stage2-train-targets", type=pathlib.Path, default=E2B / "stage2-train-ergo-da.targets.jsonl")
     ap.add_argument("--stage2-held-targets", type=pathlib.Path, default=E2B / "stage2-heldout-ergo-da.targets.jsonl")
     ap.add_argument("--run-prefix", default="", help="Optional prefix for run directories (e.g. dat_ when training on ergo-dat)")
-    ap.add_argument("--val-only", action="store_true", help="Report ONLY frozen 5-role validation metrics (0 character dev looks)")
+    ap.add_argument("--val-only", action="store_true", help="Default (kept as backward-compatible alias): report ONLY frozen 5-role validation metrics (0 character dev looks)")
+    ap.add_argument("--eval-dev", action="store_true", help="Opt-in: predict and score frozen character.key.jsonl dev split (disabled by default to enforce character dev freeze)")
     ap.add_argument("--no-log-dev-look", action="store_true", help="Skip appending to dev-looks.jsonl when re-aggregating already-logged runs")
     ap.add_argument("--summary-out", type=pathlib.Path, required=True)
     args = ap.parse_args()
+    if args.val_only and args.eval_dev:
+        ap.error("Cannot specify both --val-only and --eval-dev")
+    val_only = not args.eval_dev
 
     out_root = pathlib.Path(args.out_root)
     runs_root = out_root / "runs"
@@ -180,7 +188,7 @@ def main() -> int:
 
     summary: dict[str, Any] = {
         "std_ddof": 1,
-        "val_only": bool(args.val_only),
+        "val_only": bool(val_only),
         "frozen_validation_split": {
             "files": [_rel(p) for p in held_tgts],
             "sha256": {p.name: _sha256_file(p) for p in held_tgts},
@@ -207,7 +215,10 @@ def main() -> int:
         for sd in args.seeds:
             rname = f"{args.run_prefix}{arm}-s{sd}"
             rdir = runs_root / rname
-            run_train_arm(arm, cfg, sd, rdir, args.stage2_train_targets, args.stage2_held_targets)
+            run_train_arm(
+                arm, cfg, sd, rdir, args.stage2_train_targets, args.stage2_held_targets,
+                predict_dev=not val_only,
+            )
             s_json = json.loads((rdir / "summary.json").read_text())
             hq = s_json["heldout_quant"]
             role_agrees = [v["agree"] for v in hq.get("by_role", {}).values()]
@@ -232,7 +243,7 @@ def main() -> int:
                 "heldout_int8_by_role": {k: round(v["agree"], 4) for k, v in hq.get("by_role", {}).items()},
             }
 
-            if not args.val_only:
+            if not val_only:
                 dev_m = RHE.score_jsonl(
                     [E2B / "character.requests.jsonl"],
                     [E2B / "character.key.jsonl"],
@@ -298,7 +309,7 @@ def main() -> int:
             "heldout_int8_score_mae": RHE.mean_std([r["heldout_int8_score_mae"] for r in seed_records]),
             "heldout_int8_macro_acc": RHE.mean_std([r["heldout_int8_macro_acc"] for r in seed_records]),
         }
-        if not args.val_only:
+        if not val_only:
             agg.update({
                 "dev_choice": RHE.mean_std([r["dev_int8"]["choice"] for r in seed_records]),
                 "dev_noul": RHE.mean_std([r["dev_int8"]["noul"] for r in seed_records]),
@@ -332,7 +343,7 @@ def main() -> int:
 
     args.summary_out.parent.mkdir(parents=True, exist_ok=True)
     args.summary_out.write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"\n=== Frozen-Validation-Split Encoder Scaling Summary ({'VAL-ONLY' if args.val_only else 'FULL'}) ===")
+    print(f"\n=== Frozen-Validation-Split Encoder Scaling Summary ({'VAL-ONLY' if val_only else 'FULL'}) ===")
     for arm, info in summary["arms"].items():
         m = info["mean_std"]
         line = (
@@ -341,7 +352,7 @@ def main() -> int:
             f"macro {m['heldout_int8_macro_acc'][0]:.4f} "
             f"Ch {m['heldout_int8_choice_agree'][0]:.4f} Noul {m['heldout_int8_noul_agree'][0]:.4f} MAE {m['heldout_int8_score_mae'][0]:.4f}"
         )
-        if not args.val_only:
+        if not val_only:
             line += (
                 f" || dev Ch {m['dev_choice'][0]:.4f}±{m['dev_choice'][1]:.4f} "
                 f"Noul {m['dev_noul'][0]:.4f}±{m['dev_noul'][1]:.4f} "

@@ -157,6 +157,7 @@ def run_train(arm: str, cfg: dict[str, Any], seed: int, out_dir: pathlib.Path, r
         "--bf16",
         "--quant-bits", "8",
         "--seed", str(seed),
+        "--predict-dev",  # legacy Week-2 runner opens dev-predictions-int8.jsonl below
     ]
     print(f"\n>>> Training {arm} seed={seed} -> {out_dir}", flush=True)
     subprocess.run(cmd, check=True)
@@ -341,8 +342,11 @@ def main() -> int:
     ap.add_argument("--arms", nargs="+", default=["h256_ergo_da", "h256_ergo_dac"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--summary-out", default=None, help="Output JSON path (default derives from --arms so prior summaries are never overwritten)")
+    ap.add_argument("--eval-dev", action="store_true", help="Required opt-in: this legacy Week-2 runner predicts and scores frozen character.key.jsonl")
     ap.add_argument("--no-log-dev-look", action="store_true", help="Skip appending to dev-looks.jsonl when re-aggregating already-logged runs")
     args = ap.parse_args()
+    if not args.eval_dev:
+        ap.error("Legacy Week-2 dev-scoring script refuses to run without explicit --eval-dev (character dev is frozen; use run_encoder_scale.py or run_n1_benchmark.py for val-only runs).")
 
     out_root = pathlib.Path(args.out_root)
     runs_root = out_root / "runs"

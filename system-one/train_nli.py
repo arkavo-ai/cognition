@@ -449,6 +449,10 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--init-nli-weights", type=pathlib.Path, default=None,
                     help="Optional in-house pretrained BertNLI safetensors to load onto the base BERT repo")
+    ap.add_argument("--no-cues", dest="add_cues", action="store_false", default=True,
+                    help="Disable numeric Checks: cues in premises (recorded in summary.json)")
+    ap.add_argument("--predict-dev", action="store_true", default=False,
+                    help="Opt-in: write character.requests.jsonl dev predictions (disabled by default to enforce character dev freeze)")
     ap.add_argument("--bench", action="store_true")
     args = ap.parse_args()
 
@@ -483,10 +487,14 @@ def main() -> int:
     he_reqs = args.held_requests or [E2B / "stage2-heldout.requests.jsonl"]
     he_tgts = args.held_targets or [E2B / "stage2-heldout.targets.jsonl"]
 
-    train_rows = load_examples(tr_reqs, tr_tgts, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)
-    held_rows = load_examples(he_reqs, he_tgts, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)
-    dev_rows = load_examples([E2B / "character.requests.jsonl"], None, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)
-    extra_roles = [(p.stem.replace(".requests", ""), load_examples([p], None, tok, max_tokens=args.max_tokens, noul_paired=args.noul_paired)) for p in args.eval_roles]
+    train_rows = load_examples(tr_reqs, tr_tgts, tok, max_tokens=args.max_tokens, add_cues=args.add_cues, noul_paired=args.noul_paired)
+    held_rows = load_examples(he_reqs, he_tgts, tok, max_tokens=args.max_tokens, add_cues=args.add_cues, noul_paired=args.noul_paired)
+    dev_rows = (
+        load_examples([E2B / "character.requests.jsonl"], None, tok, max_tokens=args.max_tokens, add_cues=args.add_cues, noul_paired=args.noul_paired)
+        if args.predict_dev
+        else []
+    )
+    extra_roles = [(p.stem.replace(".requests", ""), load_examples([p], None, tok, max_tokens=args.max_tokens, add_cues=args.add_cues, noul_paired=args.noul_paired)) for p in args.eval_roles]
 
     if args.balance_roles:
         by_r = collections.defaultdict(list)
@@ -623,7 +631,8 @@ def main() -> int:
     fp32_h = evaluate(model, held_rows)
     short = args.repo.split("/")[-1]
     name = f"system-one:nli-{short}"
-    predict(model, dev_rows, name, args.out / "dev-predictions.jsonl")
+    if dev_rows:
+        predict(model, dev_rows, name, args.out / "dev-predictions.jsonl")
     predict(model, held_rows, name, args.out / "heldout-predictions.jsonl")
     for rname, rrows in extra_roles:
         predict(model, rrows, name, args.out / f"eval-{rname}-predictions.jsonl")
@@ -640,7 +649,8 @@ def main() -> int:
         mx.eval(model.parameters())
         q_h = evaluate(model, held_rows)
         qtag = f"int{args.quant_bits}"
-        predict(model, dev_rows, f"{name}:{qtag}", args.out / f"dev-predictions-{qtag}.jsonl")
+        if dev_rows:
+            predict(model, dev_rows, f"{name}:{qtag}", args.out / f"dev-predictions-{qtag}.jsonl")
         predict(model, held_rows, f"{name}:{qtag}", args.out / f"heldout-predictions-{qtag}.jsonl")
         for rname, rrows in extra_roles:
             predict(model, rrows, f"{name}:{qtag}", args.out / f"eval-{rname}-predictions-{qtag}.jsonl")

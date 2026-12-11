@@ -1,0 +1,146 @@
+{
+  "schema": "cognition/mac-n1-singlepass-coreml-bench/v1",
+  "host": "Apple M4 Max (macOS)",
+  "architecture": "single-pass-bert (XtremeDistil-L6-H256, 6L, 8H, H=256, INT8, 12.40-12.45 MiB)",
+  "repo": "microsoft/xtremedistil-l6-h256-uncased",
+  "licence": "MIT (LICENSE file; XtremeDistilTransformers MNLI task-transfer caveat -- see datasets/licences.md)",
+  "source_run": "experiments/week3-n1-singlepass-2026-12-12/runs/sp_h256_t512_lr2e4-s2",
+  "weights_sha256": "fe93bae057b514c40af89b695bb56328c527f2768c331f3e297acb11fd61dae2",
+  "ane_decomposition_note": "Decomposing opt_fc1(cat([h_opt, cls_exp, h_opt * cls_exp])) into opt_fc1_a(h_opt) + opt_fc1_b(h_cls) + opt_fc1_c(h_opt * h_cls) removes expand_as+cat CPU fallback (140.5 ms -> 17.39 ms at b=4 T=512).",
+  "fixed_batch4": {
+    "batch_size": 4,
+    "n_iters": 60,
+    "models": {
+      "T320": {
+        "CPU_AND_NE": {"p50_ms": 5.85, "p95_ms": 5.97},
+        "ALL": {"p50_ms": 9.18, "p95_ms": 9.59}
+      },
+      "T384": {
+        "CPU_AND_NE": {"p50_ms": 10.24, "p95_ms": 10.29},
+        "ALL": {"p50_ms": 10.57, "p95_ms": 10.72}
+      },
+      "T448": {
+        "CPU_AND_NE": {"p50_ms": 13.54, "p95_ms": 13.64},
+        "ALL": {"p50_ms": 12.24, "p95_ms": 12.67}
+      },
+      "T512": {
+        "CPU_AND_NE": {"p50_ms": 17.39, "p95_ms": 17.5},
+        "ALL": {"p50_ms": 14.27, "p95_ms": 14.74}
+      }
+    }
+  },
+  "fixed_batch5": {
+    "batch_size": 5,
+    "n_iters": 60,
+    "note": "Covers 100% of real stage2-train/stage2-heldout 1-5 question decisions in a single static ANE pass (zero shape-switching).",
+    "models": {
+      "T320": {
+        "size_mib": 12.4,
+        "CPU_AND_NE": {"p50_ms": 7.3, "p95_ms": 7.36, "mean_ms": 7.31, "max_valid_logit_abs_diff": 0.3987, "pooled_cosine": 0.999515},
+        "ALL": {"p50_ms": 3.65, "p95_ms": 3.91, "mean_ms": 3.64, "max_valid_logit_abs_diff": 0.41096, "pooled_cosine": 0.999529}
+      },
+      "T384": {
+        "size_mib": 12.41,
+        "CPU_AND_NE": {"p50_ms": 12.89, "p95_ms": 13.0, "mean_ms": 12.9, "max_valid_logit_abs_diff": 0.41395, "pooled_cosine": 0.999502},
+        "ALL": {"p50_ms": 3.84, "p95_ms": 4.36, "mean_ms": 3.87, "max_valid_logit_abs_diff": 0.41395, "pooled_cosine": 0.999512}
+      },
+      "T448": {
+        "size_mib": 12.43,
+        "CPU_AND_NE": {"p50_ms": 17.15, "p95_ms": 17.23, "mean_ms": 17.15, "max_valid_logit_abs_diff": 0.48422, "pooled_cosine": 0.999533},
+        "ALL": {"p50_ms": 3.95, "p95_ms": 4.43, "mean_ms": 4.02, "max_valid_logit_abs_diff": 0.47341, "pooled_cosine": 0.999549}
+      },
+      "T512": {
+        "size_mib": 12.45,
+        "CPU_AND_NE": {"p50_ms": 21.67, "p95_ms": 21.82, "mean_ms": 21.68, "max_valid_logit_abs_diff": 0.48998, "pooled_cosine": 0.999576},
+        "ALL": {"p50_ms": 4.02, "p95_ms": 4.42, "mean_ms": 4.06, "max_valid_logit_abs_diff": 0.49599, "pooled_cosine": 0.999596}
+      }
+    }
+  },
+  "enumerated_shapes_1_2_4_t512": {
+    "package": "sp_l6_h256_t512_int8.mlpackage",
+    "size_mib": 12.45,
+    "CPU_AND_NE": {
+      "batch1": {"p50_ms": 4.41, "p95_ms": 4.51, "mean_ms": 4.42},
+      "batch2": {"p50_ms": 10.3, "p95_ms": 11.0, "mean_ms": 10.27},
+      "batch4": {"p50_ms": 18.71, "p95_ms": 20.53, "mean_ms": 18.9, "max_valid_logit_abs_diff": 0.48998, "pooled_cosine": 0.999612}
+    },
+    "ALL": {
+      "batch1": {"p50_ms": 2.25, "p95_ms": 2.49, "mean_ms": 2.28},
+      "batch2": {"p50_ms": 2.51, "p95_ms": 2.65, "mean_ms": 2.52},
+      "batch4": {"p50_ms": 3.65, "p95_ms": 3.83, "mean_ms": 3.67, "max_valid_logit_abs_diff": 0.49599, "pooled_cosine": 0.999632}
+    },
+    "real_heldout_mixed_shape_note": "Switching plans dynamically across 1/2/4 on 377 stage2-heldout situations costs 30.63 ms p50 / 43.16 ms p95 on CPU_AND_NE vs 21.67 ms p50 / 22.34 ms p95 with fixed batch=5 (zero shape-switching)."
+  },
+  "heldout_parity_t512_b5_cpu_and_ne": {
+    "split": "stage2-heldout-ergo-dat (0 dev reads)",
+    "questions_evaluated": 1458,
+    "top1_agree_count": 1424,
+    "top1_agreement": 0.9767,
+    "median_max_prob_diff": 0.0109,
+    "mean_max_prob_diff": 0.0181,
+    "real_whole_decision_ane_n": 377,
+    "real_whole_decision_mean_qs": 3.81,
+    "real_whole_decision_p50_ms": 21.67,
+    "real_whole_decision_p95_ms": 22.34
+  },
+  "t448_b5_s1_export": {
+    "source_run": "experiments/week3-n1-singlepass-2026-12-12/runs/sp_h256_t448_lr2e4-s1",
+    "weights_sha256": "b607e361c92bfcc15567e006c8a79e8fa33d883876479696d66b0738c924a8b6",
+    "package": "sp_l6_h256_b5_t448_int8.mlpackage",
+    "size_mib": 12.43,
+    "seq_len": 448,
+    "run_max_tokens": 448,
+    "fixed_batch": 5,
+    "temps_by_prim": {"noul": 1.221, "choice": 1.32, "score": 2.089},
+    "synthetic_bench_batch5": {
+      "CPU_AND_NE": {"p50_ms": 17.07, "p95_ms": 17.19, "mean_ms": 17.08, "max_valid_logit_abs_diff": 0.28396, "pooled_cosine": 0.999802},
+      "ALL": {"p50_ms": 3.87, "p95_ms": 4.07, "mean_ms": 3.88, "max_valid_logit_abs_diff": 0.28005, "pooled_cosine": 0.999803}
+    },
+    "heldout_parity_and_whole_decision_latency": {
+      "split": "stage2-heldout-ergo-dat (0 dev reads)",
+      "compute_units": "CPU_AND_NE",
+      "questions_evaluated": 1458,
+      "top1_agree_count": 1430,
+      "top1_agreement": 0.9808,
+      "median_max_prob_diff": 0.009,
+      "mean_max_prob_diff": 0.0123,
+      "esc_questions_evaluated": 1458,
+      "median_esc_prob_diff": 0.0077,
+      "max_esc_prob_diff": 0.1048,
+      "real_whole_decision_ane_n": 377,
+      "real_whole_decision_mean_qs": 3.81,
+      "real_whole_decision_p50_ms": 17.26,
+      "real_whole_decision_p95_ms": 17.46
+    }
+  },
+  "t320_b5_s0_export": {
+    "source_run": "experiments/week3-n1-singlepass-2026-12-12/runs/sp_h256_t320_lr2e4-s0",
+    "weights_sha256": "495db5d5a3f1d49582baa2f6936682a7cf3a9f3f79825937ccdf6b881212e735",
+    "package": "sp_l6_h256_b5_t320_int8.mlpackage",
+    "size_mib": 12.4,
+    "seq_len": 320,
+    "run_max_tokens": 320,
+    "fixed_batch": 5,
+    "temps_by_prim": {"noul": 1.469, "choice": 1.32, "score": 1.967},
+    "synthetic_bench_batch5": {
+      "CPU_AND_NE": {"p50_ms": 7.32, "p95_ms": 7.59, "mean_ms": 7.36, "max_valid_logit_abs_diff": 0.52934, "pooled_cosine": 0.999574},
+      "ALL": {"p50_ms": 3.7, "p95_ms": 3.96, "mean_ms": 3.68, "max_valid_logit_abs_diff": 0.49809, "pooled_cosine": 0.999597}
+    },
+    "heldout_parity_and_whole_decision_latency": {
+      "split": "stage2-heldout-ergo-dat (0 dev reads)",
+      "compute_units": "CPU_AND_NE",
+      "questions_evaluated": 1458,
+      "top1_agree_count": 1439,
+      "top1_agreement": 0.987,
+      "median_max_prob_diff": 0.0085,
+      "mean_max_prob_diff": 0.0119,
+      "esc_questions_evaluated": 1458,
+      "median_esc_prob_diff": 0.0067,
+      "max_esc_prob_diff": 0.098,
+      "real_whole_decision_ane_n": 377,
+      "real_whole_decision_mean_qs": 3.81,
+      "real_whole_decision_p50_ms": 7.45,
+      "real_whole_decision_p95_ms": 7.66
+    }
+  }
+}

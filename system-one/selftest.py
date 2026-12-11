@@ -329,6 +329,134 @@ def main() -> int:
         raised = True
     check("train_cross.collate rejects sequences longer than MAX_TOKENS", raised)
 
+    # 7. N1 SinglePassSystemOne: bounded spans, option-aware Focus, permutation-equivariant head, INT8 finite
+    import train_single_pass as TSP
+
+    sp_ids, sp_tt, sp_spans = TSP.build_single_pass_prompt(
+        _DummyTok(), long_req, long_q, cls_id=TC.BOS_ID, sep_id=TC.EOS_ID, max_tokens=512, add_cues=False,
+    )
+    sep1 = sp_ids.index(TC.EOS_ID)
+    check("train_single_pass bounds long prompt <= 512 with distinct spans in segment 0",
+          len(sp_ids) <= 512 and len(sp_spans) == 10 and sp_tt[sep1] == 0 and sp_tt[sep1 + 1] == 1
+          and all(0 < a < b <= sep1 for a, b in sp_spans) and len(set(sp_spans)) == 10)
+    # Option-aware Focus surfaces persona/memory lines matching option IDs on generic-question keys (e.g. commit_flag)
+    opt_focus_slots = {
+        "persona": "Annie is calm.\nKnows:\n- annie warned about border stakes at dawn",
+        "memory": "Walked slowly.",
+    }
+    opt_focus_q = {
+        "key": "commit_flag", "primitive": "choice", "text": "Which flag should be committed?",
+        "options": [{"id": "annie_warned_about_border", "text": "annie warned about border"}, {"id": "none", "text": "none"}],
+    }
+    fl_opt = TSP.extract_focus_lines_with_options(opt_focus_slots, opt_focus_q, max_lines=2, include_options=True)
+    check("extract_focus_lines_with_options surfaces option-matched persona lines on commit_flag",
+          any("border" in ln for ln in fl_opt))
+    # Forward pass, option-span head permutation equivariance (note: full BERT is prompt-order-sensitive),
+    # fixed-batch padding invariance, split-bilinear ANE equivalence, escalation parity, CDF-median, INT8
+    sp_cfg = {"hidden_size": 64, "num_hidden_layers": 1, "num_attention_heads": 4,
+              "intermediate_size": 128, "vocab_size": 64, "max_position_embeddings": 32}
+    sp_nli = B_NLI.BertNLI(sp_cfg)
+    sp_model = TSP.SinglePassSystemOne(sp_nli, hidden=32, dropout=0.0)
+    sp_model.eval()
+    sp_row = {
+        "request_id": "sp-test-1", "key": "next_action", "role": "character",
+        "option_ids": ["a", "b", "c"],
+        "ids": [1, 10, 11, 12, 13, 14, 2, 20, 21, 2],
+        "tt": [0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+        "spans": [(1, 3), (3, 5), (5, 6)],
+        "primitive": 1, "target": np.array([1.0, 0.0, 0.0] + [0.0] * 9, np.float32),
+        "split": 0.0, "pad_id": 0,
+    }
+    sp_b = TSP.collate([sp_row])
+    sp_lg, sp_pl = sp_model.forward_with_state(sp_b["ids"], sp_b["tt"], sp_b["mask"], sp_b["opt_pool"])
+    sp_esc = sp_model.escalate_logit(sp_lg, sp_b["omask"], sp_pl)
+    sp_row_perm = dict(sp_row, spans=[(5, 6), (1, 3), (3, 5)])
+    sp_bp = TSP.collate([sp_row_perm])
+    sp_lg_p, _ = sp_model.forward_with_state(sp_bp["ids"], sp_bp["tt"], sp_bp["mask"], sp_bp["opt_pool"])
+    mx.eval(sp_lg, sp_esc, sp_lg_p)
+    sp_l1 = np.array(sp_lg[0, :3])
+    sp_l2 = np.array(sp_lg_p[0, :3])
+    check("SinglePassSystemOne option-span head is permutation-equivariant and escalation finite",
+          bool(np.isfinite(sp_l1).all()) and bool(np.isfinite(float(sp_esc[0].item())))
+          and float(np.abs(sp_l1[[2, 0, 1]] - sp_l2).max()) < 1e-5)
+
+    # Fixed-batch padding invariance (padded batch rows with zero mask/pool stay finite and don't affect valid rows)
+    T_sp = int(sp_b["ids"].shape[1])
+    pad_ids = np.zeros((5, T_sp), np.int32)
+    pad_tt = np.zeros((5, T_sp), np.int32)
+    pad_mask = np.zeros((5, T_sp), np.float32)
+    pad_pool = np.zeros((5, TSP.MAX_OPTIONS, T_sp), np.float32)
+    pad_ids[0] = np.array(sp_b["ids"][0])
+    pad_tt[0] = np.array(sp_b["tt"][0])
+    pad_mask[0] = np.array(sp_b["mask"][0])
+    pad_pool[0] = np.array(sp_b["opt_pool"][0])
+    sp_lg5, sp_pl5 = sp_model.forward_with_state(mx.array(pad_ids), mx.array(pad_tt), mx.array(pad_mask), mx.array(pad_pool))
+    mx.eval(sp_lg5, sp_pl5)
+    check("SinglePassSystemOne fixed-batch padding is finite and leaves valid rows invariant",
+          bool(np.isfinite(np.array(sp_lg5)).all()) and bool(np.isfinite(np.array(sp_pl5)).all())
+          and float(np.abs(np.array(sp_lg5[0, :3]) - sp_l1).max()) < 1e-5)
+
+    # ANE split-bilinear decomposition equivalence: opt_fc1(cat([h_opt, h_cls, h_opt*h_cls])) == sum of 3 slices
+    d_sp = sp_cfg["hidden_size"]
+    h_enc = sp_model.nli.encode(sp_b["ids"], sp_b["tt"], sp_b["mask"]).astype(mx.float32)
+    h_cls_sp = sp_model.cls_norm(sp_pl)
+    h_opt_sp = sp_model.opt_norm(mx.matmul(sp_b["opt_pool"], h_enc))
+    cls_exp_sp = mx.broadcast_to(h_cls_sp[:, None, :], h_opt_sp.shape)
+    cat_out = sp_model.opt_fc1(mx.concatenate([h_opt_sp, cls_exp_sp, h_opt_sp * cls_exp_sp], axis=-1))
+    w_fc1 = sp_model.opt_fc1.weight
+    b_fc1 = sp_model.opt_fc1.bias
+    split_out = (
+        mx.matmul(h_opt_sp, w_fc1[:, 0:d_sp].T) + b_fc1
+        + mx.matmul(h_cls_sp[:, None, :], w_fc1[:, d_sp:2 * d_sp].T)
+        + mx.matmul(h_opt_sp * h_cls_sp[:, None, :], w_fc1[:, 2 * d_sp:3 * d_sp].T)
+    )
+    mx.eval(cat_out, split_out)
+    check("SinglePassSystemOne ANE split-bilinear head matches concatenated Linear(3D->H)",
+          float(np.abs(np.array(cat_out) - np.array(split_out)).max()) < 1e-5)
+
+    # Escalation head NumPy mirror parity against SinglePassSystemOne.escalate_logit
+    import math as _math
+    z_np = sp_l1.astype(np.float64)
+    z_np = z_np - z_np.max()
+    p_np = np.exp(z_np) / np.exp(z_np).sum()
+    ent_np = float(-(p_np * np.log(np.maximum(p_np, 1e-6))).sum() / _math.log(max(len(p_np), 2)))
+    sp_sorted = np.sort(p_np)
+    feat_np = np.concatenate([np.array([ent_np, sp_sorted[-1], sp_sorted[-1] - sp_sorted[-2]]), np.array(sp_pl[0], dtype=np.float64)])
+    w1_np = np.array(sp_model.esc_fc1.weight, dtype=np.float64)
+    b1_np = np.array(sp_model.esc_fc1.bias, dtype=np.float64)
+    w2_np = np.array(sp_model.esc_fc2.weight, dtype=np.float64)
+    b2_np = np.array(sp_model.esc_fc2.bias, dtype=np.float64)
+    h_np = w1_np @ feat_np + b1_np
+    h_gelu = 0.5 * h_np * (1.0 + np.vectorize(_math.erf)(h_np / _math.sqrt(2.0)))
+    esc_np = float((w2_np @ h_gelu + b2_np).squeeze())
+    check("SinglePassSystemOne escalation head matches NumPy export formula",
+          abs(esc_np - float(sp_esc[0].item())) < 1e-5)
+
+    # Score CDF-median decoding & L1-CDF ordinal monotonicity
+    sc_row = {
+        "request_id": "sc-1", "key": "trust_shift", "role": "character",
+        "primitive": 2, "option_ids": ["-2", "-1", "0", "+1", "+2"],
+    }
+    # Target at level 2 ("0"); prediction puts 0.45 on level 0, 0.25 on level 2, 0.30 on level 3 -> argmax=0, CDF median=2
+    p_sc = np.array([0.45, 0.0, 0.25, 0.30, 0.0], dtype=np.float64)
+    lg_sc = np.zeros((1, TSP.MAX_OPTIONS), dtype=np.float64)
+    lg_sc[0, :5] = np.log(np.maximum(p_sc, 1e-12))
+    tg_sc = np.zeros((1, TSP.MAX_OPTIONS), dtype=np.float64)
+    tg_sc[0, 2] = 1.0
+    sc_m = TSP.score_from_logits(lg_sc, tg_sc, [sc_row])
+    p_near = np.array([0.0, 1.0, 0.0, 0.0, 0.0])
+    p_far = np.array([1.0, 0.0, 0.0, 0.0, 0.0])
+    l1_near = float(np.abs(np.cumsum(p_near) - np.cumsum(tg_sc[0, :5])).sum())
+    l1_far = float(np.abs(np.cumsum(p_far) - np.cumsum(tg_sc[0, :5])).sum())
+    check("SinglePassSystemOne Score CDF-median decoding and L1-CDF ordinality",
+          abs(sc_m["score_mae"] - 0.0) < 1e-9 and abs(sc_m["score_mae_argmax"] - 2.0) < 1e-9 and l1_near < l1_far)
+
+    sp_model.nli.set_dtype(mx.float16)
+    B_NLI.quantize(sp_model.nli, 8)
+    sp_lg_q, _ = sp_model.forward_with_state(sp_b["ids"], sp_b["tt"], sp_b["mask"], sp_b["opt_pool"])
+    mx.eval(sp_lg_q)
+    check("SinglePassSystemOne INT8 quantization produces finite logits", bool(np.isfinite(np.array(sp_lg_q[0, :3])).all()))
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 

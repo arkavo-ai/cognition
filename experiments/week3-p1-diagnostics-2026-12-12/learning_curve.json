@@ -1,0 +1,580 @@
+{
+  "zero_dev_reads": true,
+  "backbone": "microsoft/xtremedistil-l6-h256-uncased",
+  "frozen_val_sha256": {
+    "stage2-heldout-ergo-dat.targets.jsonl": "43d1eb7056626a9894db7eed01dec596f6ad804a402c92804b60a8acd830a152",
+    "companion-heldout.targets.jsonl": "97bdb41c7eb7d20ecae553dbce0113143d064ba838ded859e432605cf3532d99",
+    "business-heldout.targets.jsonl": "e0e7fb229f67152bcda5d85edf3045033e55eb4108db0de312cd7c3ca3dbfbca",
+    "guardian-heldout.targets.jsonl": "a04e19c58a0ef725a75e27e8165e24005f86149456b1e5218a139e5b34170d80",
+    "guide-heldout.targets.jsonl": "68e10079b9591c218624c542594f04fe0f5e5619e749547953aadf7c1239a414"
+  },
+  "std_ddof": 1,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "fractions": {
+    "f025": {
+      "frac": 0.25,
+      "train_rows_per_run": 2305,
+      "split_stats": {
+        "src_00/stage2-train.requests.jsonl": {
+          "situations_total": 818,
+          "situations_kept": 204,
+          "targets_kept": 204
+        },
+        "src_01/gom-train200.requests.jsonl": {
+          "situations_total": 200,
+          "situations_kept": 50,
+          "targets_kept": 50
+        },
+        "src_02/gom-llm-v1.requests.jsonl": {
+          "situations_total": 1205,
+          "situations_kept": 301,
+          "targets_kept": 154
+        },
+        "src_03/companion-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 83,
+          "targets_kept": 83
+        },
+        "src_04/business-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 83,
+          "targets_kept": 43
+        },
+        "src_05/guardian-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 83,
+          "targets_kept": 83
+        },
+        "src_06/guide-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 83,
+          "targets_kept": 36
+        },
+        "src_07/companion-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 20,
+          "targets_kept": 20
+        },
+        "src_08/business-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 20,
+          "targets_kept": 20
+        },
+        "src_09/guardian-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 20,
+          "targets_kept": 20
+        },
+        "src_10/guide-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 20,
+          "targets_kept": 20
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "train_rows": 2305,
+          "best_epoch": 1,
+          "val_5role_select_nll": 0.9742,
+          "val_5role_macro_acc": 0.6347,
+          "val_5role_choice_agree": 0.5933,
+          "val_5role_noul_agree": 0.7228,
+          "val_5role_score_mae": 0.7205,
+          "val_char_agree": 0.6097,
+          "val_char_nll": 0.9205,
+          "key_agree": {
+            "dialogue_intent": 0.2879,
+            "ambient_topic": 0.4656,
+            "commit_flag": 0.7143,
+            "should_speak": 0.5707,
+            "trust_shift": 0.4525,
+            "next_action": 0.7291
+          },
+          "key_nll": {
+            "dialogue_intent": 1.7094,
+            "ambient_topic": 1.0421,
+            "commit_flag": 0.8059,
+            "should_speak": 0.6918,
+            "trust_shift": 1.2333,
+            "next_action": 0.8913
+          }
+        },
+        {
+          "seed": 1,
+          "train_rows": 2305,
+          "best_epoch": 1,
+          "val_5role_select_nll": 1.0031,
+          "val_5role_macro_acc": 0.6056,
+          "val_5role_choice_agree": 0.6069,
+          "val_5role_noul_agree": 0.6973,
+          "val_5role_score_mae": 0.8184,
+          "val_char_agree": 0.6084,
+          "val_char_nll": 0.9472,
+          "key_agree": {
+            "dialogue_intent": 0.4343,
+            "ambient_topic": 0.5115,
+            "commit_flag": 0.7249,
+            "should_speak": 0.4891,
+            "trust_shift": 0.4221,
+            "next_action": 0.6614
+          },
+          "key_nll": {
+            "dialogue_intent": 1.5223,
+            "ambient_topic": 1.0658,
+            "commit_flag": 0.8161,
+            "should_speak": 0.7048,
+            "trust_shift": 1.3882,
+            "next_action": 0.9904
+          }
+        },
+        {
+          "seed": 2,
+          "train_rows": 2305,
+          "best_epoch": 0,
+          "val_5role_select_nll": 0.9858,
+          "val_5role_macro_acc": 0.4978,
+          "val_5role_choice_agree": 0.5503,
+          "val_5role_noul_agree": 0.6837,
+          "val_5role_score_mae": 0.9049,
+          "val_char_agree": 0.5912,
+          "val_char_nll": 0.9738,
+          "key_agree": {
+            "dialogue_intent": 0.4242,
+            "ambient_topic": 0.4733,
+            "commit_flag": 0.7249,
+            "should_speak": 0.4946,
+            "trust_shift": 0.4221,
+            "next_action": 0.6056
+          },
+          "key_nll": {
+            "dialogue_intent": 1.6538,
+            "ambient_topic": 1.1258,
+            "commit_flag": 0.8895,
+            "should_speak": 0.692,
+            "trust_shift": 1.2738,
+            "next_action": 1.0157
+          }
+        }
+      ],
+      "summary": {
+        "val_5role_select_nll": {
+          "mean": 0.9877,
+          "std": 0.0145
+        },
+        "val_5role_macro_acc": {
+          "mean": 0.5794,
+          "std": 0.0721
+        },
+        "val_5role_choice_agree": {
+          "mean": 0.5835,
+          "std": 0.0295
+        },
+        "val_5role_noul_agree": {
+          "mean": 0.7013,
+          "std": 0.0198
+        },
+        "val_5role_score_mae": {
+          "mean": 0.8146,
+          "std": 0.0923
+        },
+        "val_char_agree": {
+          "mean": 0.6031,
+          "std": 0.0103
+        },
+        "val_char_nll": {
+          "mean": 0.9472,
+          "std": 0.0267
+        },
+        "key_agree": {
+          "dialogue_intent": {
+            "mean": 0.3821,
+            "std": 0.0818
+          },
+          "ambient_topic": {
+            "mean": 0.4835,
+            "std": 0.0246
+          },
+          "commit_flag": {
+            "mean": 0.7214,
+            "std": 0.0061
+          },
+          "should_speak": {
+            "mean": 0.5181,
+            "std": 0.0456
+          },
+          "trust_shift": {
+            "mean": 0.4322,
+            "std": 0.0176
+          },
+          "next_action": {
+            "mean": 0.6654,
+            "std": 0.0618
+          }
+        }
+      }
+    },
+    "f050": {
+      "frac": 0.5,
+      "train_rows_per_run": 4615,
+      "split_stats": {
+        "src_00/stage2-train.requests.jsonl": {
+          "situations_total": 818,
+          "situations_kept": 409,
+          "targets_kept": 409
+        },
+        "src_01/gom-train200.requests.jsonl": {
+          "situations_total": 200,
+          "situations_kept": 100,
+          "targets_kept": 100
+        },
+        "src_02/gom-llm-v1.requests.jsonl": {
+          "situations_total": 1205,
+          "situations_kept": 602,
+          "targets_kept": 307
+        },
+        "src_03/companion-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 166,
+          "targets_kept": 166
+        },
+        "src_04/business-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 166,
+          "targets_kept": 82
+        },
+        "src_05/guardian-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 166,
+          "targets_kept": 166
+        },
+        "src_06/guide-train.requests.jsonl": {
+          "situations_total": 333,
+          "situations_kept": 166,
+          "targets_kept": 82
+        },
+        "src_07/companion-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 40,
+          "targets_kept": 40
+        },
+        "src_08/business-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 40,
+          "targets_kept": 40
+        },
+        "src_09/guardian-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 40,
+          "targets_kept": 40
+        },
+        "src_10/guide-train.requests.jsonl": {
+          "situations_total": 80,
+          "situations_kept": 40,
+          "targets_kept": 40
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "train_rows": 4615,
+          "best_epoch": 2,
+          "val_5role_select_nll": 0.8464,
+          "val_5role_macro_acc": 0.7827,
+          "val_5role_choice_agree": 0.6604,
+          "val_5role_noul_agree": 0.8486,
+          "val_5role_score_mae": 0.5965,
+          "val_char_agree": 0.6783,
+          "val_char_nll": 0.8648,
+          "key_agree": {
+            "dialogue_intent": 0.4545,
+            "ambient_topic": 0.4885,
+            "commit_flag": 0.7302,
+            "should_speak": 0.7174,
+            "trust_shift": 0.5665,
+            "next_action": 0.7371
+          },
+          "key_nll": {
+            "dialogue_intent": 1.4825,
+            "ambient_topic": 1.0538,
+            "commit_flag": 0.7769,
+            "should_speak": 0.6023,
+            "trust_shift": 1.2531,
+            "next_action": 0.8481
+          }
+        },
+        {
+          "seed": 1,
+          "train_rows": 4615,
+          "best_epoch": 1,
+          "val_5role_select_nll": 0.8429,
+          "val_5role_macro_acc": 0.7561,
+          "val_5role_choice_agree": 0.6488,
+          "val_5role_noul_agree": 0.7755,
+          "val_5role_score_mae": 0.781,
+          "val_char_agree": 0.607,
+          "val_char_nll": 0.8945,
+          "key_agree": {
+            "dialogue_intent": 0.4343,
+            "ambient_topic": 0.4885,
+            "commit_flag": 0.7249,
+            "should_speak": 0.4674,
+            "trust_shift": 0.3764,
+            "next_action": 0.7251
+          },
+          "key_nll": {
+            "dialogue_intent": 1.4862,
+            "ambient_topic": 1.0714,
+            "commit_flag": 0.8013,
+            "should_speak": 0.7145,
+            "trust_shift": 1.2792,
+            "next_action": 0.8647
+          }
+        },
+        {
+          "seed": 2,
+          "train_rows": 4615,
+          "best_epoch": 2,
+          "val_5role_select_nll": 0.8504,
+          "val_5role_macro_acc": 0.7986,
+          "val_5role_choice_agree": 0.6709,
+          "val_5role_noul_agree": 0.801,
+          "val_5role_score_mae": 0.5504,
+          "val_char_agree": 0.6591,
+          "val_char_nll": 0.8962,
+          "key_agree": {
+            "dialogue_intent": 0.4495,
+            "ambient_topic": 0.5267,
+            "commit_flag": 0.7354,
+            "should_speak": 0.5217,
+            "trust_shift": 0.5779,
+            "next_action": 0.7371
+          },
+          "key_nll": {
+            "dialogue_intent": 1.5282,
+            "ambient_topic": 1.0363,
+            "commit_flag": 0.9055,
+            "should_speak": 0.6917,
+            "trust_shift": 1.2189,
+            "next_action": 0.8755
+          }
+        }
+      ],
+      "summary": {
+        "val_5role_select_nll": {
+          "mean": 0.8466,
+          "std": 0.0038
+        },
+        "val_5role_macro_acc": {
+          "mean": 0.7791,
+          "std": 0.0215
+        },
+        "val_5role_choice_agree": {
+          "mean": 0.66,
+          "std": 0.0111
+        },
+        "val_5role_noul_agree": {
+          "mean": 0.8084,
+          "std": 0.0371
+        },
+        "val_5role_score_mae": {
+          "mean": 0.6426,
+          "std": 0.122
+        },
+        "val_char_agree": {
+          "mean": 0.6481,
+          "std": 0.0369
+        },
+        "val_char_nll": {
+          "mean": 0.8852,
+          "std": 0.0177
+        },
+        "key_agree": {
+          "dialogue_intent": {
+            "mean": 0.4461,
+            "std": 0.0105
+          },
+          "ambient_topic": {
+            "mean": 0.5012,
+            "std": 0.0221
+          },
+          "commit_flag": {
+            "mean": 0.7302,
+            "std": 0.0053
+          },
+          "should_speak": {
+            "mean": 0.5688,
+            "std": 0.1315
+          },
+          "trust_shift": {
+            "mean": 0.5069,
+            "std": 0.1132
+          },
+          "next_action": {
+            "mean": 0.7331,
+            "std": 0.0069
+          }
+        }
+      }
+    },
+    "f100": {
+      "frac": 1.0,
+      "train_rows_per_run": 9203,
+      "split_stats": {
+        "source": "full_100pct_dat_h256_ergo_da"
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "train_rows": 9203,
+          "best_epoch": 1,
+          "val_5role_select_nll": 0.7332,
+          "val_5role_macro_acc": 0.8406,
+          "val_5role_choice_agree": 0.6855,
+          "val_5role_noul_agree": 0.8418,
+          "val_5role_score_mae": 0.4899,
+          "val_char_agree": 0.6667,
+          "val_char_nll": 0.8439,
+          "key_agree": {
+            "dialogue_intent": 0.4798,
+            "ambient_topic": 0.5267,
+            "commit_flag": 0.7619,
+            "should_speak": 0.5707,
+            "trust_shift": 0.5513,
+            "next_action": 0.7251
+          },
+          "key_nll": {
+            "dialogue_intent": 1.4615,
+            "ambient_topic": 1.0945,
+            "commit_flag": 0.7229,
+            "should_speak": 0.683,
+            "trust_shift": 1.1714,
+            "next_action": 0.802
+          }
+        },
+        {
+          "seed": 1,
+          "train_rows": 9203,
+          "best_epoch": 2,
+          "val_5role_select_nll": 0.7488,
+          "val_5role_macro_acc": 0.845,
+          "val_5role_choice_agree": 0.6688,
+          "val_5role_noul_agree": 0.8827,
+          "val_5role_score_mae": 0.513,
+          "val_char_agree": 0.6797,
+          "val_char_nll": 0.8423,
+          "key_agree": {
+            "dialogue_intent": 0.404,
+            "ambient_topic": 0.5496,
+            "commit_flag": 0.7407,
+            "should_speak": 0.6957,
+            "trust_shift": 0.5856,
+            "next_action": 0.741
+          },
+          "key_nll": {
+            "dialogue_intent": 1.4842,
+            "ambient_topic": 1.0443,
+            "commit_flag": 0.8259,
+            "should_speak": 0.5964,
+            "trust_shift": 1.1418,
+            "next_action": 0.8282
+          }
+        },
+        {
+          "seed": 2,
+          "train_rows": 9203,
+          "best_epoch": 2,
+          "val_5role_select_nll": 0.7474,
+          "val_5role_macro_acc": 0.8436,
+          "val_5role_choice_agree": 0.7013,
+          "val_5role_noul_agree": 0.8605,
+          "val_5role_score_mae": 0.5187,
+          "val_char_agree": 0.69,
+          "val_char_nll": 0.8285,
+          "key_agree": {
+            "dialogue_intent": 0.4899,
+            "ambient_topic": 0.5267,
+            "commit_flag": 0.7725,
+            "should_speak": 0.6576,
+            "trust_shift": 0.5627,
+            "next_action": 0.7649
+          },
+          "key_nll": {
+            "dialogue_intent": 1.4321,
+            "ambient_topic": 1.0824,
+            "commit_flag": 0.7498,
+            "should_speak": 0.5861,
+            "trust_shift": 1.1738,
+            "next_action": 0.797
+          }
+        }
+      ],
+      "summary": {
+        "val_5role_select_nll": {
+          "mean": 0.7431,
+          "std": 0.0086
+        },
+        "val_5role_macro_acc": {
+          "mean": 0.8431,
+          "std": 0.0022
+        },
+        "val_5role_choice_agree": {
+          "mean": 0.6852,
+          "std": 0.0163
+        },
+        "val_5role_noul_agree": {
+          "mean": 0.8617,
+          "std": 0.0205
+        },
+        "val_5role_score_mae": {
+          "mean": 0.5072,
+          "std": 0.0153
+        },
+        "val_char_agree": {
+          "mean": 0.6788,
+          "std": 0.0117
+        },
+        "val_char_nll": {
+          "mean": 0.8382,
+          "std": 0.0085
+        },
+        "key_agree": {
+          "dialogue_intent": {
+            "mean": 0.4579,
+            "std": 0.047
+          },
+          "ambient_topic": {
+            "mean": 0.5343,
+            "std": 0.0132
+          },
+          "commit_flag": {
+            "mean": 0.7584,
+            "std": 0.0162
+          },
+          "should_speak": {
+            "mean": 0.6413,
+            "std": 0.0641
+          },
+          "trust_shift": {
+            "mean": 0.5665,
+            "std": 0.0175
+          },
+          "next_action": {
+            "mean": 0.7437,
+            "std": 0.02
+          }
+        }
+      }
+    }
+  },
+  "kill_criterion_check": {
+    "delta_25_to_50_5role_select_nll": -0.1411,
+    "delta_50_to_100_5role_select_nll": -0.1035,
+    "delta_50_to_100_char_nll": -0.047,
+    "passes_0_01_nll_threshold": true
+  }
+}
