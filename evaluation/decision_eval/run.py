@@ -441,23 +441,28 @@ def run(teacher, requests: list[dict], args) -> int:
     kept_rows: list[dict] = []
     todo = requests
     if getattr(args, "resume", False) and args.out.exists():
-        by_req: dict[str, list[dict]] = collections.defaultdict(list)
+        # Key by (request_id, key) so single-question extracts that share an original request_id
+        # neither double-send completed keys nor silently drop incomplete sibling keys.
+        valid_by_pair: dict[tuple[str, str], dict] = {}
         for line in args.out.read_text().splitlines():
             if not line.strip():
                 continue
             row = json.loads(line)
             if "header" in row:
                 continue
-            by_req[row["request_id"]].append(row)
-        expected_keys = {r["request_id"]: {q["key"] for q in r["questions"]} for r in requests}
-        done_ids = set()
-        for rid, rows in by_req.items():
-            valid_by_key = {r["key"]: r for r in rows if r.get("valid")}
-            if rid in expected_keys and set(valid_by_key) == expected_keys[rid]:
-                done_ids.add(rid)
-                kept_rows.extend(valid_by_key.values())
-        todo = [r for r in requests if r["request_id"] not in done_ids]
-        print(f"resume: keeping {len(done_ids)}/{len(requests)} complete valid requests, running {len(todo)}", file=sys.stderr)
+            if row.get("valid"):
+                valid_by_pair[(row["request_id"], row["key"])] = row
+        todo = []
+        done_count = 0
+        for r in requests:
+            rid = r["request_id"]
+            qkeys = [q["key"] for q in r["questions"]]
+            if qkeys and all((rid, k) in valid_by_pair for k in qkeys):
+                done_count += 1
+                kept_rows.extend(valid_by_pair[(rid, k)] for k in qkeys)
+            else:
+                todo.append(r)
+        print(f"resume: keeping {done_count}/{len(requests)} complete valid requests, running {len(todo)}", file=sys.stderr)
 
     with args.out.open("w") as out:
         out.write(json.dumps({"header": header}) + "\n")

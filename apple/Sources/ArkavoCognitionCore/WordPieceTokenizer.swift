@@ -92,8 +92,18 @@ public struct WordPieceTokenizer: Sendable {
         seqLen: Int = 256,
         maxHypTokens: Int = 96
     ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
+        encodePair(premiseTokens: encode(premise), hypothesis: hypothesis, seqLen: seqLen, maxHypTokens: maxHypTokens)
+    }
+
+    /// Pre-tokenized premise variant of ``encodePair(premise:hypothesis:seqLen:maxHypTokens:)`` for batch reuse.
+    public func encodePair(
+        premiseTokens: [Int32],
+        hypothesis: String,
+        seqLen: Int = 256,
+        maxHypTokens: Int = 96
+    ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
         let hyp = Array(encode(hypothesis).prefix(maxHypTokens))
-        return assemblePair(premiseTokens: encode(premise), hypothesisTokens: hyp, seqLen: seqLen)
+        return assemblePair(premiseTokens: premiseTokens, hypothesisTokens: hyp, seqLen: seqLen)
     }
 
     /// Encodes `(premise, question, option)` while always preserving the option/answer tokens
@@ -105,10 +115,27 @@ public struct WordPieceTokenizer: Sendable {
         seqLen: Int = 256,
         maxHypTokens: Int = 96
     ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
+        encodePair(
+            premiseTokens: encode(premise),
+            questionTokens: encode(question),
+            option: option,
+            seqLen: seqLen,
+            maxHypTokens: maxHypTokens
+        )
+    }
+
+    /// Pre-tokenized premise + question variant avoiding redundant tokenization across options in a bundle.
+    public func encodePair(
+        premiseTokens: [Int32],
+        questionTokens: [Int32],
+        option: String,
+        seqLen: Int = 256,
+        maxHypTokens: Int = 96
+    ) -> (inputIDs: [Int32], tokenTypeIDs: [Int32], attentionMask: [Float]) {
         let optToks = Array(encode(option).prefix(maxHypTokens))
         let qBudget = max(0, maxHypTokens - optToks.count)
-        let qToks = qBudget > 0 ? Array(encode(question).prefix(qBudget)) : []
-        return assemblePair(premiseTokens: encode(premise), hypothesisTokens: qToks + optToks, seqLen: seqLen)
+        let qToks = qBudget > 0 ? Array(questionTokens.prefix(qBudget)) : []
+        return assemblePair(premiseTokens: premiseTokens, hypothesisTokens: qToks + optToks, seqLen: seqLen)
     }
 
     private func assemblePair(

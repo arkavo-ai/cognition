@@ -15,6 +15,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import types
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -166,6 +167,39 @@ def main() -> int:
     check("local rejects unattested model without --eval-only", threw)
     check("local allows --eval-only", "evaluation-only" in run.local_rights("some-model", eval_only=True, licence_verified=False))
     check("local allows attested model", "training-permitted" in run.local_rights("Qwen4-35B-A3B", eval_only=False, licence_verified=True))
+
+    # --resume on duplicate request_id single-question rows must neither drop incomplete keys nor re-send valid ones.
+    with tempfile.TemporaryDirectory() as td:
+        out_p = pathlib.Path(td) / "resume.pred.jsonl"
+        sub_a = dict(REQUEST, questions=[REQUEST["questions"][0]])  # should_reach_out
+        sub_b = dict(REQUEST, questions=[REQUEST["questions"][1]])  # mode
+        # Prior file has key 1 (second/last key) valid and key 0 invalid
+        out_p.write_text(
+            json.dumps({"header": {"teacher": "fake"}}) + "\n"
+            + json.dumps({"request_id": REQUEST["request_id"], "key": "should_reach_out", "teacher": "fake",
+                          "samples": [], "distribution_bp": {"yes": 0, "no": 0}, "valid": False, "usage": {}}) + "\n"
+            + json.dumps({"request_id": REQUEST["request_id"], "key": "mode", "teacher": "fake",
+                          "samples": ["comfort"], "distribution_bp": {"listen": 0, "comfort": 10000}, "valid": True, "usage": {}}) + "\n"
+        )
+        seen_keys = []
+
+        class CountingTeacher:
+            name = "counting"
+            use_rights = "test"
+
+            def answer(self, req):
+                seen_keys.append(req["questions"][0]["key"])
+                return {"answers": {"should_reach_out": "no"}}, {}
+
+        ns = types.SimpleNamespace(
+            teacher="counting", samples=1, temperature=0.0, requests=[], workers=1,
+            out=out_p, resume=True, reasoning_effort=None, logprobs=False,
+        )
+        run.run(CountingTeacher(), [sub_a, sub_b], ns)
+        res_rows = [json.loads(ln) for ln in out_p.read_text().splitlines()[1:] if ln.strip()]
+        check("resume with shared request_id re-runs only invalid key", seen_keys == ["should_reach_out"])
+        check("resume with shared request_id preserves both keys in output",
+              {r["key"] for r in res_rows} == {"should_reach_out", "mode"} and all(r["valid"] for r in res_rows))
 
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
