@@ -286,7 +286,33 @@ def load_examples(
     return out
 
 
-def collate(rows: list[dict], fixed_len: int | None = None) -> dict[str, mx.array]:
+def permute_row_options(r: dict, perm: list[int]) -> tuple[list[int], list[tuple[int, int]], np.ndarray]:
+    """Permute Choice/Noul option token slices in segment A and align spans & targets identically.
+
+    Preserves exact sequence length `L`, `token_type_ids`, prefix, `[SEP]`, and segment B.
+    """
+    spans = r["spans"]
+    opt_start = spans[0][0]
+    opt_end = spans[-1][1]
+    slices = [r["ids"][a:b] for a, b in spans]
+    new_ids = list(r["ids"][:opt_start])
+    new_spans: list[tuple[int, int]] = []
+    for orig_k in perm:
+        s0 = len(new_ids)
+        new_ids.extend(slices[orig_k])
+        new_spans.append((s0, len(new_ids)))
+    new_ids.extend(r["ids"][opt_end:])
+    new_tgt = np.zeros(MAX_OPTIONS, np.float32)
+    for new_k, orig_k in enumerate(perm):
+        new_tgt[new_k] = r["target"][orig_k]
+    return new_ids, new_spans, new_tgt
+
+
+def collate(
+    rows: list[dict],
+    fixed_len: int | None = None,
+    shuffle_rng: np.random.Generator | None = None,
+) -> dict[str, mx.array]:
     B_sz = len(rows)
     pad_id = rows[0]["pad_id"]
     T = fixed_len if fixed_len is not None else max(len(r["ids"]) for r in rows)
@@ -300,14 +326,20 @@ def collate(rows: list[dict], fixed_len: int | None = None) -> dict[str, mx.arra
     split = np.zeros(B_sz, np.float32)
 
     for i, r in enumerate(rows):
-        L = len(r["ids"])
-        ids[i, :L] = r["ids"]
+        r_ids = r["ids"]
+        r_spans = r["spans"]
+        r_tgt = r["target"]
+        if shuffle_rng is not None and r["primitive"] in (0, 1) and len(r_spans) > 1:
+            perm = [int(x) for x in shuffle_rng.permutation(len(r_spans))]
+            r_ids, r_spans, r_tgt = permute_row_options(r, perm)
+        L = len(r_ids)
+        ids[i, :L] = r_ids
         tt[i, :L] = r["tt"]
         mask[i, :L] = 1.0
-        for k, (a, b) in enumerate(r["spans"]):
+        for k, (a, b) in enumerate(r_spans):
             opt_pool[i, k, a:b] = 1.0 / max(1, b - a)
             omask[i, k] = 1.0
-        target[i] = r["target"]
+        target[i] = r_tgt
         prim[i] = r["primitive"]
         split[i] = r["split"]
 
@@ -517,6 +549,16 @@ def main() -> int:
     ap.add_argument("--max-tokens", type=int, default=512)
     ap.add_argument("--hidden", type=int, default=128)
     ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument("--max-steps", type=int, default=0,
+                    help="If >0, train for exact optimizer step budget (for step-matched learning curves; overrides --epochs)")
+    ap.add_argument("--eval-checkpoints", type=int, default=6,
+                    help="Number of validation checkpoints when --max-steps > 0 (default: 6)")
+    ap.add_argument("--shuffle-options", action="store_true",
+                    help="Randomly permute Choice & Noul option order in segment A each batch (Score kept ordinal)")
+    ap.add_argument("--soft-blend-targets", type=pathlib.Path, default=None,
+                    help="Optional JSONL of soft ensemble probabilities {request_id, key, probs} blended with training targets")
+    ap.add_argument("--soft-blend-alpha", type=float, default=0.5,
+                    help="Weight on --soft-blend-targets (0..1; default 0.5)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--head-lr-mult", type=float, default=3.0)
@@ -572,6 +614,25 @@ def main() -> int:
         for p in args.eval_roles
     ]
 
+    if args.soft_blend_targets is not None:
+        smap: dict[tuple[str, str], np.ndarray] = {}
+        for line in args.soft_blend_targets.read_text().splitlines():
+            if not line.strip():
+                continue
+            sr = json.loads(line)
+            smap[(sr["request_id"], sr["key"])] = np.asarray(sr["probs"], dtype=np.float32)
+        blended_cnt = 0
+        alpha = float(args.soft_blend_alpha)
+        for r in train_rows:
+            sp = smap.get((r["request_id"], r["key"]))
+            if sp is not None and len(sp) == len(r["option_ids"]):
+                k = len(sp)
+                r["target"][:k] = (1.0 - alpha) * r["target"][:k] + alpha * sp
+                r["target"][:k] /= max(float(r["target"][:k].sum()), 1e-8)
+                blended_cnt += 1
+        print(f"  [soft-blend] blended {blended_cnt}/{len(train_rows)} unique train rows (alpha={alpha:.2f})", flush=True)
+
+    unique_train_rows = len(train_rows)
     if args.balance_roles:
         by_r = collections.defaultdict(list)
         for r in train_rows:
@@ -645,30 +706,20 @@ def main() -> int:
     best, best_epoch, log = float("inf"), -1, []
     started = time.time()
     steps_per_epoch = math.ceil(len(train_rows) / args.batch)
-    total_steps = max(1, args.epochs * steps_per_epoch)
+    if args.max_steps > 0:
+        total_steps = int(args.max_steps)
+        eval_every = max(1, total_steps // max(1, args.eval_checkpoints))
+        n_epochs = math.ceil(total_steps / max(1, steps_per_epoch))
+    else:
+        total_steps = max(1, args.epochs * steps_per_epoch)
+        eval_every = 0
+        n_epochs = args.epochs
     warmup_steps = max(1, int(0.1 * total_steps))
     step = 0
+    eval_idx = 0
 
-    print(f"SINGLE-PASS {args.repo} ({total_params:,} params, T={args.max_tokens}, train={len(train_rows)}, val={len(held_rows)})", flush=True)
-    for epoch in range(args.epochs):
-        t_ep = time.time()
-        order = rng.permutation(len(train_rows))
-        for i in range(0, len(order), args.batch):
-            step += 1
-            if step <= warmup_steps:
-                lr = args.lr * (step / warmup_steps)
-            else:
-                prog = (step - warmup_steps) / max(total_steps - warmup_steps, 1)
-                lr = args.lr * (0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * prog)))
-            opt_body.learning_rate = lr
-            opt_head.learning_rate = lr * args.head_lr_mult
-            b = collate([train_rows[j] for j in order[i: i + args.batch]])
-            _, grads = loss_and_grad(model, b)
-            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
-            opt.update(model, grads)
-            mx.eval(model.parameters(), opt.state)
-            if step % 25 == 0:
-                mx.clear_cache()
+    def _run_eval(tag_idx: int, t_start: float) -> None:
+        nonlocal best, best_epoch
         mx.clear_cache()
         h = evaluate(model, held_rows, with_cv_temp=True)
         if args.select_by == "cv_char_select":
@@ -677,18 +728,52 @@ def main() -> int:
             crit = h["cv_temp_cal"]["select"]
         else:
             crit = h["select"]
-        log.append({"epoch": epoch, "select_criterion": round(crit, 4), "heldout": h})
+        log.append({"epoch": tag_idx, "step": step, "select_criterion": round(crit, 4), "heldout": h})
         c_only = h.get("character_only", {})
         print(
-            f"epoch {epoch:2d} ({time.time() - t_ep:.0f}s) | raw={h['select']:.4f} cvT={h['cv_temp_cal']['select']:.4f} "
+            f"ckpt {tag_idx:2d} step {step:4d} ({time.time() - t_start:.0f}s) | raw={h['select']:.4f} cvT={h['cv_temp_cal']['select']:.4f} "
             f"| ch={h['choice_agree']:.3f}({h['choice_nll']:.3f}) no={h['noul_agree']:.3f}({h['noul_nll']:.3f}) "
             f"sc={h['score_agree']:.3f} mae={h.get('score_mae', 0):.3f} | "
             f"char ch={c_only.get('choice_agree', 0):.3f}({c_only.get('choice_nll', 0):.3f}) no={c_only.get('noul_agree', 0):.3f} mae={c_only.get('score_mae', 0):.3f}",
             flush=True,
         )
         if crit < best:
-            best, best_epoch = crit, epoch
+            best, best_epoch = crit, tag_idx
             model.save_weights(str(args.out / "best.safetensors"))
+
+    shuf_rng = rng if args.shuffle_options else None
+    print(f"SINGLE-PASS {args.repo} ({total_params:,} params, T={args.max_tokens}, unique={unique_train_rows}, train={len(train_rows)}, val={len(held_rows)}, shuf={args.shuffle_options}, total_steps={total_steps})", flush=True)
+    t_ep = time.time()
+    for epoch in range(n_epochs):
+        if eval_every == 0:
+            t_ep = time.time()
+        order = rng.permutation(len(train_rows))
+        for i in range(0, len(order), args.batch):
+            if step >= total_steps:
+                break
+            step += 1
+            if step <= warmup_steps:
+                lr = args.lr * (step / warmup_steps)
+            else:
+                prog = (step - warmup_steps) / max(total_steps - warmup_steps, 1)
+                lr = args.lr * (0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * prog)))
+            opt_body.learning_rate = lr
+            opt_head.learning_rate = lr * args.head_lr_mult
+            b = collate([train_rows[j] for j in order[i: i + args.batch]], shuffle_rng=shuf_rng)
+            _, grads = loss_and_grad(model, b)
+            grads, _ = optim.clip_grad_norm(grads, max_norm=1.0)
+            opt.update(model, grads)
+            mx.eval(model.parameters(), opt.state)
+            if step % 25 == 0:
+                mx.clear_cache()
+            if eval_every > 0 and (step % eval_every == 0 or step == total_steps):
+                _run_eval(eval_idx, t_ep)
+                eval_idx += 1
+                t_ep = time.time()
+        if eval_every == 0:
+            _run_eval(epoch, t_ep)
+        if step >= total_steps:
+            break
 
     if best_epoch >= 0:
         model.load_weights(str(args.out / "best.safetensors"))
@@ -727,6 +812,7 @@ def main() -> int:
         "heldout_select_criterion": round(best, 4),
         "heldout": fp32_h,
         "heldout_quant": q_h,
+        "unique_train_rows": unique_train_rows,
         "train_rows": len(train_rows),
         "heldout_rows": len(held_rows),
         "dev_rows": len(dev_rows),

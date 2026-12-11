@@ -1,0 +1,340 @@
+{
+  "zero_dev_reads": true,
+  "split": "stage2-heldout-ergo-dat (n=1,458; Choice & Noul permuted, Score kept ordinal)",
+  "split_sha256": "43d1eb7056626a9894db7eed01dec596f6ad804a402c92804b60a8acd830a152",
+  "kill_criterion": "mean top-1 flip rate <= 0.02 -> skip shuffle; > 0.02 -> add Choice/Noul shuffle augmentation",
+  "arms": {
+    "sp_h256_t320_lr2e4": {
+      "seeds": [
+        {
+          "seed": 0,
+          "max_tokens": 320,
+          "orig": {
+            "choice_agree": 0.6654,
+            "choice_nll": 0.9769,
+            "noul_agree": 0.8874,
+            "noul_nll": 0.2406
+          },
+          "reversed": {
+            "flip_rate_choice_and_noul": 0.2603,
+            "flip_rate_choice": 0.3063,
+            "flip_rate_noul": 0.1623,
+            "mean_max_prob_diff": 0.2059,
+            "choice_agree": 0.5633,
+            "choice_nll": 1.252,
+            "noul_agree": 0.7618,
+            "noul_nll": 0.5108,
+            "by_key_flip": {
+              "ambient_topic": 0.2672,
+              "commit_flag": 0.0794,
+              "dialogue_intent": 0.5152,
+              "goal_status": 0.1364,
+              "next_action": 0.3625,
+              "should_speak": 0.1467,
+              "should_update_goals": 0.1768
+            }
+          },
+          "random_3perms_mean": {
+            "flip_rate_choice_and_noul": 0.224,
+            "flip_rate_choice": 0.253,
+            "flip_rate_noul": 0.1623,
+            "mean_max_prob_diff": 0.171,
+            "choice_agree": 0.5945,
+            "choice_nll": 1.1264,
+            "noul_agree": 0.7618,
+            "by_key_flip": {
+              "ambient_topic": 0.2544,
+              "commit_flag": 0.0811,
+              "dialogue_intent": 0.4663,
+              "goal_status": 0.1288,
+              "next_action": 0.2351,
+              "should_speak": 0.1467,
+              "should_update_goals": 0.1768
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "max_tokens": 320,
+          "orig": {
+            "choice_agree": 0.6531,
+            "choice_nll": 0.9756,
+            "noul_agree": 0.8743,
+            "noul_nll": 0.2611
+          },
+          "reversed": {
+            "flip_rate_choice_and_noul": 0.2008,
+            "flip_rate_choice": 0.2694,
+            "flip_rate_noul": 0.055,
+            "mean_max_prob_diff": 0.1665,
+            "choice_agree": 0.583,
+            "choice_nll": 1.2494,
+            "noul_agree": 0.877,
+            "noul_nll": 0.2839,
+            "by_key_flip": {
+              "ambient_topic": 0.1756,
+              "commit_flag": 0.1217,
+              "dialogue_intent": 0.5354,
+              "goal_status": 0.2045,
+              "next_action": 0.2311,
+              "should_speak": 0.0924,
+              "should_update_goals": 0.0202
+            }
+          },
+          "random_3perms_mean": {
+            "flip_rate_choice_and_noul": 0.1752,
+            "flip_rate_choice": 0.2317,
+            "flip_rate_noul": 0.055,
+            "mean_max_prob_diff": 0.135,
+            "choice_agree": 0.6002,
+            "choice_nll": 1.1749,
+            "noul_agree": 0.877,
+            "by_key_flip": {
+              "ambient_topic": 0.229,
+              "commit_flag": 0.1111,
+              "dialogue_intent": 0.4916,
+              "goal_status": 0.1136,
+              "next_action": 0.1394,
+              "should_speak": 0.0924,
+              "should_update_goals": 0.0202
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "max_tokens": 320,
+          "orig": {
+            "choice_agree": 0.6285,
+            "choice_nll": 1.0711,
+            "noul_agree": 0.8796,
+            "noul_nll": 0.3115
+          },
+          "reversed": {
+            "flip_rate_choice_and_noul": 0.1908,
+            "flip_rate_choice": 0.2645,
+            "flip_rate_noul": 0.034,
+            "mean_max_prob_diff": 0.1523,
+            "choice_agree": 0.5916,
+            "choice_nll": 1.2668,
+            "noul_agree": 0.877,
+            "noul_nll": 0.2962,
+            "by_key_flip": {
+              "ambient_topic": 0.2519,
+              "commit_flag": 0.0899,
+              "dialogue_intent": 0.5101,
+              "goal_status": 0.1818,
+              "next_action": 0.2231,
+              "should_speak": 0.0707,
+              "should_update_goals": 0.0
+            }
+          },
+          "random_3perms_mean": {
+            "flip_rate_choice_and_noul": 0.171,
+            "flip_rate_choice": 0.2353,
+            "flip_rate_noul": 0.034,
+            "mean_max_prob_diff": 0.1361,
+            "choice_agree": 0.606,
+            "choice_nll": 1.1925,
+            "noul_agree": 0.877,
+            "by_key_flip": {
+              "ambient_topic": 0.2264,
+              "commit_flag": 0.0829,
+              "dialogue_intent": 0.5303,
+              "goal_status": 0.1439,
+              "next_action": 0.1381,
+              "should_speak": 0.0707,
+              "should_update_goals": 0.0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "mean_rev_flip_choice_and_noul": 0.2173,
+        "mean_rand_flip_choice_and_noul": 0.1901,
+        "mean_rand_flip_choice": 0.24,
+        "mean_rand_flip_noul": 0.0838,
+        "mean_orig_choice_agree": 0.649,
+        "mean_rev_choice_agree": 0.5793,
+        "mean_rand_choice_agree": 0.6002,
+        "mean_orig_noul_agree": 0.8804,
+        "mean_rev_noul_agree": 0.8386,
+        "by_key_rand_flip_mean": {
+          "ambient_topic": 0.2366,
+          "commit_flag": 0.0917,
+          "dialogue_intent": 0.4961,
+          "goal_status": 0.1288,
+          "next_action": 0.1709,
+          "should_speak": 0.1033,
+          "should_update_goals": 0.0657
+        },
+        "needs_shuffle_augmentation": true
+      }
+    },
+    "sp_h256_t448_lr2e4": {
+      "seeds": [
+        {
+          "seed": 0,
+          "max_tokens": 448,
+          "orig": {
+            "choice_agree": 0.6679,
+            "choice_nll": 0.9758,
+            "noul_agree": 0.8848,
+            "noul_nll": 0.2305
+          },
+          "reversed": {
+            "flip_rate_choice_and_noul": 0.3665,
+            "flip_rate_choice": 0.2866,
+            "flip_rate_noul": 0.5366,
+            "mean_max_prob_diff": 0.32,
+            "choice_agree": 0.5855,
+            "choice_nll": 1.2589,
+            "noul_agree": 0.4372,
+            "noul_nll": 2.2646,
+            "by_key_flip": {
+              "ambient_topic": 0.313,
+              "commit_flag": 0.1164,
+              "dialogue_intent": 0.5758,
+              "goal_status": 0.1818,
+              "next_action": 0.1912,
+              "should_speak": 0.2663,
+              "should_update_goals": 0.7879
+            }
+          },
+          "random_3perms_mean": {
+            "flip_rate_choice_and_noul": 0.3657,
+            "flip_rate_choice": 0.2854,
+            "flip_rate_noul": 0.5366,
+            "mean_max_prob_diff": 0.3006,
+            "choice_agree": 0.5793,
+            "choice_nll": 1.2011,
+            "noul_agree": 0.4372,
+            "by_key_flip": {
+              "ambient_topic": 0.2951,
+              "commit_flag": 0.1005,
+              "dialogue_intent": 0.5623,
+              "goal_status": 0.1136,
+              "next_action": 0.2311,
+              "should_speak": 0.2663,
+              "should_update_goals": 0.7879
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "max_tokens": 448,
+          "orig": {
+            "choice_agree": 0.6482,
+            "choice_nll": 0.9752,
+            "noul_agree": 0.8848,
+            "noul_nll": 0.2304
+          },
+          "reversed": {
+            "flip_rate_choice_and_noul": 0.3389,
+            "flip_rate_choice": 0.2349,
+            "flip_rate_noul": 0.5602,
+            "mean_max_prob_diff": 0.2793,
+            "choice_agree": 0.583,
+            "choice_nll": 1.1583,
+            "noul_agree": 0.3979,
+            "noul_nll": 1.0581,
+            "by_key_flip": {
+              "ambient_topic": 0.2366,
+              "commit_flag": 0.1429,
+              "dialogue_intent": 0.5101,
+              "goal_status": 0.2273,
+              "next_action": 0.0876,
+              "should_speak": 0.4076,
+              "should_update_goals": 0.702
+            }
+          },
+          "random_3perms_mean": {
+            "flip_rate_choice_and_noul": 0.3398,
+            "flip_rate_choice": 0.2362,
+            "flip_rate_noul": 0.5602,
+            "mean_max_prob_diff": 0.2671,
+            "choice_agree": 0.5941,
+            "choice_nll": 1.1217,
+            "noul_agree": 0.3979,
+            "by_key_flip": {
+              "ambient_topic": 0.2748,
+              "commit_flag": 0.0688,
+              "dialogue_intent": 0.4697,
+              "goal_status": 0.1515,
+              "next_action": 0.1726,
+              "should_speak": 0.4076,
+              "should_update_goals": 0.702
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "max_tokens": 448,
+          "orig": {
+            "choice_agree": 0.6359,
+            "choice_nll": 1.0068,
+            "noul_agree": 0.8953,
+            "noul_nll": 0.2509
+          },
+          "reversed": {
+            "flip_rate_choice_and_noul": 0.2368,
+            "flip_rate_choice": 0.2681,
+            "flip_rate_noul": 0.1702,
+            "mean_max_prob_diff": 0.2097,
+            "choice_agree": 0.5818,
+            "choice_nll": 1.2508,
+            "noul_agree": 0.7618,
+            "noul_nll": 0.4841,
+            "by_key_flip": {
+              "ambient_topic": 0.313,
+              "commit_flag": 0.0952,
+              "dialogue_intent": 0.4495,
+              "goal_status": 0.1591,
+              "next_action": 0.251,
+              "should_speak": 0.1196,
+              "should_update_goals": 0.2172
+            }
+          },
+          "random_3perms_mean": {
+            "flip_rate_choice_and_noul": 0.2332,
+            "flip_rate_choice": 0.2628,
+            "flip_rate_noul": 0.1702,
+            "mean_max_prob_diff": 0.1954,
+            "choice_agree": 0.5826,
+            "choice_nll": 1.1628,
+            "noul_agree": 0.7618,
+            "by_key_flip": {
+              "ambient_topic": 0.2952,
+              "commit_flag": 0.0952,
+              "dialogue_intent": 0.4966,
+              "goal_status": 0.0985,
+              "next_action": 0.2165,
+              "should_speak": 0.1196,
+              "should_update_goals": 0.2172
+            }
+          }
+        }
+      ],
+      "summary": {
+        "mean_rev_flip_choice_and_noul": 0.3141,
+        "mean_rand_flip_choice_and_noul": 0.3129,
+        "mean_rand_flip_choice": 0.2615,
+        "mean_rand_flip_noul": 0.4223,
+        "mean_orig_choice_agree": 0.6507,
+        "mean_rev_choice_agree": 0.5834,
+        "mean_rand_choice_agree": 0.5853,
+        "mean_orig_noul_agree": 0.8883,
+        "mean_rev_noul_agree": 0.5323,
+        "by_key_rand_flip_mean": {
+          "ambient_topic": 0.2884,
+          "commit_flag": 0.0882,
+          "dialogue_intent": 0.5095,
+          "goal_status": 0.1212,
+          "next_action": 0.2067,
+          "should_speak": 0.2645,
+          "should_update_goals": 0.569
+        },
+        "needs_shuffle_augmentation": true
+      }
+    }
+  }
+}
