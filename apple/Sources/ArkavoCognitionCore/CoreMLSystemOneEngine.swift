@@ -8,6 +8,7 @@ public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
     case duplicateOptionIDs(key: String, duplicateID: String)
     case incompatibleNoulOptions(key: String)
     case missingModelOutputs
+    case invalidOutputShape(expected: Int, actual: Int)
 
     public var errorDescription: String? {
         switch self {
@@ -19,6 +20,8 @@ public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
             return "Single-pair Noul question '\(key)' only supports yes/no options"
         case .missingModelOutputs:
             return "Core ML System One output missing scaled_margin or pooled"
+        case .invalidOutputShape(let expected, let actual):
+            return "Core ML System One output has \(actual) elements, expected at least \(expected)"
         }
     }
 }
@@ -40,8 +43,10 @@ public struct SystemOneQuestion: Sendable, Equatable {
     public let questionText: String
     public let options: [SystemOneOption]
     public let isNoul: Bool
-    /// Optional question-specific premise (e.g. with question-focused `Focus:` lines matching `train_nli.py`).
-    /// When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)`` uses the shared `premise` argument.
+    /// Optional caller-supplied per-question premise pass-through (e.g., pre-formatted `Focus:` text).
+    /// Swift does not yet port `build_premise_ids` / `extract_focus_lines` / `format_numeric_cues`
+    /// from `system-one/train_nli.py`. When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)``
+    /// uses the shared `premise` argument.
     public let premise: String?
 
     public init(
@@ -104,7 +109,7 @@ internal struct EscalationHeadWeights: Codable, Sendable {
     }
 }
 
-/// Internal abstraction allowing CI unit tests to verify tiling, padding, slicing, and escalation math
+/// Internal abstraction allowing pack-free unit tests to verify tiling, padding, slicing, and escalation math
 /// without external `.mlpackage` weights.
 internal protocol SystemOnePairScoringBackend: Sendable {
     func scoreTile(
@@ -157,9 +162,9 @@ private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unch
             throw CoreMLSystemOneError.missingModelOutputs
         }
 
-        let margins = Self.readDoubles(from: marginArr, count: batchCount)
+        let margins = try Self.readDoubles(from: marginArr, count: batchCount)
         let hiddenDim = pooledArr.shape.last?.intValue ?? 256
-        let flatPooled = Self.readDoubles(from: pooledArr, count: batchCount * hiddenDim)
+        let flatPooled = try Self.readDoubles(from: pooledArr, count: batchCount * hiddenDim)
         var pooled: [[Double]] = []
         pooled.reserveCapacity(batchCount)
         for row in 0..<batchCount {
@@ -169,9 +174,12 @@ private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unch
         return (margins, pooled)
     }
 
-    /// Reads contiguous 1D/2D `MLMultiArray` values directly via typed buffer pointers when strides are packed,
-    /// avoiding thousands of per-element `NSNumber` boxing allocations.
-    private static func readDoubles(from arr: MLMultiArray, count: Int) -> [Double] {
+    /// Reads contiguous 1D/2D `MLMultiArray` values via bounds-checked typed buffer pointers when strides
+    /// are packed, avoiding per-element `NSNumber` boxing allocations.
+    private static func readDoubles(from arr: MLMultiArray, count: Int) throws -> [Double] {
+        guard arr.count >= count else {
+            throw CoreMLSystemOneError.invalidOutputShape(expected: count, actual: arr.count)
+        }
         let isContiguous: Bool = {
             if arr.strides.count == 1 {
                 return arr.strides[0].intValue == 1
@@ -185,14 +193,19 @@ private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unch
         if isContiguous {
             switch arr.dataType {
             case .float32:
-                let ptr = arr.dataPointer.assumingMemoryBound(to: Float.self)
-                return (0..<count).map { Double(ptr[$0]) }
+                return arr.withUnsafeBufferPointer(ofType: Float.self) { buf in
+                    (0..<count).map { Double(buf[$0]) }
+                }
+            #if arch(arm64)
             case .float16:
-                let ptr = arr.dataPointer.assumingMemoryBound(to: Float16.self)
-                return (0..<count).map { Double(ptr[$0]) }
+                return arr.withUnsafeBufferPointer(ofType: Float16.self) { buf in
+                    (0..<count).map { Double(buf[$0]) }
+                }
+            #endif
             case .double:
-                let ptr = arr.dataPointer.assumingMemoryBound(to: Double.self)
-                return (0..<count).map { ptr[$0] }
+                return arr.withUnsafeBufferPointer(ofType: Double.self) { buf in
+                    Array(buf.prefix(count))
+                }
             default:
                 break
             }
@@ -211,8 +224,9 @@ private final class CoreMLPairScoringBackend: SystemOnePairScoringBackend, @unch
 /// (`MLComputeUnits.cpuAndNeuralEngine`) with zero GPU contention and zero Python dependency.
 /// Under `.cpuAndNeuralEngine`, tiles option pairs into ANE-optimal chunks (`aneTileSize = 4` by
 /// default, auto-padding `batch=3 -> 4`) to avoid the ~2x ANE latency cliff at `batch >= 5`
-/// observed on A18 Pro and M1, cutting 4-question bundle latency ~1.7-1.8x and supporting arbitrary
-/// option counts and whole-situation multi-question batching via ``decideBatch(premise:questions:)``.
+/// observed on A18 Pro and M1, cutting 4-question bundle latency ~1.68-1.70x at default settings
+/// (up to ~1.80x with `padPartialTiles` on M1) and supporting arbitrary option counts and
+/// whole-situation multi-question batching via ``decideBatch(premise:questions:)``.
 public actor CoreMLSystemOneEngine {
     public let seqLen: Int
     public let noulPaired: Bool
@@ -232,7 +246,8 @@ public actor CoreMLSystemOneEngine {
         computeUnits: MLComputeUnits = .cpuAndNeuralEngine,
         seqLen: Int? = nil,
         aneTileSize: Int? = nil,
-        padPartialTiles: Bool = false
+        padPartialTiles: Bool = false,
+        padBatch3To4: Bool? = nil
     ) throws {
         let manifestURL = packDirectory.appendingPathComponent("manifest.json")
         var resolvedSeqLen = seqLen ?? 384
@@ -259,9 +274,12 @@ public actor CoreMLSystemOneEngine {
         self.maxBatch = resolvedMaxBatch
         let isANE = (computeUnits == .cpuAndNeuralEngine)
         let defaultTile = isANE ? 4 : resolvedMaxBatch
-        self.aneTileSize = max(1, min(aneTileSize ?? defaultTile, resolvedMaxBatch))
+        let resolvedTile = max(1, min(aneTileSize ?? defaultTile, resolvedMaxBatch))
+        self.aneTileSize = resolvedTile
         self.padPartialTiles = padPartialTiles
-        self.padBatch3To4 = isANE
+        // Only enable 3->4 auto-padding by default on ANE batch-4 tiling; explicit untiled configs
+        // (e.g. aneTileSize: 12) remain true unpadded baselines unless padBatch3To4: true is passed.
+        self.padBatch3To4 = padBatch3To4 ?? (isANE && resolvedTile == 4)
 
         let vocabURL = packDirectory.appendingPathComponent("vocab.txt")
         let escURL = packDirectory.appendingPathComponent("esc_head.json")
@@ -405,12 +423,14 @@ public actor CoreMLSystemOneEngine {
     }
 
     /// Scores an entire bundle of questions for one situation by packing all option pairs densely
-    /// into ``aneTileSize`` ANE tiles (cutting 4-question bundle latency ~1.7-1.8x on A18 Pro / M1).
+    /// into ``aneTileSize`` ANE tiles (cutting 4-question bundle latency ~1.68-1.70x at default
+    /// settings on A18 Pro / M1, up to ~1.80x with `padPartialTiles` on M1).
     ///
     /// Premise tokenization is cached across options sharing the same premise string; individual
-    /// questions may override `premise` via ``SystemOneQuestion/premise`` (e.g. for per-question
-    /// `Focus:` lines matching `train_nli.py`). Returned ``SystemOneDecision/latencyMs`` values
-    /// reflect total batch wall time amortized across `questions.count`.
+    /// questions may pass a pre-formatted `premise` override via ``SystemOneQuestion/premise``
+    /// (pass-through hook only; Swift does not yet port `train_nli.py`'s `Focus:` builder). Returned
+    /// ``SystemOneDecision/latencyMs`` values reflect total batch wall time amortized across
+    /// `questions.count`.
     public func decideBatch(
         premise: String,
         questions: [SystemOneQuestion]

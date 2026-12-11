@@ -14,9 +14,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime
+import hashlib
 import json
 import math
 import pathlib
+import platform
+import subprocess
 import sys
 import time
 from typing import Any
@@ -34,6 +38,27 @@ import train_nli as TN  # noqa: E402
 from render import options_of  # noqa: E402
 
 
+def _detect_host_device() -> str:
+    try:
+        model = subprocess.check_output(["sysctl", "-n", "hw.model"], text=True, stderr=subprocess.DEVNULL).strip()
+        brand = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True, stderr=subprocess.DEVNULL).strip()
+        if brand and model:
+            return f"{brand} ({model})"
+        return model or brand or platform.platform()
+    except Exception:
+        return platform.platform()
+
+
+def _sha256_optional(path: pathlib.Path) -> str | None:
+    if not path.is_file():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 class CoreMLNLIRuntime:
     """Whole-decision Core ML System One engine (paired NLI + 2-layer escalation MLP)."""
 
@@ -43,6 +68,7 @@ class CoreMLNLIRuntime:
         compute_unit: str = "CPU_AND_NE",
         tile_batch: int = 12,
         pad_tiles: bool = False,
+        pad_batch3_to_4: bool | None = None,
     ) -> None:
         self.pack_dir = pack_dir
         self.manifest = json.loads((pack_dir / "manifest.json").read_text())
@@ -50,6 +76,13 @@ class CoreMLNLIRuntime:
         self.max_batch = int(self.manifest.get("max_batch", 12))
         self.tile_batch = max(1, min(int(tile_batch), self.max_batch))
         self.pad_tiles = bool(pad_tiles)
+        # Only enable 3->4 auto-padding by default on ANE batch-4 tiling; tile_batch=12 stays
+        # an exact unpadded legacy §6 baseline unless pad_batch3_to_4=True is explicitly requested.
+        self.pad_batch3_to_4 = (
+            bool(pad_batch3_to_4)
+            if pad_batch3_to_4 is not None
+            else (compute_unit == "CPU_AND_NE" and self.tile_batch == 4)
+        )
         self.noul_paired = bool(self.manifest.get("noul_paired", False))
         self.add_cues = bool(self.manifest.get("add_cues", True))
         self.compute_unit = compute_unit
@@ -117,7 +150,8 @@ class CoreMLNLIRuntime:
         if not all_pairs:
             return []
 
-        # Tile option pairs into ANE-optimal chunks (default tile_batch=4 avoids the >=5 ANE cliff)
+        # Tile option pairs into chunks (default tile_batch=12 for §6 reproducibility;
+        # tile_batch=4 on CPU_AND_NE auto-pads batch=3->4 to avoid the >=5 ANE cliff)
         margins_chunks: list[np.ndarray] = []
         cls_chunks: list[np.ndarray] = []
         step = self.tile_batch
@@ -126,7 +160,7 @@ class CoreMLNLIRuntime:
             real_b = len(sub)
             if self.pad_tiles and real_b < step:
                 b = step
-            elif self.compute_unit == "CPU_AND_NE" and real_b == 3 and step >= 4:
+            elif self.pad_batch3_to_4 and real_b == 3 and step >= 4:
                 b = 4
             else:
                 b = real_b
@@ -204,17 +238,22 @@ def main() -> int:
             row = {
                 "tile_batch": tb,
                 "pad_tiles": pad,
+                "pad_batch3_to_4": rt.pad_batch3_to_4,
                 "p50_ms": round(ts[n // 2], 2),
                 "p95_ms": round(ts[int(0.95 * n)], 2),
                 "p99_ms": round(ts[min(n - 1, int(0.99 * n))], 2),
                 "max_ms": round(ts[-1], 2),
             }
             sweep_rows.append(row)
-            print(f"tile={tb:2d} pad={str(pad):5s} | p50={row['p50_ms']:6.2f} ms  p95={row['p95_ms']:6.2f} ms  p99={row['p99_ms']:6.2f} ms", flush=True)
+            print(f"tile={tb:2d} pad={str(pad):5s} pad3to4={str(rt.pad_batch3_to_4):5s} | p50={row['p50_ms']:6.2f} ms  p95={row['p95_ms']:6.2f} ms  p99={row['p99_ms']:6.2f} ms", flush=True)
+        pkg_path = args.pack / json.loads((args.pack / "manifest.json").read_text())["package"]
         payload = {
-            "device": "Mac Studio M4 Max (Mac16,9)",
+            "device": _detect_host_device(),
+            "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "compute_unit": args.compute_unit,
             "pack": str(args.pack),
+            "weights_sha256": _sha256_optional(pkg_path / "Data/com.apple.CoreML/weights/weight.bin"),
+            "model_mlmodel_sha256": _sha256_optional(pkg_path / "Data/com.apple.CoreML/model.mlmodel"),
             "n_decisions": len(reqs),
             "avg_q_per_dec": round(float(np.mean([len(r["questions"]) for r in reqs])), 2),
             "sweep": sweep_rows,
