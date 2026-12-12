@@ -741,15 +741,20 @@ public enum SystemOnePremiseBuilder {
         questionText: String,
         maxLines: Int = 2
     ) -> [String] {
-        let keyWords = questionKey
-            .replacingOccurrences(of: ".", with: " ")
-            .replacingOccurrences(of: "_", with: " ")
-        let qToks = tokenSet(questionText).union(tokenSet(keyWords))
-        guard !qToks.isEmpty, maxLines > 0 else { return [] }
+        let lines = focusCandidates(slots: slots, slotNames: ["journey", "facts", "observation", "memory"])
+        return rankFocusLines(lines, queryTokens: questionTokens(key: questionKey, text: questionText), maxLines: maxLines)
+    }
 
-        var scored: [(index: Int, score: Double, line: String)] = []
-        var nextIdx = 0
-        for sname in ["journey", "facts", "observation", "memory"] {
+    /// One retrievable situation line with its content-token set.
+    internal struct FocusCandidate: Sendable {
+        let line: String
+        let tokens: Set<String>
+    }
+
+    /// Splits slot text into retrievable lines once, so a multi-question bundle does not re-tokenize them.
+    internal static func focusCandidates(slots: [String: String], slotNames: [String]) -> [FocusCandidate] {
+        var out: [FocusCandidate] = []
+        for sname in slotNames {
             guard let txt = slots[sname], !txt.isEmpty else { continue }
             for raw in splitPythonLines(txt) {
                 let ln = stripPythonWhitespace(raw)
@@ -757,14 +762,33 @@ public enum SystemOnePremiseBuilder {
                 if ln.unicodeScalars.count < 8 || ln.unicodeScalars.last == ":" {
                     continue
                 }
-                let lt = tokenSet(ln)
-                if lt.isEmpty { continue }
-                let ov = qToks.intersection(lt).count
-                if ov >= 2 {
-                    let score = Double(ov) / sqrt(Double(lt.count) + 2.0)
-                    scored.append((nextIdx, score, ln))
-                    nextIdx += 1
-                }
+                let tokens = tokenSet(ln)
+                if !tokens.isEmpty { out.append(FocusCandidate(line: ln, tokens: tokens)) }
+            }
+        }
+        return out
+    }
+
+    internal static func questionTokens(key: String, text: String) -> Set<String> {
+        tokenSet(text).union(identifierTokens(key))
+    }
+
+    /// Content tokens of an identifier such as `trust_shift` or `goal_status.main`.
+    internal static func identifierTokens(_ id: String) -> Set<String> {
+        tokenSet(id.replacingOccurrences(of: ".", with: " ").replacingOccurrences(of: "_", with: " "))
+    }
+
+    internal static func rankFocusLines(
+        _ candidates: [FocusCandidate],
+        queryTokens qToks: Set<String>,
+        maxLines: Int
+    ) -> [String] {
+        guard !qToks.isEmpty, maxLines > 0 else { return [] }
+        var scored: [(index: Int, score: Double, line: String)] = []
+        for (idx, cand) in candidates.enumerated() {
+            let ov = qToks.intersection(cand.tokens).count
+            if ov >= 2 {
+                scored.append((idx, Double(ov) / sqrt(Double(cand.tokens.count) + 2.0), cand.line))
             }
         }
 
@@ -838,7 +862,7 @@ public enum SystemOnePremiseBuilder {
         return parts.joined(separator: "\n")
     }
 
-    private static func tokenSet(_ text: String) -> Set<String> {
+    internal static func tokenSet(_ text: String) -> Set<String> {
         var out = Set<String>()
         var current = ""
         for scalar in text.lowercased().unicodeScalars {
@@ -895,7 +919,7 @@ public enum SystemOnePremiseBuilder {
     }
 
     /// Exact port of CPython `str.strip()` across all 29 Unicode `str.isspace()` code points (including `\x1c`–`\x1f`).
-    private static func stripPythonWhitespace(_ text: String) -> String {
+    internal static func stripPythonWhitespace(_ text: String) -> String {
         let scalars = Array(text.unicodeScalars)
         var lo = 0
         var hi = scalars.count

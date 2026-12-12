@@ -1,0 +1,255 @@
+import CoreML
+import Foundation
+
+/// Runs one fixed-size batch of encoded single-pass prompts. Abstracted so tests need no model weights.
+internal protocol SinglePassScoringBackend: Sendable {
+    /// Returns, for each prompt, one raw logit per option and the pooled `[CLS]` vector.
+    func score(_ prompts: [SinglePassPrompt]) throws -> [(logits: [Double], pooled: [Double])]
+}
+
+/// Core ML backend for packs written by `system-one/export_coreml_single_pass.py --fixed-batch N`.
+internal final class CoreMLSinglePassBackend: SinglePassScoringBackend, @unchecked Sendable {
+    private let model: MLModel
+    private let batch: Int
+    private let seqLen: Int
+    private let padID: Int32
+
+    init(model: MLModel, batch: Int, seqLen: Int, padID: Int32) {
+        self.model = model
+        self.batch = batch
+        self.seqLen = seqLen
+        self.padID = padID
+    }
+
+    func score(_ prompts: [SinglePassPrompt]) throws -> [(logits: [Double], pooled: [Double])] {
+        precondition(prompts.count <= batch)
+        let maxOptions = SinglePassPromptBuilder.maxOptions
+        let ids = MLShapedArray<Int32>(unsafeUninitializedShape: [batch, seqLen]) { buf, _ in
+            buf.initialize(repeating: padID)
+            for (row, p) in prompts.enumerated() {
+                for (i, id) in p.inputIDs.enumerated() { buf[row * seqLen + i] = id }
+            }
+        }
+        let types = MLShapedArray<Int32>(unsafeUninitializedShape: [batch, seqLen]) { buf, _ in
+            buf.initialize(repeating: 0)
+            for (row, p) in prompts.enumerated() {
+                for (i, t) in p.tokenTypeIDs.enumerated() { buf[row * seqLen + i] = t }
+            }
+        }
+        let mask = MLShapedArray<Float>(unsafeUninitializedShape: [batch, seqLen]) { buf, _ in
+            buf.initialize(repeating: 0)
+            for (row, p) in prompts.enumerated() {
+                for i in p.inputIDs.indices { buf[row * seqLen + i] = 1 }
+            }
+        }
+        let pool = MLShapedArray<Float>(unsafeUninitializedShape: [batch, maxOptions, seqLen]) { buf, _ in
+            buf.initialize(repeating: 0)
+            for (row, p) in prompts.enumerated() {
+                for (k, span) in p.optionSpans.enumerated() {
+                    for i in span { buf[(row * maxOptions + k) * seqLen + i] = 1 / Float(span.count) }
+                }
+            }
+        }
+        let out = try model.prediction(from: MLDictionaryFeatureProvider(dictionary: [
+            "input_ids": MLFeatureValue(shapedArray: ids),
+            "token_type_ids": MLFeatureValue(shapedArray: types),
+            "attention_mask": MLFeatureValue(shapedArray: mask),
+            "opt_pool": MLFeatureValue(shapedArray: pool),
+        ]))
+        guard let logitArray = out.featureValue(for: "logits")?.multiArrayValue,
+              let pooledArray = out.featureValue(for: "pooled")?.multiArrayValue else {
+            throw CoreMLSystemOneError.missingModelOutputs
+        }
+        let logits = try CoreMLPairScoringBackend.readDoubles(from: logitArray, count: batch * maxOptions)
+        let dim = pooledArray.shape.last?.intValue ?? 0
+        let pooled = try CoreMLPairScoringBackend.readDoubles(from: pooledArray, count: batch * dim)
+        return prompts.enumerated().map { row, p in
+            let base = row * maxOptions
+            return (Array(logits[base..<(base + p.optionSpans.count)]), Array(pooled[(row * dim)..<((row + 1) * dim)]))
+        }
+    }
+}
+
+/// Single-pass System One engine (`SinglePassSystemOne`, the `N1` architecture).
+///
+/// Encodes each question with all of its options into one sequence, so a whole decision of up to
+/// ``fixedBatch`` questions is a single Neural Engine dispatch. Larger bundles run in several.
+///
+/// Answers follow the pack's `decode_rule`: Noul and Choice take the top logit, Score takes the median
+/// of the raw-logit distribution, and reported probabilities are temperature-calibrated per primitive.
+public actor CoreMLSinglePassEngine {
+    /// `manifest.json` architecture tag this engine accepts.
+    public static let architecture = "single-pass-bert"
+
+    private struct Manifest: Decodable {
+        let architecture: String
+        let package: String
+        let seqLen: Int
+        let fixedBatch: Int
+        let maxOptions: Int
+        let addCues: Bool
+        let optionFocus: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case architecture, package
+            case seqLen = "seq_len"
+            case fixedBatch = "fixed_batch"
+            case maxOptions = "max_options"
+            case addCues = "add_cues"
+            case optionFocus = "option_focus"
+        }
+    }
+
+    internal struct Calibration: Decodable, Sendable {
+        let calibrated: Bool
+        let tempsByPrim: [String: Double]
+
+        enum CodingKeys: String, CodingKey {
+            case calibrated
+            case tempsByPrim = "temps_by_prim"
+        }
+    }
+
+    public let seqLen: Int
+    public let fixedBatch: Int
+    public let addCues: Bool
+    public let optionFocus: Bool
+    public let modelID: String
+    public let backendName: String
+
+    private let backend: any SinglePassScoringBackend
+    private let tokenizer: WordPieceTokenizer
+    private let escHead: EscalationHeadWeights
+    private let temps: [SystemOnePrimitive: Double]
+
+    public init(packDirectory: URL, computeUnits: MLComputeUnits = .cpuAndNeuralEngine) throws {
+        let manifest = try JSONDecoder().decode(
+            Manifest.self, from: Data(contentsOf: packDirectory.appendingPathComponent("manifest.json")))
+        guard manifest.architecture == Self.architecture else {
+            throw CoreMLSystemOneError.unsupportedPack(reason: "architecture '\(manifest.architecture)'")
+        }
+        guard manifest.fixedBatch >= 1, manifest.maxOptions == SinglePassPromptBuilder.maxOptions else {
+            throw CoreMLSystemOneError.unsupportedPack(
+                reason: "fixed_batch \(manifest.fixedBatch), max_options \(manifest.maxOptions)")
+        }
+        let headData = try Data(contentsOf: packDirectory.appendingPathComponent("esc_head.json"))
+        let tokenizer = try WordPieceTokenizer(vocabURL: packDirectory.appendingPathComponent("vocab.txt"))
+        let packageURL = CoreMLSystemOneEngine.resolvePackageURL(
+            in: packDirectory, manifestPackageName: URL(fileURLWithPath: manifest.package).lastPathComponent)
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = computeUnits
+        let model = try MLModel(
+            contentsOf: CoreMLSystemOneEngine.compiledModelURL(for: packageURL), configuration: configuration)
+
+        try self.init(
+            backend: CoreMLSinglePassBackend(
+                model: model, batch: manifest.fixedBatch, seqLen: manifest.seqLen, padID: tokenizer.padID),
+            tokenizer: tokenizer,
+            escHead: JSONDecoder().decode(EscalationHeadWeights.self, from: headData),
+            calibration: JSONDecoder().decode(Calibration.self, from: headData),
+            seqLen: manifest.seqLen,
+            fixedBatch: manifest.fixedBatch,
+            addCues: manifest.addCues,
+            optionFocus: manifest.optionFocus,
+            modelID: packageURL.deletingPathExtension().lastPathComponent,
+            backendName: CoreMLSystemOneEngine.backendLabel(for: computeUnits)
+        )
+    }
+
+    internal init(
+        backend: any SinglePassScoringBackend,
+        tokenizer: WordPieceTokenizer,
+        escHead: EscalationHeadWeights,
+        calibration: Calibration,
+        seqLen: Int,
+        fixedBatch: Int,
+        addCues: Bool = true,
+        optionFocus: Bool = true,
+        modelID: String = "mock-n1",
+        backendName: String = "mock"
+    ) throws {
+        var temps: [SystemOnePrimitive: Double] = [:]
+        for primitive in [SystemOnePrimitive.noul, .choice, .score] {
+            guard calibration.calibrated, let t = calibration.tempsByPrim[primitive.rawValue], t.isFinite, t > 0 else {
+                throw CoreMLSystemOneError.unsupportedPack(reason: "no calibrated temperature for \(primitive.rawValue)")
+            }
+            temps[primitive] = t
+        }
+        self.backend = backend
+        self.tokenizer = tokenizer
+        self.escHead = escHead
+        self.temps = temps
+        self.seqLen = seqLen
+        self.fixedBatch = fixedBatch
+        self.addCues = addCues
+        self.optionFocus = optionFocus
+        self.modelID = modelID
+        self.backendName = backendName
+    }
+
+    /// Answers every question of one situation.
+    ///
+    /// ``SystemOneDecision/latencyMs`` is the whole call (prompt building, tokenization, inference and
+    /// decoding) divided by the number of questions.
+    public func decideBatch(request: SystemOneRequest) throws -> [SystemOneDecision] {
+        guard !request.questions.isEmpty else { return [] }
+        let started = ProcessInfo.processInfo.systemUptime
+        for q in request.questions where q.premise != nil {
+            throw CoreMLSystemOneError.unsupportedPremiseOverride(key: q.key)
+        }
+        let builder = SinglePassPromptBuilder(
+            tokenizer: tokenizer,
+            observation: request.observation,
+            maxTokens: seqLen,
+            addCues: addCues,
+            optionFocus: optionFocus
+        )
+        let prompts = try request.questions.map(builder.build)
+        var outputs: [(logits: [Double], pooled: [Double])] = []
+        outputs.reserveCapacity(prompts.count)
+        for start in stride(from: 0, to: prompts.count, by: fixedBatch) {
+            outputs += try backend.score(Array(prompts[start..<min(start + fixedBatch, prompts.count)]))
+        }
+
+        let decoded = try zip(request.questions, outputs).map { question, output in
+            guard output.logits.allSatisfy(\.isFinite), output.pooled.allSatisfy(\.isFinite) else {
+                throw CoreMLSystemOneError.nonFiniteOutput(key: question.key)
+            }
+            let ids = try SinglePassPromptBuilder.effectiveOptions(of: question).map(\.id)
+            let raw = Self.softmax(output.logits, temperature: 1)
+            let calibrated = Self.softmax(output.logits, temperature: temps[question.primitive]!)
+            return (
+                key: question.key,
+                choice: ids[Self.answerIndex(rawProbs: raw, primitive: question.primitive)],
+                probs: Dictionary(uniqueKeysWithValues: zip(ids, calibrated)),
+                escalateP: CoreMLSystemOneEngine.computeEscalateP(probs: raw, hCtx: output.pooled, head: escHead)
+            )
+        }
+        let perQuestionMs = (ProcessInfo.processInfo.systemUptime - started) * 1000 / Double(request.questions.count)
+        return decoded.map {
+            SystemOneDecision(
+                key: $0.key, choice: $0.choice, optionProbs: $0.probs, escalateP: $0.escalateP,
+                latencyMs: perQuestionMs, backend: backendName)
+        }
+    }
+
+    /// Index of the top option, or of the distribution median for an ordinal Score.
+    internal static func answerIndex(rawProbs: [Double], primitive: SystemOnePrimitive) -> Int {
+        if primitive == .score {
+            var cumulative = 0.0
+            for (k, p) in rawProbs.enumerated() {
+                cumulative += p
+                if cumulative >= 0.5 - 1e-9 { return k }
+            }
+            return rawProbs.count - 1
+        }
+        return rawProbs.indices.max { rawProbs[$0] < rawProbs[$1] || (rawProbs[$0] == rawProbs[$1] && $0 > $1) }!
+    }
+
+    internal static func softmax(_ logits: [Double], temperature: Double) -> [Double] {
+        let top = logits.max() ?? 0
+        let exps = logits.map { exp(($0 - top) / temperature) }
+        let total = exps.reduce(0, +)
+        return exps.map { $0 / total }
+    }
+}

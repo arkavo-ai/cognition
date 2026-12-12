@@ -9,6 +9,10 @@ public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
     case incompatibleNoulOptions(key: String)
     case missingModelOutputs
     case invalidOutputShape(expected: Int, actual: Int)
+    case tooManyOptions(key: String, count: Int, limit: Int)
+    case unsupportedPack(reason: String)
+    case unsupportedPremiseOverride(key: String)
+    case nonFiniteOutput(key: String)
 
     public var errorDescription: String? {
         switch self {
@@ -22,6 +26,14 @@ public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
             return "Core ML System One output missing scaled_margin or pooled"
         case .invalidOutputShape(let expected, let actual):
             return "Core ML System One output has \(actual) elements, expected at least \(expected)"
+        case .tooManyOptions(let key, let count, let limit):
+            return "Question '\(key)' has \(count) options; this pack supports at most \(limit)"
+        case .unsupportedPack(let reason):
+            return "Unsupported System One pack: \(reason)"
+        case .unsupportedPremiseOverride(let key):
+            return "Question '\(key)' sets a premise override, which single-pass packs do not support"
+        case .nonFiniteOutput(let key):
+            return "Core ML System One returned NaN or infinite values for question '\(key)'"
         }
     }
 }
@@ -37,12 +49,23 @@ public struct SystemOneOption: Sendable, Equatable {
     }
 }
 
+/// Decision primitive. It fixes how option logits become an answer.
+public enum SystemOnePrimitive: String, Sendable, Equatable, Codable {
+    /// Binary yes/no.
+    case noul
+    /// One of several unordered options.
+    case choice
+    /// One of several ordered levels. Options must be listed lowest to highest.
+    case score
+}
+
 /// Question specification for batched whole-situation inference via ``CoreMLSystemOneEngine/decideBatch(premise:questions:)``.
 public struct SystemOneQuestion: Sendable, Equatable {
     public let key: String
     public let questionText: String
     public let options: [SystemOneOption]
-    public let isNoul: Bool
+    public let primitive: SystemOnePrimitive
+    public var isNoul: Bool { primitive == .noul }
     /// Optional caller-supplied per-question premise override (e.g., `Focus:` / `Checks:` text built by
     /// ``SystemOnePremiseBuilder/buildPremise(observation:questionKey:questionText:addCues:slotOrder:)``).
     /// When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)`` uses the shared `premise` argument.
@@ -55,10 +78,26 @@ public struct SystemOneQuestion: Sendable, Equatable {
         isNoul: Bool = false,
         premise: String? = nil
     ) {
+        self.init(
+            key: key,
+            questionText: questionText,
+            options: options,
+            primitive: isNoul ? .noul : .choice,
+            premise: premise
+        )
+    }
+
+    public init(
+        key: String,
+        questionText: String,
+        options: [SystemOneOption],
+        primitive: SystemOnePrimitive,
+        premise: String? = nil
+    ) {
         self.key = key
         self.questionText = questionText
         self.options = options
-        self.isNoul = isNoul
+        self.primitive = primitive
         self.premise = premise
     }
 }
@@ -268,6 +307,9 @@ public actor CoreMLSystemOneEngine {
             }
             if let mb = mObj["max_batch"] as? Int, mb >= 1 {
                 resolvedMaxBatch = mb
+            }
+            if mObj["architecture"] as? String == CoreMLSinglePassEngine.architecture {
+                throw CoreMLSystemOneError.unsupportedPack(reason: "single-pass pack; load it with CoreMLSinglePassEngine")
             }
             if let pkg = mObj["package"] as? String, !pkg.isEmpty {
                 manifestPackageName = URL(fileURLWithPath: pkg).lastPathComponent
@@ -604,7 +646,7 @@ public actor CoreMLSystemOneEngine {
                 key: q.key,
                 questionText: q.questionText,
                 options: q.options,
-                isNoul: q.isNoul,
+                primitive: q.primitive,
                 premise: qPremise
             )
         }
@@ -703,7 +745,7 @@ public actor CoreMLSystemOneEngine {
         return fp16Pkg
     }
 
-    private static func computeEscalateP(
+    internal static func computeEscalateP(
         probs: [Double],
         hCtx: [Double],
         head: EscalationHeadWeights
