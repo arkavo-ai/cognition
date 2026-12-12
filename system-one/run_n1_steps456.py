@@ -133,6 +133,17 @@ def welch(a: list[float], b: list[float]) -> dict[str, Any]:
 # Runs
 # ---------------------------------------------------------------------------
 
+def family_agree(by_key: dict[str, dict[str, float]]) -> dict[str, float]:
+    """Top-1 agreement per question family. `goal_status.<goal>` ids come from a private repo, so they are merged."""
+    hits: dict[str, float] = {}
+    ns: dict[str, int] = {}
+    for key, v in by_key.items():
+        family = key.split(".")[0]
+        hits[family] = hits.get(family, 0.0) + v["agree"] * v["n"]
+        ns[family] = ns.get(family, 0) + v["n"]
+    return {k: round(hits[k] / ns[k], 4) for k in ns}
+
+
 def _record(rdir: pathlib.Path, seed: int) -> dict[str, Any]:
     sj = json.loads((rdir / "summary.json").read_text())
     if sj["select_by"] != "cv_char_select":
@@ -145,7 +156,7 @@ def _record(rdir: pathlib.Path, seed: int) -> dict[str, Any]:
         "trainer_sha256": sj["trainer_sha256"],
         "weights_sha256": RNP._sha256_file(rdir / "best.safetensors"),
         "cv_temps": hq["cv_temp_cal"]["temps"],
-        "key_agree": {k: round(v["agree"], 4) for k, v in hq["by_key"].items()},
+        "key_agree": family_agree(hq["by_key"]),
     }
     for name, (group, key) in METRICS.items():
         rec[name] = round(float((hq[group] if group else hq)[key]), 4)
