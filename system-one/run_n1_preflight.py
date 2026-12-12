@@ -618,12 +618,13 @@ def _build_ensemble_soft_targets(
     max_tokens: int,
     distill_temp: float,
     out_dir: pathlib.Path,
+    runs_root: pathlib.Path = W4_RUNS,
 ) -> pathlib.Path:
     """Compute fixed-T ensemble soft probabilities on the unique training split with provenance-checked caching."""
     tr_reqs = list(RHE.TRAIN_REQS)
     tr_tgts = [E2B / "stage2-train-ergo-dat.targets.jsonl", *RHE.TRAIN_TGTS[1:]]
     teacher_ckpts = {
-        f"s{sd}": _sha256_file(W4_RUNS / f"{teacher_arm}-s{sd}" / "best.safetensors")
+        f"s{sd}": _sha256_file(runs_root / f"{teacher_arm}-s{sd}" / "best.safetensors")
         for sd in seeds
     }
     manifest = {
@@ -645,7 +646,7 @@ def _build_ensemble_soft_targets(
     all_probs = []
     rows_ref = None
     for sd in seeds:
-        rdir = W4_RUNS / f"{teacher_arm}-s{sd}"
+        rdir = runs_root / f"{teacher_arm}-s{sd}"
         model, tok, _ = _load_n1_model(rdir, quant_bits=8)
         if rows_ref is None:
             rows_ref = TSP.load_examples(tr_reqs, tr_tgts, tok, max_tokens=max_tokens, add_cues=True, option_focus=True)
@@ -740,7 +741,7 @@ def cmd_train_suite(args: argparse.Namespace) -> int:
         if "distill_from_arm" in cfg:
             t_arm = cfg["distill_from_arm"]
             soft_path = _build_ensemble_soft_targets(
-                t_arm, args.seeds, cfg["max_tokens"], cfg.get("distill_temp", 2.5), W4_RUNS,
+                t_arm, args.teacher_seeds, cfg["max_tokens"], cfg.get("distill_temp", 2.5), W4_RUNS,
             )
         seed_recs = []
         for sd in args.seeds:
@@ -860,6 +861,8 @@ def main() -> int:
     p3 = sub.add_parser("train-suite")
     p3.add_argument("--arms", nargs="+", required=True, choices=sorted(SPRINT_ARMS.keys()))
     p3.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    p3.add_argument("--teacher-seeds", nargs="+", type=int, default=[0, 1, 2],
+                    help="Teacher ensemble seeds for distilled arms (fixed, so adding student seeds keeps one teacher)")
     p3.add_argument("--with-order-eval", action="store_true")
     p3.add_argument("--summary-out", type=pathlib.Path, required=True)
 

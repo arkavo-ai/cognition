@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import math
 import pathlib
@@ -390,6 +391,40 @@ def evaluate(model: PairwiseNLISystemOne, rows: list[dict], batch: int = 16) -> 
     return out
 
 
+def collect_logits(model: PairwiseNLISystemOne, rows: list[dict], batch: int = 16) -> tuple[np.ndarray, np.ndarray]:
+    """Per-question option logits and targets, in the layout `train_single_pass.fit_cv_temps` expects."""
+    model.eval()
+    logits_all = np.full((len(rows), MAX_OPTIONS), -1e9, dtype=np.float64)
+    tgts_all = np.zeros((len(rows), MAX_OPTIONS), dtype=np.float64)
+    for i in range(0, len(rows), batch):
+        sub = rows[i: i + batch]
+        b = collate_questions(sub)
+        logits, _ = forward_questions(model, b)
+        logits = logits.astype(mx.float32)
+        mx.eval(logits)
+        m_np = np.array(b["omask"], dtype=np.float64)
+        logits_all[i: i + len(sub)] = np.where(m_np > 0, np.array(logits, dtype=np.float64), -1e9)
+        tgts_all[i: i + len(sub)] = np.array(b["target"], dtype=np.float64)
+    model.train()
+    return logits_all, tgts_all
+
+
+def evaluate_cv(model: PairwiseNLISystemOne, rows: list[dict], batch: int = 16) -> dict:
+    """`train_single_pass` scoring (raw + CV temperature-calibrated + character-only) on pairwise logits."""
+    import train_single_pass as TSP  # deferred: train_single_pass imports this module
+
+    logits, tgts = collect_logits(model, rows, batch=batch)
+    m = TSP.score_from_logits(logits, tgts, rows)
+    m["cv_temp_cal"] = TSP.fit_cv_temps(logits, tgts, rows)
+    return m
+
+
+def selection_value(metrics: dict, select_by: str) -> float:
+    if select_by == "raw_select":
+        return metrics["select"]
+    return metrics["cv_temp_cal"]["character_select" if select_by == "cv_char_select" else "select"]
+
+
 def predict(model: PairwiseNLISystemOne, rows: list[dict], name: str, out_path: pathlib.Path, batch: int = 16) -> None:
     model.eval()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -453,6 +488,8 @@ def main() -> int:
                     help="Disable numeric Checks: cues in premises (recorded in summary.json)")
     ap.add_argument("--predict-dev", action="store_true", default=False,
                     help="Opt-in: write character.requests.jsonl dev predictions (disabled by default to enforce character dev freeze)")
+    ap.add_argument("--select-by", choices=["raw_select", "cv_temp_select", "cv_char_select"], default="raw_select",
+                    help="Checkpoint selection metric (raw_select = historical behaviour; cv_char_select = N1 protocol)")
     ap.add_argument("--bench", action="store_true")
     args = ap.parse_args()
 
@@ -617,18 +654,20 @@ def main() -> int:
             if epoch == 0 and step in (5, 50, 150):
                 print(f"  [ep0 step {step}/{steps_per_epoch} | {time.time() - t_ep:.1f}s]", flush=True)
         mx.clear_cache()
-        h = evaluate(model, held_rows)
-        log.append({"epoch": epoch, "heldout": h})
+        h = evaluate(model, held_rows) if args.select_by == "raw_select" else evaluate_cv(model, held_rows)
+        crit = selection_value(h, args.select_by)
+        log.append({"epoch": epoch, "select_criterion": round(crit, 4), "heldout": h})
         print(f"epoch {epoch:2d} ({time.time() - t_ep:.0f}s) | held select {h['select']:.3f} | choice {h['choice_agree']:.3f} ({h['choice_nll']:.3f}) "
               f"noul {h['noul_agree']:.3f} ({h['noul_nll']:.3f}) score {h['score_agree']:.3f} ({h['score_nll']:.3f}) mae {h.get('score_mae', 0):.3f}",
               flush=True)
-        if h["select"] < best:
-            best, best_epoch = h["select"], epoch
+        if crit < best:
+            best, best_epoch = crit, epoch
             model.save_weights(str(args.out / "best.safetensors"))
 
     if best_epoch >= 0:
         model.load_weights(str(args.out / "best.safetensors"))
-    fp32_h = evaluate(model, held_rows)
+    final_eval = evaluate if args.select_by == "raw_select" else evaluate_cv
+    fp32_h = final_eval(model, held_rows)
     short = args.repo.split("/")[-1]
     name = f"system-one:nli-{short}"
     if dev_rows:
@@ -647,7 +686,7 @@ def main() -> int:
         else:
             B.quantize(model.nli, args.quant_bits)
         mx.eval(model.parameters())
-        q_h = evaluate(model, held_rows)
+        q_h = final_eval(model, held_rows)
         qtag = f"int{args.quant_bits}"
         if dev_rows:
             predict(model, dev_rows, f"{name}:{qtag}", args.out / f"dev-predictions-{qtag}.jsonl")
@@ -660,10 +699,11 @@ def main() -> int:
         "model": "pairwise-nli", "repo": args.repo,
         "total_params": total_params, "trainable_params": train_params,
         "quant_bits": args.quant_bits, "quant_size_mib": round(size_mib, 2),
-        "best_epoch": best_epoch, "heldout_select": best, "zeroshot": zs,
+        "best_epoch": best_epoch, "select_by": args.select_by, "heldout_select": best, "zeroshot": zs,
         "heldout": fp32_h, "heldout_quant": q_h,
         "train_rows": len(train_rows), "heldout_rows": len(held_rows), "dev_rows": len(dev_rows),
-        "seconds": round(time.time() - started, 1), "args": {k: str(v) for k, v in vars(args).items()}, "log": log,
+        "seconds": round(time.time() - started, 1), "trainer_sha256": hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),
+        "args": {k: str(v) for k, v in vars(args).items()}, "log": log,
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"DONE {name} ({total_params:,} params, {size_mib:.2f} MiB int{args.quant_bits}, {summary['seconds']} s):")

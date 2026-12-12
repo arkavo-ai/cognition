@@ -545,6 +545,17 @@ def main() -> int:
               and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy())], ok_p, 1.5))
               and _raises(lambda: TSP.load_and_blend_soft_targets([dict(sp_row, target=sp_row["target"].copy()), noul_shuf_row], ok_p, 0.5)))
 
+        check("parse_role_mult / repeat_roles keep the requested role mix and reject mismatches",
+              [r["role"] for r in TSP.repeat_roles([{"role": "character"}, {"role": "guide"}], {"character": 2, "guide": 1})]
+              == ["character", "character", "guide"]
+              and TSP.parse_role_mult(["character=2", "guide=3"]) == {"character": 2, "guide": 3}
+              and _raises(lambda: TSP.parse_role_mult(["character=0"]))
+              and _raises(lambda: TSP.parse_role_mult(["guide=1", "guide=2"]))
+              and _raises(lambda: TSP.repeat_roles([{"role": "character"}], {"guide": 1})))
+    check("train_nli.selection_value reads the requested metric",
+          [TN.selection_value({"select": 1.0, "cv_temp_cal": {"select": 2.0, "character_select": 3.0}}, s)
+           for s in ("raw_select", "cv_temp_select", "cv_char_select")] == [1.0, 2.0, 3.0])
+
     print("PASS" if not failures else f"{len(failures)} FAILED")
     return 1 if failures else 0
 

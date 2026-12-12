@@ -1031,11 +1031,10 @@ struct ArkavoCognitionCoreTests {
         try FileManager.default.createDirectory(at: int8Compiled, withIntermediateDirectories: true)
         // With only int8 .mlmodelc present (no manifest), resolves to int8 .mlmodelc rather than falling back to fp16
         #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: nil).lastPathComponent == "h256_base_int8.mlmodelc")
-        // Newer .mlpackage invalidates older sibling .mlmodelc
-        let oldDate = Date(timeIntervalSince1970: 1_700_000_000)
-        try FileManager.default.setAttributes([.modificationDate: oldDate], ofItemAtPath: int8Compiled.path)
+        // An .mlpackage always wins over a sibling .mlmodelc, even one with a newer date
         let int8Pkg = tmpDir.appendingPathComponent("h256_base_int8.mlpackage")
         try FileManager.default.createDirectory(at: int8Pkg, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: int8Pkg.path)
         #expect(CoreMLSystemOneEngine.resolvePackageURL(in: tmpDir, manifestPackageName: "h256_base_int8.mlpackage").lastPathComponent == "h256_base_int8.mlpackage")
         // Generic fallback discovers non-h256 packs and prefers int8 over fp16 when manifest is absent
         let h384Dir = FileManager.default.temporaryDirectory.appendingPathComponent("arkavo-h384-resolve-\(UUID().uuidString)")

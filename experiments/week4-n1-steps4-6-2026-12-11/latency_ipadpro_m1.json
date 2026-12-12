@@ -1,0 +1,232 @@
+{
+  "launches": [
+    {
+      "configuration": "Release",
+      "machine": "iPad13,10",
+      "os_version": "Version 27.2.1 (Build 24B156)",
+      "packs": [
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 12047.37,
+          "memory_mib": 49.2,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-distill",
+          "prompt_only": {
+            "max_ms": 0.83,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 11.94,
+            "p50_ms": 11.24,
+            "p95_ms": 11.57,
+            "p99_ms": 11.68
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 12001.7,
+          "memory_mib": 46.36,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-shuf",
+          "prompt_only": {
+            "max_ms": 0.82,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 11.8,
+            "p50_ms": 11.28,
+            "p95_ms": 11.54,
+            "p99_ms": 11.69
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 21288.41,
+          "memory_mib": 66.3,
+          "model": "sp_l6_h384_b5_t320_int8",
+          "pack": "minilm384-distill",
+          "prompt_only": {
+            "max_ms": 0.84,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.81
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 22.47,
+            "p50_ms": 18.73,
+            "p95_ms": 19.06,
+            "p99_ms": 19.33
+          }
+        }
+      ]
+    },
+    {
+      "configuration": "Release",
+      "machine": "iPad13,10",
+      "os_version": "Version 27.2.1 (Build 24B156)",
+      "packs": [
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 49.6,
+          "memory_mib": 48.41,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-distill",
+          "prompt_only": {
+            "max_ms": 0.83,
+            "p50_ms": 0.54,
+            "p95_ms": 0.77,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 12.94,
+            "p50_ms": 11.32,
+            "p95_ms": 11.68,
+            "p99_ms": 12.06
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 41.52,
+          "memory_mib": 45.64,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-shuf",
+          "prompt_only": {
+            "max_ms": 0.82,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.81
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 11.86,
+            "p50_ms": 11.37,
+            "p95_ms": 11.69,
+            "p99_ms": 11.77
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 44.76,
+          "memory_mib": 65.36,
+          "model": "sp_l6_h384_b5_t320_int8",
+          "pack": "minilm384-distill",
+          "prompt_only": {
+            "max_ms": 0.82,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 19.18,
+            "p50_ms": 18.7,
+            "p95_ms": 19.02,
+            "p99_ms": 19.11
+          }
+        }
+      ]
+    },
+    {
+      "configuration": "Release",
+      "machine": "iPad13,10",
+      "os_version": "Version 27.2.1 (Build 24B156)",
+      "packs": [
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 48.82,
+          "memory_mib": 50.94,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-distill",
+          "prompt_only": {
+            "max_ms": 0.83,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 12.69,
+            "p50_ms": 11.37,
+            "p95_ms": 11.73,
+            "p99_ms": 12.1
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 41.58,
+          "memory_mib": 48.31,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-shuf",
+          "prompt_only": {
+            "max_ms": 0.83,
+            "p50_ms": 0.54,
+            "p95_ms": 0.77,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 11.81,
+            "p50_ms": 11.33,
+            "p95_ms": 11.68,
+            "p99_ms": 11.78
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 45.19,
+          "memory_mib": 68.03,
+          "model": "sp_l6_h384_b5_t320_int8",
+          "pack": "minilm384-distill",
+          "prompt_only": {
+            "max_ms": 0.83,
+            "p50_ms": 0.54,
+            "p95_ms": 0.76,
+            "p99_ms": 0.82
+          },
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 19.33,
+            "p50_ms": 18.78,
+            "p95_ms": 19.08,
+            "p99_ms": 19.25
+          }
+        }
+      ]
+    }
+  ]
+}

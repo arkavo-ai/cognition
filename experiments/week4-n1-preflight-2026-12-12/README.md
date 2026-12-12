@@ -5,6 +5,11 @@
 > **Dev reads:** **`0` new reads** (`experiments/system-one-2026-12-09/dev-looks.jsonl` stays frozen at `95`; sealed `datasets/e2b-s1/e2b-s1-data/acceptance.jsonl` untouched per R11)
 > **Pre-registration:** [`PREREGISTRATION.md`](PREREGISTRATION.md)
 
+> **Correction, 2026-12-12:** the `shuf` and `shuf_distill` results below were recorded before a review change to the
+> shuffle random stream (`6d93b15`) and do not reproduce from `main`. Three seeds also understated the spread: over 18
+> runs, plain `sp_h256_t320_shuf` averages `0.776` character `cvT_select`, not `0.789`. Use the
+> [Steps 4–6 report](../week4-n1-steps4-6-2026-12-11/README.md) instead.
+
 ---
 
 ## Executive Summary

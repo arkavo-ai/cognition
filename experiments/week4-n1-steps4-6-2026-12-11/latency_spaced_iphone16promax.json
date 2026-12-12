@@ -1,0 +1,295 @@
+{
+  "launches": [
+    {
+      "configuration": "Release",
+      "machine": "iPhone17,2",
+      "os_version": "Version 27.2.1 (Build 24B156)",
+      "packs": [
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 2445.25,
+          "memory_mib": 42.6,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-distill",
+          "prompt_only": {
+            "max_ms": 1.49,
+            "p50_ms": 0.37,
+            "p95_ms": 0.82,
+            "p99_ms": 1.1
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 9.81,
+            "p50_ms": 8.63,
+            "p95_ms": 8.86,
+            "p99_ms": 9.2
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 28.06,
+            "p50_ms": 24.29,
+            "p95_ms": 25.99,
+            "p99_ms": 28.06
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 2206.01,
+          "memory_mib": 39.89,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-shuf",
+          "prompt_only": {
+            "max_ms": 1.56,
+            "p50_ms": 0.37,
+            "p95_ms": 0.81,
+            "p99_ms": 1.1
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 10.03,
+            "p50_ms": 8.6,
+            "p95_ms": 8.78,
+            "p99_ms": 8.94
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 26.76,
+            "p50_ms": 24.09,
+            "p95_ms": 26.18,
+            "p99_ms": 26.76
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 1889.41,
+          "memory_mib": 67.06,
+          "model": "sp_l6_h384_b5_t320_int8",
+          "pack": "minilm384-distill",
+          "prompt_only": {
+            "max_ms": 1.29,
+            "p50_ms": 0.36,
+            "p95_ms": 0.77,
+            "p99_ms": 1.01
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 21.23,
+            "p50_ms": 19.91,
+            "p95_ms": 20.23,
+            "p99_ms": 20.6
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 36.91,
+            "p50_ms": 33.38,
+            "p95_ms": 34.8,
+            "p99_ms": 36.91
+          }
+        }
+      ]
+    },
+    {
+      "configuration": "Release",
+      "machine": "iPhone17,2",
+      "os_version": "Version 27.2.1 (Build 24B156)",
+      "packs": [
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 32.8,
+          "memory_mib": 41.77,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-distill",
+          "prompt_only": {
+            "max_ms": 1.56,
+            "p50_ms": 0.37,
+            "p95_ms": 0.83,
+            "p99_ms": 1.12
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 9.95,
+            "p50_ms": 8.66,
+            "p95_ms": 8.87,
+            "p99_ms": 9.41
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 27.13,
+            "p50_ms": 24.17,
+            "p95_ms": 26.21,
+            "p99_ms": 27.13
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 28.36,
+          "memory_mib": 39.06,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-shuf",
+          "prompt_only": {
+            "max_ms": 1.53,
+            "p50_ms": 0.37,
+            "p95_ms": 0.81,
+            "p99_ms": 1.13
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 9.8,
+            "p50_ms": 8.62,
+            "p95_ms": 8.81,
+            "p99_ms": 8.99
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 27.44,
+            "p50_ms": 23.98,
+            "p95_ms": 25.96,
+            "p99_ms": 27.44
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 29.43,
+          "memory_mib": 66.11,
+          "model": "sp_l6_h384_b5_t320_int8",
+          "pack": "minilm384-distill",
+          "prompt_only": {
+            "max_ms": 1.35,
+            "p50_ms": 0.36,
+            "p95_ms": 0.77,
+            "p99_ms": 1.01
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 20.68,
+            "p50_ms": 19.92,
+            "p95_ms": 20.22,
+            "p99_ms": 20.36
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 35.71,
+            "p50_ms": 33.23,
+            "p95_ms": 34.95,
+            "p99_ms": 35.71
+          }
+        }
+      ]
+    },
+    {
+      "configuration": "Release",
+      "machine": "iPhone17,2",
+      "os_version": "Version 27.2.1 (Build 24B156)",
+      "packs": [
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 33.17,
+          "memory_mib": 41.78,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-distill",
+          "prompt_only": {
+            "max_ms": 1.43,
+            "p50_ms": 0.37,
+            "p95_ms": 0.83,
+            "p99_ms": 1.12
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 9.8,
+            "p50_ms": 8.64,
+            "p95_ms": 8.87,
+            "p99_ms": 9.63
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 27.72,
+            "p50_ms": 24.16,
+            "p95_ms": 26,
+            "p99_ms": 27.72
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 28.08,
+          "memory_mib": 39.05,
+          "model": "sp_l6_h256_b5_t320_int8",
+          "pack": "h256-shuf",
+          "prompt_only": {
+            "max_ms": 1.41,
+            "p50_ms": 0.37,
+            "p95_ms": 0.82,
+            "p99_ms": 1.15
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 9.8,
+            "p50_ms": 8.62,
+            "p95_ms": 8.81,
+            "p99_ms": 8.88
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 26.66,
+            "p50_ms": 24,
+            "p95_ms": 25.76,
+            "p99_ms": 26.66
+          }
+        },
+        {
+          "compute_units": "coreml-ane",
+          "decisions": 382,
+          "load_ms": 40.2,
+          "memory_mib": 66.16,
+          "model": "sp_l6_h384_b5_t320_int8",
+          "pack": "minilm384-distill",
+          "prompt_only": {
+            "max_ms": 1.64,
+            "p50_ms": 0.37,
+            "p95_ms": 0.82,
+            "p99_ms": 1.17
+          },
+          "spaced_decisions": 100,
+          "stalls_over_50ms": 0,
+          "thermal_end": "nominal",
+          "thermal_start": "nominal",
+          "whole_decision": {
+            "max_ms": 22.23,
+            "p50_ms": 19.95,
+            "p95_ms": 21.35,
+            "p99_ms": 21.79
+          },
+          "whole_decision_every_250ms": {
+            "max_ms": 36.93,
+            "p50_ms": 33.34,
+            "p95_ms": 35.23,
+            "p99_ms": 36.93
+          }
+        }
+      ]
+    }
+  ]
+}
