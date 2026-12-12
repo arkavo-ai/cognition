@@ -1,0 +1,30 @@
+# On-device latency bench for single-pass System One packs. See README.md.
+name: SystemOneBench
+options:
+  bundleIdPrefix: com.arkavo
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  ArkavoCognition:
+    path: ../..
+targets:
+  SystemOneBench:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      # Packs and cases.json, staged by run.sh. Never committed.
+      - path: BenchData
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: ArkavoCognition
+        product: ArkavoCognitionCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arkavo.systemonebench
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"

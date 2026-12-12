@@ -39,3 +39,6 @@ apple/Package.resolved
 *.xcodeproj
 *.mlpackage
 *.mlmodelc
+
+# Staged inputs for the iOS bench app (may hold held-out text)
+apple/Apps/SystemOneBench/BenchData/

@@ -110,12 +110,12 @@ public actor CoreMLSinglePassEngine {
         }
     }
 
-    public let seqLen: Int
-    public let fixedBatch: Int
-    public let addCues: Bool
-    public let optionFocus: Bool
-    public let modelID: String
-    public let backendName: String
+    public nonisolated let seqLen: Int
+    public nonisolated let fixedBatch: Int
+    public nonisolated let addCues: Bool
+    public nonisolated let optionFocus: Bool
+    public nonisolated let modelID: String
+    public nonisolated let backendName: String
 
     private let backend: any SinglePassScoringBackend
     private let tokenizer: WordPieceTokenizer
