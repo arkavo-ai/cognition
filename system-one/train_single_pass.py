@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import math
 import pathlib
@@ -590,6 +591,31 @@ def load_and_blend_soft_targets(
     return blended_cnt
 
 
+def parse_role_mult(items: list[str] | None) -> dict[str, int]:
+    """Parse `role=N` pairs for `--role-mult` (N >= 1, no duplicates)."""
+    out: dict[str, int] = {}
+    for it in items or []:
+        role, sep, val = it.partition("=")
+        if not sep or not role or not val.isdigit() or int(val) < 1 or role in out:
+            raise ValueError(f"--role-mult expects unique role=N pairs with N >= 1, got {it!r}")
+        out[role] = int(val)
+    return out
+
+
+def repeat_roles(rows: list[dict], mult: dict[str, int]) -> list[dict]:
+    """Repeat each role's rows by a fixed multiplier; every role present must be named."""
+    by_r: dict[str, list[dict]] = collections.defaultdict(list)
+    for r in rows:
+        by_r[r["role"]].append(r)
+    if set(by_r) != set(mult):
+        raise ValueError(f"--role-mult roles {sorted(mult)} do not match training roles {sorted(by_r)}")
+    out: list[dict] = []
+    for rl, v in sorted(by_r.items()):
+        out.extend(v * mult[rl])
+        print(f"  [role-mult] {rl}: {len(v)} x {mult[rl]} = {len(v) * mult[rl]}", flush=True)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default="microsoft/xtremedistil-l6-h256-uncased")
@@ -626,6 +652,9 @@ def main() -> int:
     ap.add_argument("--freeze-emb", action="store_true")
     ap.add_argument("--balance-roles", action="store_true")
     ap.add_argument("--role-max-mult", type=int, default=3)
+    ap.add_argument("--role-mult", nargs="+", default=None, metavar="ROLE=N",
+                    help="Fixed per-role repeat counts (keeps the role mix constant when one role is subsampled; "
+                         "replaces --balance-roles)")
     ap.add_argument("--bf16", action="store_true")
     ap.add_argument("--quant-bits", type=int, choices=[0, 8, 48], default=8)
     ap.add_argument("--no-cues", dest="add_cues", action="store_false", default=True)
@@ -636,6 +665,8 @@ def main() -> int:
                     help="Opt-in: write character.requests.jsonl predictions (disabled by default to enforce dev freeze)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
+    if args.role_mult and args.balance_roles:
+        ap.error("--role-mult and --balance-roles are mutually exclusive")
 
     mx.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
@@ -673,6 +704,8 @@ def main() -> int:
         print(f"  [soft-blend] blended {blended_cnt}/{len(train_rows)} unique train rows (alpha={alpha:.2f})", flush=True)
 
     unique_train_rows = len(train_rows)
+    if args.role_mult:
+        train_rows = repeat_roles(train_rows, parse_role_mult(args.role_mult))
     if args.balance_roles:
         by_r = collections.defaultdict(list)
         for r in train_rows:
@@ -858,6 +891,7 @@ def main() -> int:
         "heldout_rows": len(held_rows),
         "dev_rows": len(dev_rows),
         "seconds": round(time.time() - started, 1),
+        "trainer_sha256": hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),
         "args": {k: str(v) for k, v in vars(args).items()},
         "log": log,
     }
