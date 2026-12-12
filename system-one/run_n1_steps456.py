@@ -196,7 +196,7 @@ def cmd_ci(args: argparse.Namespace) -> int:
             else:
                 RNP._train_single_run(arm, cfg, sd, rdir, soft_targets=soft)
             rec = _record(rdir, sd)
-            if arm.endswith("_distill"):
+            if arm != PAIRWISE:
                 rec["order_eval"] = RNP._eval_order_single(rdir)
             recs[arm].append(rec)
         _one_trainer(recs[arm], arm)

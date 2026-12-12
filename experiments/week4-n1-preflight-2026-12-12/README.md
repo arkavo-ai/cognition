@@ -5,6 +5,11 @@
 > **Dev reads:** **`0` new reads** (`experiments/system-one-2026-12-09/dev-looks.jsonl` stays frozen at `95`; sealed `datasets/e2b-s1/e2b-s1-data/acceptance.jsonl` untouched per R11)
 > **Pre-registration:** [`PREREGISTRATION.md`](PREREGISTRATION.md)
 
+> **Correction, 2026-12-11:** the `shuf` and `shuf_distill` results below were recorded before a review change to the
+> shuffle random stream (`6d93b15`) and do not reproduce from `main`. Their 3-seed stds also understate the real spread.
+> The [5-seed rerun](../week4-n1-steps4-6-2026-12-11/README.md) replaces them, and `H=256` self-distillation no longer
+> clears the Step 2 threshold there.
+
 ---
 
 ## Executive Summary
