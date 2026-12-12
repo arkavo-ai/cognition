@@ -8,9 +8,10 @@
   - `OnlineIMUSurpriseDetector.swift`: 4×4 spatial-block visual delta + self-calibrating 5-frame noise floor + adaptive IMU ego-motion suppression.
   - `EnvironmentFusion.swift`: Cross-camera `EnvironmentStateFuser` and 5-signal `RealTimeDatasetAnalyzer` (`interesting_clips.jsonl` exporter).
   - `DeterministicPolicyGate.swift`: Pure `Sendable` Policy Gate (§9.2–§9.4) with CryptoKit SHA-256 audit digests outside neural models.
-  - `WordPieceTokenizer.swift`: Zero-dependency pure-Swift BERT WordPiece tokenizer (`vocab.txt`).
+  - `WordPieceTokenizer.swift`: Zero-dependency pure-Swift BERT WordPiece tokenizer (`vocab.txt`), matching Hugging Face on Unicode 8 text. Literal `[SEP]`/`[CLS]` in input text stays plain text.
   - `SystemOnePremiseBuilder.swift`: Pure-Swift port of `train_nli.py`'s `canonical_slots`, `format_numeric_cues` (`Checks:`), and `extract_focus_lines` (`Focus:`) premise builder for exact Python-to-Swift prompt parity.
   - `CoreMLSystemOneEngine.swift`: Native Core ML actor executing pairwise NLI `.mlpackage` packs (`CPU_AND_NE`, ANE batch-4 tiling, `decideBatch(request:)`) + `esc_head.json`.
+  - `CoreMLSinglePassEngine.swift` + `SinglePassPromptBuilder.swift`: engine for single-pass (N1) packs. One fixed-batch Core ML call answers up to 5 questions. Prompts match `train_single_pass.py` token for token. Build observations with `SystemOneObservation.decode(from:)`, because `JSONDecoder` turns `40.0` into `40` and changes the prompt.
   - `CoreMLVJEPAEngine.swift`: Native Core ML actor for Meta V-JEPA 2.1 ViT-B/16 (`T=2, 384×384`) with explicit Vision ANE fallback (`vision-ane-fallback`) when weights are not present.
   - `CoreMLFutureStatePredictor.swift`: Native Core ML actor for `ShiftEquivariantPredictor` (`FutureStatePredictor.mlpackage`, `0.85 MiB`, `0.064 ms p95` on ANE) with pose-invariant `IMUKinematics` and causal world-model surprise telemetry.
   - `LiveSensorHub.swift`: `@MainActor @Observable` multi-camera hub using `Network.framework` `NWBrowser` (`_arkavo-sensor._tcp`) + `NWConnection` WebSockets with latest-frame draining and `0x16` JSON feedback.
