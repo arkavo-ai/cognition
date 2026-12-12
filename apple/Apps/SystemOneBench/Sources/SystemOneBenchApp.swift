@@ -85,6 +85,15 @@ enum Bench {
             _ = try await engine.decideBatch(request: r)
             total.append(milliseconds(clock.now - t))
         }
+        // A game decides now and then, and a call after a pause is slower than a back-to-back one.
+        let spacing = Duration.milliseconds(250)
+        var spaced: [Double] = []
+        for r in requests.prefix(100) {
+            let t = clock.now
+            _ = try await engine.decideBatch(request: r)
+            spaced.append(milliseconds(clock.now - t))
+            try await Task.sleep(until: t + spacing, clock: clock)
+        }
         // Prompt building alone, to show what Swift adds on top of the model.
         let tokenizer = try WordPieceTokenizer(vocabURL: directory.appendingPathComponent("vocab.txt"))
         var prompt: [Double] = []
@@ -97,8 +106,9 @@ enum Bench {
         return [
             "pack": name, "model": engine.modelID, "compute_units": engine.backendName, "load_ms": round2(loadMs),
             "decisions": requests.count, "whole_decision": summary(total),
+            "whole_decision_every_250ms": summary(spaced), "spaced_decisions": spaced.count,
             // Far above any normal decision; probably another process using the Neural Engine.
-            "stalls_over_50ms": total.filter { $0 > 50 }.count, "prompt_only": summary(prompt),
+            "stalls_over_50ms": (total + spaced).filter { $0 > 50 }.count, "prompt_only": summary(prompt),
             "thermal_start": thermalStart, "thermal_end": thermal(), "memory_mib": round2(footprintMiB()),
         ]
     }

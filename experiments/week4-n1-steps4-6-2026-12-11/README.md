@@ -11,7 +11,7 @@ at 95), and `acceptance.jsonl` was not touched. Thresholds are in the
 | --- | --- | --- | --- |
 | 4 | Does more character data still help? | Going from 50% to 100% lowers character `cvT_select` by `0.048` (95% CI `0.038` to `0.059`); needed `≥ 0.01` | **Pass.** Priority 3 spend still waits on `dev-2` |
 | 5 | Is single-pass as good as pairwise `H=256`? | Best arm: calibrated Choice NLL lower by `0.041` (5-role) and `0.032` (character), both CIs below zero | **Pass** for 3 of 4 arms |
-| 6 | Does the Swift port match, and is it fast enough? | Same output as Python on 1,459 of 1,459 questions; `98.7–99.0%` top-1 vs MLX INT8; A18 Pro p95 `8.8 ms` (`H=256`) | **Pass** |
+| 6 | Does the Swift port match, and is it fast enough? | Same output as Python on 1,459 of 1,459 questions; `98.7–99.0%` top-1 vs MLX INT8; A18 Pro p95 `8.8 ms` back-to-back, `26 ms` with pauses (`H=256`) | **Pass** on the warm `20 ms` target; see [latency](#latency-back-to-back-and-with-pauses) |
 
 Two things to know before using these numbers:
 
@@ -109,8 +109,13 @@ compared answer by answer. A Mac mini (M6) was compared and matches exactly.
 Python Core ML scores the same against MLX, so the remaining 1.0–1.3% is not from the Swift port. It combines Core ML
 conversion, backend differences and the rounding of the stored MLX predictions, which were not separated.
 
-Whole-decision p95 in ms, including prompt building and tokenization. `CPU_AND_NE`, 382 real decisions of 2–5 questions,
-range over three launches ([iPhone](latency_iphone16promax.json), [iPad](latency_ipadpro_m1.json)); thermal state nominal.
+### Latency: back-to-back and with pauses
+
+**The first table is the best case.** Each decision starts as soon as the last one ends. A game decides now and then, and
+the second table, measured on 2026-12-12, shows that a decision after a pause is 2 to 3 times slower.
+
+Back-to-back, whole-decision p95 in ms, including prompt building and tokenization. `CPU_AND_NE`, 382 real decisions of
+2–5 questions, range over three launches ([iPhone](latency_iphone16promax.json), [iPad](latency_ipadpro_m1.json)); thermal state nominal.
 
 | Pack | iPhone 16 Pro Max (A18 Pro) | iPad Pro (M1) | Mac (M4 Max) | Mac mini (M6) |
 | --- | :---: | :---: | :---: | :---: |
@@ -123,6 +128,26 @@ game text.
 
 The M6 column is from 2026-12-12, three runs per pack, with screen sharing active. Its answers, probabilities and
 escalation scores are identical to the M4 Max's on all 1,459 questions for every pack.
+
+One decision every 250 ms, p50 / p95 in ms, 100 decisions, median of three launches
+([iPhone](latency_spaced_iphone16promax.json), [iPad](latency_spaced_ipadpro_m1.json)):
+
+| Pack | iPhone 16 Pro Max (A18 Pro) | iPad Pro (M1) |
+| --- | :---: | :---: |
+| `h256-shuf` | `24.0 / 26.0` | `25.2 / 26.9` |
+| `h256-distill` | `24.2 / 26.0` | `25.4 / 27.2` |
+| `minilm384-distill` | `33.3 / 35.0` | `32.5 / 34.1` |
+
+How this compares with the plan's limits (§8.2):
+
+| Limit | `H=256` on iPhone |
+| --- | --- |
+| `≤ 20 ms` per whole decision, warm (the single-pass target) | Met back-to-back (`8.8`), **not met with pauses** (`26`) |
+| `≤ 100 ms` per whole decision at the game's pace (up to 4 a minute) | Likely met; `26` at one every 250 ms. Pauses of 15 s or more were not measured |
+| `≤ 20 ms` per single question | Not measured. A single question runs the same fixed batch of five, so expect about the same as a whole decision |
+
+The M6 shows the same effect (`4.6` back-to-back, `16` with pauses). The cause is not known yet; hardware
+slowing down between calls is the likely one.
 
 - A first pass measured MiniLM at `20.4 ms` on the iPad, over the limit. Profiling showed about 1 ms spent allocating
   input arrays, so the engine now reuses its buffers. Parity was re-run afterwards. The table is after that change.
