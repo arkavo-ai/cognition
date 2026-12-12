@@ -92,6 +92,11 @@ Face on every Unicode 8 character except seven rare-script ones that were later 
 deliberate: a literal `[SEP]` or `[CLS]` inside input text stays plain text in Swift, while the Python tokenizer turns it
 into a control token.
 
+The older pairwise engine uses the same tokenizer. Measured on the M6 with `h256-ergo-da` (local, not committed), the
+change alters 18 of 1,459 questions, all containing Chinese characters, and 2 answers. The largest change in an option
+probability is `0.086`. The new tokens are the ones the model was trained on. Symbols such as `°` and `→` also tokenize
+differently now, but this data has none.
+
 Parity on `stage2-heldout`, measured on the Mac (`parity_*.json`). The iPhone and iPad runs below were timed, not
 compared answer by answer. A Mac mini (M6) was compared and matches exactly.
 
