@@ -113,8 +113,7 @@ def mean_ci(vals: list[float]) -> dict[str, Any]:
     a = np.asarray(vals, dtype=np.float64)
     sd = float(a.std(ddof=1))
     half = t_crit(len(a) - 1) * sd / math.sqrt(len(a))
-    return {"n": len(a), "mean": round(float(a.mean()), 4), "std": round(sd, 4),
-            "ci95": [round(float(a.mean()) - half, 4), round(float(a.mean()) + half, 4)]}
+    return {"n": len(a), "mean": float(a.mean()), "std": sd, "ci95": [float(a.mean()) - half, float(a.mean()) + half]}
 
 
 def welch(a: list[float], b: list[float]) -> dict[str, Any]:
@@ -123,10 +122,19 @@ def welch(a: list[float], b: list[float]) -> dict[str, Any]:
     vx, vy = x.var(ddof=1) / len(x), y.var(ddof=1) / len(y)
     diff, se = float(x.mean() - y.mean()), math.sqrt(vx + vy)
     if se == 0.0:
-        return {"diff": round(diff, 4), "ci95": [round(diff, 4)] * 2, "df": None}
+        return {"diff": diff, "ci95": [diff, diff], "df": None}
     df = (vx + vy) ** 2 / (vx**2 / (len(x) - 1) + vy**2 / (len(y) - 1))
     half = t_crit(df) * se
-    return {"diff": round(diff, 4), "ci95": [round(diff - half, 4), round(diff + half, 4)], "df": round(df, 2)}
+    return {"diff": diff, "ci95": [diff - half, diff + half], "df": df}
+
+
+def tidy(o: Any, key: str = "") -> Any:
+    """Round for the report. Gates are decided on unrounded values, so call this only when writing."""
+    if isinstance(o, dict):
+        return {k: tidy(v, str(k)) for k, v in o.items()}
+    if isinstance(o, list):
+        return [tidy(v, key) for v in o]
+    return round(o, 2 if key == "df" else 4) if isinstance(o, float) else o
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +219,7 @@ def cmd_ci(args: argparse.Namespace) -> int:
                 rec["order_eval"] = RNP._eval_order_single(rdir)
             recs[arm].append(rec)
         _one_trainer(recs[arm], arm)
+    _one_trainer([r for a in CI_ARMS if a != PAIRWISE for r in recs[a]], "single-pass arms")
 
     def vals(arm: str, metric: str) -> list[float]:
         return [r[metric] for r in recs[arm]]
@@ -250,11 +259,12 @@ def cmd_ci(args: argparse.Namespace) -> int:
         "arms": {a: {"summary": {k: mean_ci(vals(a, k)) for k in METRICS}, "seeds": recs[a]} for a in CI_ARMS},
         "step5_gate": gate,
         "distillation_recheck": distill,
-        "minilm_1sigma_recheck": {"h256": h, "minilm384": m, "sigma_used": sigma, "diff": round(m["mean"] - h["mean"], 4),
+        "minilm_1sigma_recheck": {"h256": h, "minilm384": m, "sigma_used": sigma, "diff": m["mean"] - h["mean"],
                                   "pass": m["mean"] - h["mean"] <= sigma},
         "pairwise_raw_select_bf16": raw_sel,
     }
     path = OUT_ROOT / "step5_ci.json"
+    out = tidy(out)
     path.write_text(json.dumps(out, indent=2) + "\n")
     for a in CI_ARMS:
         s = out["arms"][a]["summary"]
@@ -345,8 +355,9 @@ def cmd_curve(args: argparse.Namespace) -> int:
         "runs": {"f025": by_frac[0.25], "f050": by_frac[0.50], "f100": full},
     }
     path = OUT_ROOT / "step4_learning_curve.json"
+    out = tidy(out)
     path.write_text(json.dumps(out, indent=2) + "\n")
-    print(json.dumps({"tests": tests, "kill_rule": out["kill_rule"]}, indent=1))
+    print(json.dumps({"tests": out["tests"], "kill_rule": out["kill_rule"]}, indent=1))
     return 0
 
 
@@ -359,6 +370,8 @@ def main() -> int:
     p = sub.add_parser("curve")
     p.set_defaults(fn=cmd_curve)
     args = ap.parse_args()
+    if args.cmd == "ci" and (len(set(args.seeds)) < 2 or not set(TEACHER_SEEDS) <= set(args.seeds)):
+        ap.error(f"--seeds needs at least two seeds and must include the teacher seeds {TEACHER_SEEDS}")
     RUNS.mkdir(parents=True, exist_ok=True)
     return args.fn(args)
 

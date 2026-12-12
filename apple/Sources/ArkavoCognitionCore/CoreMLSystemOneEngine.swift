@@ -13,6 +13,7 @@ public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
     case unsupportedPack(reason: String)
     case unsupportedPremiseOverride(key: String)
     case nonFiniteOutput(key: String)
+    case undeclaredPrimitive(key: String)
 
     public var errorDescription: String? {
         switch self {
@@ -32,6 +33,8 @@ public enum CoreMLSystemOneError: Error, Equatable, Sendable, LocalizedError {
             return "Unsupported System One pack: \(reason)"
         case .unsupportedPremiseOverride(let key):
             return "Question '\(key)' sets a premise override, which single-pass packs do not support"
+        case .undeclaredPrimitive(let key):
+            return "Question '\(key)' must say whether it is a Choice or a Score: use init(key:questionText:options:primitive:)"
         case .nonFiniteOutput(let key):
             return "Core ML System One returned NaN or infinite values for question '\(key)'"
         }
@@ -66,11 +69,15 @@ public struct SystemOneQuestion: Sendable, Equatable {
     public let options: [SystemOneOption]
     public let primitive: SystemOnePrimitive
     public var isNoul: Bool { primitive == .noul }
+    /// False when the question came from the `isNoul:` initializer, which cannot tell a Score from a Choice.
+    internal let declaresPrimitive: Bool
     /// Optional caller-supplied per-question premise override (e.g., `Focus:` / `Checks:` text built by
     /// ``SystemOnePremiseBuilder/buildPremise(observation:questionKey:questionText:addCues:slotOrder:)``).
     /// When `nil`, ``CoreMLSystemOneEngine/decideBatch(premise:questions:)`` uses the shared `premise` argument.
     public let premise: String?
 
+    /// For ``CoreMLSystemOneEngine`` only, which treats Choice and Score alike. ``CoreMLSinglePassEngine`` decodes
+    /// them differently and rejects a multi-option question built this way.
     public init(
         key: String,
         questionText: String,
@@ -78,13 +85,12 @@ public struct SystemOneQuestion: Sendable, Equatable {
         isNoul: Bool = false,
         premise: String? = nil
     ) {
-        self.init(
-            key: key,
-            questionText: questionText,
-            options: options,
-            primitive: isNoul ? .noul : .choice,
-            premise: premise
-        )
+        self.key = key
+        self.questionText = questionText
+        self.options = options
+        self.primitive = isNoul ? .noul : .choice
+        self.declaresPrimitive = isNoul
+        self.premise = premise
     }
 
     public init(
@@ -98,6 +104,7 @@ public struct SystemOneQuestion: Sendable, Equatable {
         self.questionText = questionText
         self.options = options
         self.primitive = primitive
+        self.declaresPrimitive = true
         self.premise = premise
     }
 }
@@ -144,6 +151,13 @@ internal struct EscalationHeadWeights: Codable, Sendable {
         case escFc1Bias = "esc_fc1_bias"
         case escFc2Weight = "esc_fc2_weight"
         case escFc2Bias = "esc_fc2_bias"
+    }
+
+    /// Whether the layer shapes agree with each other and with an input of `featureCount` values.
+    func accepts(featureCount: Int) -> Bool {
+        !escFc1Weight.isEmpty && escFc1Weight.allSatisfy { $0.count == featureCount }
+            && escFc1Bias.count == escFc1Weight.count
+            && escFc2Weight.count == 1 && escFc2Weight[0].count == escFc1Weight.count && escFc2Bias.count == 1
     }
 }
 
@@ -793,7 +807,10 @@ public actor CoreMLSystemOneEngine {
         0.5 * x * (1.0 + erf(x / sqrt(2.0)))
     }
 
-    /// Compiles `.mlpackage` once into a deterministic cache directory, invalidating if source `.mlpackage` is newer.
+    /// Compiles `.mlpackage` once per content into the cache directory.
+    ///
+    /// The cache key covers the package's path and bytes. Modification dates are not used: a pack replaced by files
+    /// with older dates (`cp -p`, `rsync -a`, `unzip`) must not keep running the previous weights.
     public static func compiledModelURL(for packageURL: URL) throws -> URL {
         if packageURL.pathExtension == "mlmodelc" {
             return packageURL
@@ -803,28 +820,41 @@ public actor CoreMLSystemOneEngine {
             ?? fm.temporaryDirectory
         let cacheDir = cacheRoot.appendingPathComponent("ArkavoCoreMLCache", isDirectory: true)
         try fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
-        let pathDigest = SHA256.hash(data: Data(packageURL.standardizedFileURL.path.utf8))
-            .prefix(8)
-            .map { String(format: "%02x", $0) }
-            .joined()
-        let cached = cacheDir.appendingPathComponent(
-            "\(packageURL.deletingPathExtension().lastPathComponent)-\(pathDigest).mlmodelc"
-        )
+        let prefix = "\(packageURL.deletingPathExtension().lastPathComponent)-"
+            + hexPrefix(SHA256.hash(data: Data(packageURL.standardizedFileURL.path.utf8)))
+        let name = "\(prefix)-\(try packageDigest(of: packageURL)).mlmodelc"
+        let cached = cacheDir.appendingPathComponent(name)
         if fm.fileExists(atPath: cached.path) {
-            let innerModel = packageURL.appendingPathComponent("Data/com.apple.CoreML/model.mlmodel")
-            let srcProbe = fm.fileExists(atPath: innerModel.path) ? innerModel : packageURL
-            let srcDate = (try? fm.attributesOfItem(atPath: srcProbe.path)[.modificationDate] as? Date) ?? .distantFuture
-            let cacheDate = (try? fm.attributesOfItem(atPath: cached.path)[.modificationDate] as? Date) ?? .distantPast
-            if cacheDate >= srcDate {
-                return cached
-            }
-            try? fm.removeItem(at: cached)
+            return cached
         }
         let tempCompiled = try MLModel.compileModel(at: packageURL)
-        if fm.fileExists(atPath: cached.path) {
-            try? fm.removeItem(at: cached)
+        // Drop what an earlier pack at this path compiled to.
+        for old in (try? fm.contentsOfDirectory(atPath: cacheDir.path)) ?? [] where old.hasPrefix(prefix) && old != name {
+            try? fm.removeItem(at: cacheDir.appendingPathComponent(old))
         }
-        try fm.moveItem(at: tempCompiled, to: cached)
+        do {
+            try fm.moveItem(at: tempCompiled, to: cached)
+        } catch where fm.fileExists(atPath: cached.path) {
+            try? fm.removeItem(at: tempCompiled)  // another process compiled the same content first
+        }
         return cached
+    }
+
+    /// Digest of every file in a package: relative path, size and bytes.
+    internal static func packageDigest(of packageURL: URL) throws -> String {
+        let root = packageURL.resolvingSymlinksInPath()
+        var hasher = SHA256()
+        for path in try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() {
+            let file = root.appendingPathComponent(path)
+            guard try file.resourceValues(forKeys: [.isDirectoryKey]).isDirectory != true else { continue }
+            let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
+            hasher.update(data: Data("\(path)\0\(bytes.count)\0".utf8))
+            hasher.update(data: bytes)
+        }
+        return hexPrefix(hasher.finalize())
+    }
+
+    private static func hexPrefix(_ digest: SHA256.Digest) -> String {
+        digest.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 }

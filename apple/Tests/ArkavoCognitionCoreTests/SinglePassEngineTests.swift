@@ -141,7 +141,7 @@ struct SinglePassEngineTests {
     @Test("Bundles larger than the fixed batch run in several dispatches, in order")
     func chunking() async throws {
         let backend = ScriptedBackend((0..<7).map { $0.isMultiple(of: 2) ? [1, 0] : [0, 1] })
-        let questions = (0..<7).map { SystemOneQuestion(key: "q\($0)", questionText: "a", options: Self.ab) }
+        let questions = (0..<7).map { SystemOneQuestion(key: "q\($0)", questionText: "a", options: Self.ab, primitive: .choice) }
         let out = try await engine(backend).decideBatch(request: request(questions))
         #expect(backend.batches == [5, 2])
         #expect(out.map(\.key) == questions.map(\.key))
@@ -157,15 +157,51 @@ struct SinglePassEngineTests {
             } catch { return error as? CoreMLSystemOneError }
         }
         let many = (0..<13).map { SystemOneOption(id: "o\($0)", text: "a") }
-        #expect(await error(.init(key: "k", questionText: "a", options: [])) == .emptyOptions(key: "k"))
-        #expect(await error(.init(key: "k", questionText: "a", options: many)) == .tooManyOptions(key: "k", count: 13, limit: 12))
-        #expect(await error(.init(key: "k", questionText: "a", options: [Self.ab[0], Self.ab[0]])) == .duplicateOptionIDs(key: "k", duplicateID: "a"))
+        #expect(await error(.init(key: "k", questionText: "a", options: [], primitive: .choice)) == .emptyOptions(key: "k"))
+        #expect(await error(.init(key: "k", questionText: "a", options: many, primitive: .choice)) == .tooManyOptions(key: "k", count: 13, limit: 12))
+        #expect(await error(.init(key: "k", questionText: "a", options: [Self.ab[0], Self.ab[0]], primitive: .choice)) == .duplicateOptionIDs(key: "k", duplicateID: "a"))
         #expect(await error(.init(key: "k", questionText: "a", options: Self.ab, primitive: .noul)) == .incompatibleNoulOptions(key: "k"))
-        #expect(await error(.init(key: "k", questionText: "a", options: Self.ab, premise: "x")) == .unsupportedPremiseOverride(key: "k"))
-        #expect(await error(.init(key: "k", questionText: "a", options: Self.ab), logits: [.nan, 0]) == .nonFiniteOutput(key: "k"))
+        #expect(await error(.init(key: "k", questionText: "a", options: Self.ab, primitive: .choice, premise: "x")) == .unsupportedPremiseOverride(key: "k"))
+        #expect(await error(.init(key: "k", questionText: "a", options: Self.ab, primitive: .choice), logits: [.nan, 0]) == .nonFiniteOutput(key: "k"))
+        // The old initializer cannot tell a Score from a Choice, so guessing would decode a Score wrongly.
+        #expect(await error(.init(key: "k", questionText: "a", options: Self.ab)) == .undeclaredPrimitive(key: "k"))
+        #expect(await error(.init(key: "k", questionText: "a", options: [], isNoul: true)) == nil)
         #expect(throws: CoreMLSystemOneError.self) {
             try engine(ScriptedBackend([]), calibration: .init(calibrated: false, tempsByPrim: ["noul": 1, "choice": 1, "score": 1]))
         }
+    }
+
+    @Test("An option without text is shown by its id")
+    func emptyOptionText() throws {
+        let builder = SinglePassPromptBuilder(tokenizer: Self.tokenizer, observation: request([]).observation, maxTokens: 320)
+        func ids(_ text: String) throws -> [Int32] {
+            try builder.build(.init(key: "a", questionText: "a", options: [.init(id: "a_b", text: text), Self.ab[0]], primitive: .choice)).inputIDs
+        }
+        #expect(try ids("") == ids("a b"))
+        #expect(try ids("") != ids("a"))
+    }
+
+    @Test("An escalation head of the wrong width is rejected")
+    func escalationHeadShape() {
+        #expect(Self.head.accepts(featureCount: 5))
+        #expect(!Self.head.accepts(featureCount: 4))
+        #expect(!Self.head.accepts(featureCount: 6))
+    }
+
+    @Test("Replacing a pack with same-size, older files changes its cache key")
+    func packageDigestIgnoresDates() throws {
+        let fm = FileManager.default
+        let package = fm.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).mlpackage")
+        let weights = package.appendingPathComponent("Data/weights/weight.bin")
+        try fm.createDirectory(at: weights.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: package) }
+        try Data("one".utf8).write(to: weights)
+        let first = try CoreMLSystemOneEngine.packageDigest(of: package)
+        try Data("two".utf8).write(to: weights)
+        try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: weights.path)
+        #expect(try CoreMLSystemOneEngine.packageDigest(of: package) != first)
+        try Data("one".utf8).write(to: weights)
+        #expect(try CoreMLSystemOneEngine.packageDigest(of: package) == first)
     }
 
     /// Characters added after Unicode 8 are skipped: the mismatches suggest Hugging Face `tokenizers` uses category

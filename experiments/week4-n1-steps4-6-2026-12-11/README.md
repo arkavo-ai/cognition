@@ -93,7 +93,7 @@ deliberate: a literal `[SEP]` or `[CLS]` inside input text stays plain text in S
 into a control token.
 
 Parity on `stage2-heldout`, measured on the Mac (`parity_*.json`). The iPhone and iPad runs below were timed, not
-compared answer by answer.
+compared answer by answer. A Mac mini (M6) was compared and matches exactly.
 
 | Pack | Prompts identical to Python | Swift vs Python, same pack | Swift vs MLX INT8 top-1 (gate `≥ 98%`) |
 | --- | :---: | :---: | :---: |
@@ -106,11 +106,14 @@ Python Core ML scores the same against MLX, so the remaining 1.0–1.3% comes fr
 Whole-decision p95 in ms, including prompt building and tokenization. `CPU_AND_NE`, 382 real decisions of 2–5 questions,
 range over three launches ([iPhone](latency_iphone16promax.json), [iPad](latency_ipadpro_m1.json)); thermal state nominal.
 
-| Pack | iPhone 16 Pro Max (A18 Pro) | iPad Pro (M1) | Mac (M4 Max) |
-| --- | :---: | :---: | :---: |
-| `h256-shuf` | `8.8` | `11.5–11.7` | `8.1–8.2` |
-| `h256-distill` | `8.8` | `11.6–11.7` | `8.1` |
-| `minilm384-distill` | `20.1–20.3` (over 20 ms) | `19.0–19.1` | `16.1–18.3` |
+| Pack | iPhone 16 Pro Max (A18 Pro) | iPad Pro (M1) | Mac (M4 Max) | Mac mini (M6) |
+| --- | :---: | :---: | :---: | :---: |
+| `h256-shuf` | `8.8` | `11.5–11.7` | `8.1–8.2` | `4.8–4.9` |
+| `h256-distill` | `8.8` | `11.6–11.7` | `8.1` | `4.8–4.9` |
+| `minilm384-distill` | `20.1–20.3` (over 20 ms) | `19.0–19.1` | `16.1–18.3` | `8.4` |
+
+The M6 column is from 2026-12-12, three runs per pack, with screen sharing active. Its answers, probabilities and
+escalation scores are identical to the M4 Max's on all 1,459 questions for every pack.
 
 - A first pass measured MiniLM at `20.4 ms` on the iPad, over the limit. Profiling showed about 1 ms spent allocating
   input arrays, so the engine now reuses its buffers. Parity was re-run afterwards. The table is after that change.

@@ -56,7 +56,10 @@ public struct SinglePassPromptBuilder {
             }
             return [SystemOneOption(id: "yes", text: "Yes"), SystemOneOption(id: "no", text: "No")]
         }
-        let options = question.options
+        // An option without text falls back to its id, as in `options_of` (evaluation/decision_eval/render.py).
+        let options = question.options.map {
+            $0.text.isEmpty ? SystemOneOption(id: $0.id, text: $0.id.replacingOccurrences(of: "_", with: " ")) : $0
+        }
         guard !options.isEmpty else { throw CoreMLSystemOneError.emptyOptions(key: question.key) }
         guard options.count <= maxOptions else {
             throw CoreMLSystemOneError.tooManyOptions(key: question.key, count: options.count, limit: maxOptions)

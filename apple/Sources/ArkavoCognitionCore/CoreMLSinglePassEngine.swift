@@ -41,26 +41,21 @@ internal final class CoreMLSinglePassBackend: SinglePassScoringBackend, @uncheck
     func score(_ prompts: [SinglePassPrompt]) throws -> [(logits: [Double], pooled: [Double])] {
         precondition(prompts.count <= batch)
         let maxOptions = SinglePassPromptBuilder.maxOptions
-        let (batch, seqLen, padID) = (batch, seqLen, padID)
-        // Every buffer is fully rewritten, so nothing carries over from the previous decision. Arrays created with
-        // `MLMultiArray(shape:dataType:)` are contiguous, so strides can be ignored.
-        ids.withUnsafeMutableBufferPointer(ofType: Int32.self) { buf, _ in
-            buf.update(repeating: padID)
+        let (batch, seqLen) = (batch, seqLen)
+        // Every buffer is fully rewritten, so nothing carries over from the previous decision.
+        try Self.rewrite(ids, padding: padID) { buf in
             for (row, p) in prompts.enumerated() { _ = buf[(row * seqLen)...].update(fromContentsOf: p.inputIDs) }
         }
-        types.withUnsafeMutableBufferPointer(ofType: Int32.self) { buf, _ in
-            buf.update(repeating: 0)
+        try Self.rewrite(types, padding: Int32(0)) { buf in
             for (row, p) in prompts.enumerated() { _ = buf[(row * seqLen)...].update(fromContentsOf: p.tokenTypeIDs) }
         }
-        mask.withUnsafeMutableBufferPointer(ofType: Float.self) { buf, _ in
-            buf.update(repeating: 0)
+        try Self.rewrite(mask, padding: Float(0)) { buf in
             for (row, p) in prompts.enumerated() {
                 let start = row * seqLen
                 buf[start..<(start + p.inputIDs.count)].update(repeating: 1)
             }
         }
-        pool.withUnsafeMutableBufferPointer(ofType: Float.self) { buf, _ in
-            buf.update(repeating: 0)
+        try Self.rewrite(pool, padding: Float(0)) { buf in
             for (row, p) in prompts.enumerated() {
                 for (k, span) in p.optionSpans.enumerated() {
                     let start = (row * maxOptions + k) * seqLen
@@ -79,6 +74,22 @@ internal final class CoreMLSinglePassBackend: SinglePassScoringBackend, @uncheck
         return prompts.enumerated().map { row, p in
             let base = row * maxOptions
             return (Array(logits[base..<(base + p.optionSpans.count)]), Array(pooled[(row * dim)..<((row + 1) * dim)]))
+        }
+    }
+
+    /// Fills a whole buffer with `padding`, then lets `body` write into it. Core ML may hand back a buffer with a
+    /// different layout, so this throws unless rows are contiguous.
+    private static func rewrite<T: MLShapedArrayScalar>(
+        _ array: MLMultiArray, padding: T, _ body: (UnsafeMutableBufferPointer<T>) -> Void
+    ) throws {
+        var contiguous = [Int](repeating: 1, count: array.shape.count)
+        for i in contiguous.indices.dropLast().reversed() { contiguous[i] = contiguous[i + 1] * array.shape[i + 1].intValue }
+        try array.withUnsafeMutableBufferPointer(ofType: T.self) { buf, strides in
+            guard strides == contiguous else {
+                throw CoreMLSystemOneError.unsupportedPack(reason: "input buffer strides \(strides), expected \(contiguous)")
+            }
+            buf.update(repeating: padding)
+            body(buf)
         }
     }
 }
@@ -210,6 +221,9 @@ public actor CoreMLSinglePassEngine {
         for q in request.questions where q.premise != nil {
             throw CoreMLSystemOneError.unsupportedPremiseOverride(key: q.key)
         }
+        for q in request.questions where !q.declaresPrimitive {
+            throw CoreMLSystemOneError.undeclaredPrimitive(key: q.key)
+        }
         let builder = SinglePassPromptBuilder(
             tokenizer: tokenizer,
             observation: request.observation,
@@ -227,6 +241,9 @@ public actor CoreMLSinglePassEngine {
         let decoded = try zip(request.questions, outputs).map { question, output in
             guard output.logits.allSatisfy(\.isFinite), output.pooled.allSatisfy(\.isFinite) else {
                 throw CoreMLSystemOneError.nonFiniteOutput(key: question.key)
+            }
+            guard escHead.accepts(featureCount: 3 + output.pooled.count) else {
+                throw CoreMLSystemOneError.unsupportedPack(reason: "esc_head.json does not fit \(output.pooled.count) pooled values")
             }
             let ids = try SinglePassPromptBuilder.effectiveOptions(of: question).map(\.id)
             let raw = Self.softmax(output.logits, temperature: 1)
