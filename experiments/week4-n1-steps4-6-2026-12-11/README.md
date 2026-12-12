@@ -101,7 +101,8 @@ compared answer by answer. A Mac mini (M6) was compared and matches exactly.
 | `h256-distill` | 1,459 / 1,459 | 100% | `98.77%` |
 | `minilm384-distill` | 1,459 / 1,459 | 100% | `98.97%` |
 
-Python Core ML scores the same against MLX, so the remaining 1.0–1.3% comes from Core ML conversion, not the port.
+Python Core ML scores the same against MLX, so the remaining 1.0–1.3% is not from the Swift port. It combines Core ML
+conversion, backend differences and the rounding of the stored MLX predictions, which were not separated.
 
 Whole-decision p95 in ms, including prompt building and tokenization. `CPU_AND_NE`, 382 real decisions of 2–5 questions,
 range over three launches ([iPhone](latency_iphone16promax.json), [iPad](latency_ipadpro_m1.json)); thermal state nominal.
@@ -111,6 +112,9 @@ range over three launches ([iPhone](latency_iphone16promax.json), [iPad](latency
 | `h256-shuf` | `8.8` | `11.5–11.7` | `8.1–8.2` | `4.8–4.9` |
 | `h256-distill` | `8.8` | `11.6–11.7` | `8.1` | `4.8–4.9` |
 | `minilm384-distill` | `20.1–20.3` (over 20 ms) | `19.0–19.1` | `16.1–18.3` | `8.4` |
+
+The Mac columns and the M6 comparison are local measurements. Their raw files are not committed because they contain
+game text.
 
 The M6 column is from 2026-12-12, three runs per pack, with screen sharing active. Its answers, probabilities and
 escalation scores are identical to the M4 Max's on all 1,459 questions for every pack.
@@ -129,7 +133,7 @@ Source: [`shuffle_stream_check.json`](shuffle_stream_check.json). Post hoc, not 
 
 `6d93b15`, the review commit in PR #19, moved option shuffling to its own random stream after the Week-4 runs were
 recorded. On `main`, seed 0 of `sp_h256_t320_shuf` gives character `cvT_select` `0.7668`; the record says `0.7862`.
-Reverting that one line reproduces the record at every checkpoint.
+Reverting that one line reproduced the record at every checkpoint in a local run; the JSON holds only the selected epochs.
 
 The arm mean also moved, from `0.7885` (3 seeds) to `0.7700` (5 seeds), with no overlap. Ten more runs tested whether the
 new stream itself causes that:

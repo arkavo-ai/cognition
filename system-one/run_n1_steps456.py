@@ -263,7 +263,8 @@ def cmd_ci(args: argparse.Namespace) -> int:
                                   "pass": m["mean"] - h["mean"] <= sigma},
         "pairwise_raw_select_bf16": raw_sel,
     }
-    path = OUT_ROOT / "step5_ci.json"
+    registered = sorted(args.seeds) == [0, 1, 2, 3, 4]  # ADDENDUM.md; any other choice gets its own file
+    path = OUT_ROOT / ("step5_ci.json" if registered else f"step5_ci_seeds{'-'.join(map(str, sorted(args.seeds)))}.json")
     out = tidy(out)
     path.write_text(json.dumps(out, indent=2) + "\n")
     for a in CI_ARMS:

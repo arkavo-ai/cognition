@@ -32,6 +32,7 @@ REPO = "microsoft/xtremedistil-l6-h256-uncased"
 FIXTURE = ROOT / "apple/Tests/ArkavoCognitionCoreTests/Fixtures/single_pass_golden.json"
 ROLES = ("business", "guardian", "guide", "companion")
 HELD_REQ = ROOT / "datasets/e2b-s1/stage2-heldout.requests.jsonl"
+TARGETS = ROOT / "datasets/e2b-s1/stage2-heldout-ergo-dat.targets.jsonl"
 
 
 def _snapshot() -> pathlib.Path:
@@ -159,7 +160,12 @@ def cmd_compare(args: argparse.Namespace) -> int:
     swift = {(r["request_id"], r["key"]): r for r in json.loads(args.swift.read_text())["rows"]}
     run_dir = pathlib.Path(manifest["source_run"])
     mlx = {(r["request_id"], r["key"]): r for r in _read(run_dir / "heldout-predictions-int8.jsonl") if "header" not in r}
-    # The MLX file covers all five held-out roles and only questions with an eligible target.
+    # The MLX file covers all five held-out roles and only questions with an eligible target. Anything else missing
+    # would shrink the denominator of the 98% gate, so it is an error.
+    eligible = {(r["request_id"], t["key"]) for r in _read(args.targets) for t in r.get("targets", []) if t["eligible"]}
+    cases = {(r["request_id"], q["key"]) for r in json.loads(args.cases.read_text())["requests"] for q in r["questions"]}
+    if missing := (cases & eligible) - mlx.keys():
+        raise ValueError(f"{len(missing)} eligible questions have no MLX prediction")
     n = same_core = same_choice = exact = n_mlx = same_mlx = same_py_mlx = 0
     prob_diff, esc_diff = [], []
     for r in json.loads(args.cases.read_text())["requests"]:
@@ -213,6 +219,7 @@ def main() -> int:
     p = sub.add_parser("compare")
     for flag in ("--pack", "--cases", "--swift", "--out"):
         p.add_argument(flag, type=pathlib.Path, required=True)
+    p.add_argument("--targets", type=pathlib.Path, default=TARGETS)
     p.set_defaults(fn=cmd_compare)
     args = ap.parse_args()
     return args.fn(args)
