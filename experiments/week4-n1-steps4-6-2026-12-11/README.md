@@ -124,8 +124,11 @@ escalation scores are identical to the M4 Max's on all 1,459 questions for every
 - MiniLM stays excluded on iPhone. On iPad it has under 1 ms to spare.
 - **Neural Engine contention is a shipping risk.** In two early dry runs with the Week-3 pack, right after installing on
   the iPhone, decisions stalled for about 390 ms roughly every ten decisions (p95 `390 ms` and `42 ms`). Later launches
-  had no stalls. The cause was not identified; another process using the Neural Engine is the likely one. The app needs a
-  deadline and a fallback.
+  had no stalls. The process responsible was not identified. The app needs a deadline and a fallback.
+- **The pattern was reproduced on the M6** (2026-12-12, one run per case, not committed). A second process running a
+  synthetic 280 ms Neural Engine model caused isolated 282 ms stalls about every 13 decisions. Small models, model
+  compilation, GPU load and CPU load in another process did not. This suggests that a decision waits for whatever
+  prediction is already running, so stalls can repeat for as long as the other process keeps going.
 
 ## Shuffle-stream check
 
