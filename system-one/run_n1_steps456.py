@@ -370,8 +370,8 @@ def main() -> int:
     p = sub.add_parser("curve")
     p.set_defaults(fn=cmd_curve)
     args = ap.parse_args()
-    if args.cmd == "ci" and (len(set(args.seeds)) < 2 or not set(TEACHER_SEEDS) <= set(args.seeds)):
-        ap.error(f"--seeds needs at least two seeds and must include the teacher seeds {TEACHER_SEEDS}")
+    if args.cmd == "ci" and (len(set(args.seeds)) != len(args.seeds) or not set(TEACHER_SEEDS) <= set(args.seeds)):
+        ap.error(f"--seeds must not repeat and must include the teacher seeds {TEACHER_SEEDS}")
     RUNS.mkdir(parents=True, exist_ok=True)
     return args.fn(args)
 

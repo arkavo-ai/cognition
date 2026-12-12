@@ -188,6 +188,28 @@ struct SinglePassEngineTests {
         #expect(!Self.head.accepts(featureCount: 6))
     }
 
+    @Test("Cache pruning removes only old entries of the same pack")
+    func cachePruning() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: dir) }
+        for (name, age) in [("p-1-old.mlmodelc", 90_000.0), ("p-1-recent.mlmodelc", 60), ("p-2-old.mlmodelc", 90_000)] {
+            let entry = dir.appendingPathComponent(name)
+            try fm.createDirectory(at: entry, withIntermediateDirectories: true)
+            try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -age)], ofItemAtPath: entry.path)
+        }
+        CoreMLSystemOneEngine.pruneCompiledModels(in: dir, prefix: "p-1", unusedSince: Date(timeIntervalSinceNow: -86_400))
+        #expect(try fm.contentsOfDirectory(atPath: dir.path).sorted() == ["p-1-recent.mlmodelc", "p-2-old.mlmodelc"])
+    }
+
+    @Test("Questions compare by content, not by initializer")
+    func questionEquality() {
+        #expect(SystemOneQuestion(key: "k", questionText: "a", options: Self.ab)
+            == SystemOneQuestion(key: "k", questionText: "a", options: Self.ab, primitive: .choice))
+        #expect(SystemOneQuestion(key: "k", questionText: "a", options: Self.ab)
+            != SystemOneQuestion(key: "k", questionText: "a", options: Self.ab, primitive: .score))
+    }
+
     @Test("Replacing a pack with same-size, older files changes its cache key")
     func packageDigestIgnoresDates() throws {
         let fm = FileManager.default

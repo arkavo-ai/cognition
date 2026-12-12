@@ -107,6 +107,12 @@ public struct SystemOneQuestion: Sendable, Equatable {
         self.declaresPrimitive = true
         self.premise = premise
     }
+
+    /// Compares what the question asks, not which initializer made it.
+    public static func == (a: Self, b: Self) -> Bool {
+        a.key == b.key && a.questionText == b.questionText && a.options == b.options
+            && a.primitive == b.primitive && a.premise == b.premise
+    }
 }
 
 /// Planned ANE dispatch slice for ``CoreMLSystemOneEngine/tilePlan(pairCount:tileSize:padPartialTiles:padBatch3To4:)``.
@@ -707,23 +713,14 @@ public actor CoreMLSystemOneEngine {
         }
     }
 
-    /// Resolves the model package URL, preferring a fresh pre-compiled `.mlmodelc` sibling (e.g.
-    /// inside an iOS/macOS app bundle) only when it is not stale relative to the `.mlpackage`.
+    /// Resolves the model package URL. A compiled `.mlmodelc` is used only when its `.mlpackage` is absent (as in an
+    /// app bundle): with both present nothing proves they match, and dates do not survive every copy.
     internal static func resolvePackageURL(in packDirectory: URL, manifestPackageName: String?) -> URL {
         let fm = FileManager.default
         func pickFresh(_ pkgURL: URL) -> URL? {
             let compiled = pkgURL.deletingPathExtension().appendingPathExtension("mlmodelc")
-            let hasPkg = fm.fileExists(atPath: pkgURL.path)
-            let hasCompiled = fm.fileExists(atPath: compiled.path)
-            if hasCompiled && !hasPkg { return compiled }
-            if hasCompiled && hasPkg {
-                let innerModel = pkgURL.appendingPathComponent("Data/com.apple.CoreML/model.mlmodel")
-                let srcProbe = fm.fileExists(atPath: innerModel.path) ? innerModel : pkgURL
-                let srcDate = (try? fm.attributesOfItem(atPath: srcProbe.path)[.modificationDate] as? Date) ?? .distantFuture
-                let compDate = (try? fm.attributesOfItem(atPath: compiled.path)[.modificationDate] as? Date) ?? .distantPast
-                return compDate >= srcDate ? compiled : pkgURL
-            }
-            return hasPkg ? pkgURL : nil
+            if fm.fileExists(atPath: pkgURL.path) { return pkgURL }
+            return fm.fileExists(atPath: compiled.path) ? compiled : nil
         }
 
         if let pkgName = manifestPackageName {
@@ -822,22 +819,42 @@ public actor CoreMLSystemOneEngine {
         try fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
         let prefix = "\(packageURL.deletingPathExtension().lastPathComponent)-"
             + hexPrefix(SHA256.hash(data: Data(packageURL.standardizedFileURL.path.utf8)))
-        let name = "\(prefix)-\(try packageDigest(of: packageURL)).mlmodelc"
-        let cached = cacheDir.appendingPathComponent(name)
-        if fm.fileExists(atPath: cached.path) {
+        var digest = try packageDigest(of: packageURL)
+        for _ in 0..<3 {
+            let cached = cacheDir.appendingPathComponent("\(prefix)-\(digest).mlmodelc")
+            if fm.fileExists(atPath: cached.path) {
+                try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: cached.path)  // last use, for pruning
+                return cached
+            }
+            let compiled = try MLModel.compileModel(at: packageURL)
+            let after = try packageDigest(of: packageURL)
+            guard after == digest else {
+                // The package was replaced while it compiled, so the result may belong to either version.
+                try? fm.removeItem(at: compiled)
+                digest = after
+                continue
+            }
+            pruneCompiledModels(in: cacheDir, prefix: prefix, unusedSince: Date(timeIntervalSinceNow: -86_400))
+            do {
+                try fm.moveItem(at: compiled, to: cached)
+            } catch where fm.fileExists(atPath: cached.path) {
+                try? fm.removeItem(at: compiled)  // another process compiled the same content first
+            }
             return cached
         }
-        let tempCompiled = try MLModel.compileModel(at: packageURL)
-        // Drop what an earlier pack at this path compiled to.
-        for old in (try? fm.contentsOfDirectory(atPath: cacheDir.path)) ?? [] where old.hasPrefix(prefix) && old != name {
-            try? fm.removeItem(at: cacheDir.appendingPathComponent(old))
+        throw CoreMLSystemOneError.unsupportedPack(reason: "\(packageURL.lastPathComponent) kept changing while it compiled")
+    }
+
+    /// Removes what earlier packs at the same path compiled to. Recently used entries stay: deleting one while
+    /// another process loads it can crash that process inside Core ML.
+    internal static func pruneCompiledModels(in cacheDir: URL, prefix: String, unusedSince cutoff: Date) {
+        let fm = FileManager.default
+        for name in (try? fm.contentsOfDirectory(atPath: cacheDir.path)) ?? [] where name.hasPrefix(prefix) {
+            let entry = cacheDir.appendingPathComponent(name)
+            if let used = try? fm.attributesOfItem(atPath: entry.path)[.modificationDate] as? Date, used < cutoff {
+                try? fm.removeItem(at: entry)
+            }
         }
-        do {
-            try fm.moveItem(at: tempCompiled, to: cached)
-        } catch where fm.fileExists(atPath: cached.path) {
-            try? fm.removeItem(at: tempCompiled)  // another process compiled the same content first
-        }
-        return cached
     }
 
     /// Digest of every file in a package: relative path, size and bytes.
