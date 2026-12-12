@@ -168,7 +168,8 @@ struct SinglePassEngineTests {
         }
     }
 
-    /// Hugging Face `tokenizers` ships Unicode 8 category tables, so later characters may differ.
+    /// Characters added after Unicode 8 are skipped: the mismatches suggest Hugging Face `tokenizers` uses category
+    /// tables from about that version.
     /// Inputs: `ARKAVO_HF_SCALARS` (one `codepoint id id...` line per Unicode scalar) and `ARKAVO_VOCAB_TXT`.
     @Test("Tokenizer matches Hugging Face on every Unicode 8 scalar",
           .enabled(if: ProcessInfo.processInfo.environment["ARKAVO_HF_SCALARS"] != nil))

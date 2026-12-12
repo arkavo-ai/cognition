@@ -1,0 +1,416 @@
+{
+ "note": "Post hoc check, plain sp_h256_t320_shuf only. Only the generator that supplies option permutations differs. Distilled and pairwise arms are the five main-stream runs.",
+ "runs": {
+  "shared_rng (Week-4 code)": [
+   {
+    "seed": 0,
+    "char_cvT_select": 0.7862,
+    "cvT_select": 0.7059,
+    "cvT_choice_nll": 0.882,
+    "char_cvT_choice_nll": 0.9859,
+    "char_choice_agree": 0.6322
+   },
+   {
+    "seed": 1,
+    "char_cvT_select": 0.7905,
+    "cvT_select": 0.6892,
+    "cvT_choice_nll": 0.8929,
+    "char_cvT_choice_nll": 1.0069,
+    "char_choice_agree": 0.6507
+   },
+   {
+    "seed": 2,
+    "char_cvT_select": 0.7887,
+    "cvT_select": 0.7033,
+    "cvT_choice_nll": 0.8597,
+    "char_cvT_choice_nll": 0.9769,
+    "char_choice_agree": 0.6482
+   },
+   {
+    "seed": 3,
+    "char_cvT_select": 0.7732,
+    "cvT_select": 0.6809,
+    "cvT_choice_nll": 0.8506,
+    "char_cvT_choice_nll": 0.9538,
+    "char_choice_agree": 0.6359
+   },
+   {
+    "seed": 4,
+    "char_cvT_select": 0.7807,
+    "cvT_select": 0.6957,
+    "cvT_choice_nll": 0.8663,
+    "char_cvT_choice_nll": 0.9679,
+    "char_choice_agree": 0.6581
+   },
+   {
+    "seed": 5,
+    "char_cvT_select": 0.7584,
+    "cvT_select": 0.6785,
+    "cvT_choice_nll": 0.8535,
+    "char_cvT_choice_nll": 0.9678,
+    "char_choice_agree": 0.6568
+   },
+   {
+    "seed": 6,
+    "char_cvT_select": 0.7801,
+    "cvT_select": 0.6981,
+    "cvT_choice_nll": 0.8519,
+    "char_cvT_choice_nll": 0.9611,
+    "char_choice_agree": 0.6531
+   },
+   {
+    "seed": 7,
+    "char_cvT_select": 0.7681,
+    "cvT_select": 0.6708,
+    "cvT_choice_nll": 0.8522,
+    "char_cvT_choice_nll": 0.9576,
+    "char_choice_agree": 0.6642
+   }
+  ],
+  "seed+100003 (main)": [
+   {
+    "seed": 0,
+    "char_cvT_select": 0.7668,
+    "cvT_select": 0.6752,
+    "cvT_choice_nll": 0.8309,
+    "char_cvT_choice_nll": 0.9378,
+    "char_choice_agree": 0.6617
+   },
+   {
+    "seed": 1,
+    "char_cvT_select": 0.7722,
+    "cvT_select": 0.697,
+    "cvT_choice_nll": 0.8535,
+    "char_cvT_choice_nll": 0.9513,
+    "char_choice_agree": 0.6507
+   },
+   {
+    "seed": 2,
+    "char_cvT_select": 0.7731,
+    "cvT_select": 0.6793,
+    "cvT_choice_nll": 0.8575,
+    "char_cvT_choice_nll": 0.9668,
+    "char_choice_agree": 0.6581
+   },
+   {
+    "seed": 3,
+    "char_cvT_select": 0.7634,
+    "cvT_select": 0.6853,
+    "cvT_choice_nll": 0.8471,
+    "char_cvT_choice_nll": 0.9509,
+    "char_choice_agree": 0.6593
+   },
+   {
+    "seed": 4,
+    "char_cvT_select": 0.7744,
+    "cvT_select": 0.6827,
+    "cvT_choice_nll": 0.8525,
+    "char_cvT_choice_nll": 0.9601,
+    "char_choice_agree": 0.6531
+   }
+  ],
+  "seed+900001": [
+   {
+    "seed": 0,
+    "char_cvT_select": 0.7667,
+    "cvT_select": 0.6813,
+    "cvT_choice_nll": 0.8615,
+    "char_cvT_choice_nll": 0.9594,
+    "char_choice_agree": 0.6421
+   },
+   {
+    "seed": 1,
+    "char_cvT_select": 0.789,
+    "cvT_select": 0.7042,
+    "cvT_choice_nll": 0.8657,
+    "char_cvT_choice_nll": 0.9762,
+    "char_choice_agree": 0.6359
+   },
+   {
+    "seed": 2,
+    "char_cvT_select": 0.7889,
+    "cvT_select": 0.6981,
+    "cvT_choice_nll": 0.8529,
+    "char_cvT_choice_nll": 0.9626,
+    "char_choice_agree": 0.6359
+   },
+   {
+    "seed": 3,
+    "char_cvT_select": 0.7751,
+    "cvT_select": 0.6913,
+    "cvT_choice_nll": 0.8485,
+    "char_cvT_choice_nll": 0.9545,
+    "char_choice_agree": 0.6335
+   },
+   {
+    "seed": 4,
+    "char_cvT_select": 0.775,
+    "cvT_select": 0.6879,
+    "cvT_choice_nll": 0.8752,
+    "char_cvT_choice_nll": 0.9837,
+    "char_choice_agree": 0.6507
+   }
+  ]
+ },
+ "one_way_anova_p": {
+  "char_cvT_select": 0.255,
+  "cvT_select": 0.423,
+  "cvT_choice_nll": 0.151,
+  "char_cvT_choice_nll": 0.107,
+  "char_choice_agree": 0.023
+ },
+ "pools": {
+  "shared_rng (Week-4 code)": {
+   "n": 8,
+   "mean": {
+    "char_cvT_select": 0.7782,
+    "cvT_select": 0.6903,
+    "cvT_choice_nll": 0.8636,
+    "char_cvT_choice_nll": 0.9722,
+    "char_choice_agree": 0.6499
+   },
+   "std": {
+    "char_cvT_select": 0.011,
+    "cvT_select": 0.0126,
+    "cvT_choice_nll": 0.0158,
+    "char_cvT_choice_nll": 0.0174,
+    "char_choice_agree": 0.011
+   },
+   "distill_cvT_gain": {
+    "diff": 0.0236,
+    "ci95": [
+     0.0119,
+     0.0352
+    ],
+    "p": 0.001
+   },
+   "distill_char_choice_gain": {
+    "diff": 0.0148,
+    "ci95": [
+     -0.0005,
+     0.0301
+    ],
+    "p": 0.057
+   },
+   "choice_nll_minus_pairwise": {
+    "diff": -0.0014,
+    "ci95": [
+     -0.0232,
+     0.0203
+    ],
+    "p": 0.882
+   },
+   "char_choice_nll_minus_pairwise": {
+    "diff": 0.0057,
+    "ci95": [
+     -0.0149,
+     0.0263
+    ],
+    "p": 0.55
+   }
+  },
+  "seed+100003 (main)": {
+   "n": 5,
+   "mean": {
+    "char_cvT_select": 0.77,
+    "cvT_select": 0.6839,
+    "cvT_choice_nll": 0.8483,
+    "char_cvT_choice_nll": 0.9534,
+    "char_choice_agree": 0.6566
+   },
+   "std": {
+    "char_cvT_select": 0.0047,
+    "cvT_select": 0.0082,
+    "cvT_choice_nll": 0.0104,
+    "char_cvT_choice_nll": 0.0109,
+    "char_choice_agree": 0.0046
+   },
+   "distill_cvT_gain": {
+    "diff": 0.0172,
+    "ci95": [
+     0.0063,
+     0.028
+    ],
+    "p": 0.007
+   },
+   "distill_char_choice_gain": {
+    "diff": 0.0081,
+    "ci95": [
+     -0.0066,
+     0.0228
+    ],
+    "p": 0.217
+   },
+   "choice_nll_minus_pairwise": {
+    "diff": -0.0168,
+    "ci95": [
+     -0.0381,
+     0.0046
+    ],
+    "p": 0.104
+   },
+   "char_choice_nll_minus_pairwise": {
+    "diff": -0.0132,
+    "ci95": [
+     -0.0329,
+     0.0066
+    ],
+    "p": 0.159
+   }
+  },
+  "seed+900001": {
+   "n": 5,
+   "mean": {
+    "char_cvT_select": 0.7789,
+    "cvT_select": 0.6926,
+    "cvT_choice_nll": 0.8608,
+    "char_cvT_choice_nll": 0.9673,
+    "char_choice_agree": 0.6396
+   },
+   "std": {
+    "char_cvT_select": 0.0098,
+    "cvT_select": 0.0089,
+    "cvT_choice_nll": 0.0106,
+    "char_cvT_choice_nll": 0.0122,
+    "char_choice_agree": 0.007
+   },
+   "distill_cvT_gain": {
+    "diff": 0.0258,
+    "ci95": [
+     0.0143,
+     0.0373
+    ],
+    "p": 0.001
+   },
+   "distill_char_choice_gain": {
+    "diff": 0.0251,
+    "ci95": [
+     0.0101,
+     0.0401
+    ],
+    "p": 0.006
+   },
+   "choice_nll_minus_pairwise": {
+    "diff": -0.0043,
+    "ci95": [
+     -0.0257,
+     0.0171
+    ],
+    "p": 0.645
+   },
+   "char_choice_nll_minus_pairwise": {
+    "diff": 0.0007,
+    "ci95": [
+     -0.0196,
+     0.0211
+    ],
+    "p": 0.935
+   }
+  },
+  "own-stream pooled (n=10)": {
+   "n": 10,
+   "mean": {
+    "char_cvT_select": 0.7745,
+    "cvT_select": 0.6882,
+    "cvT_choice_nll": 0.8545,
+    "char_cvT_choice_nll": 0.9603,
+    "char_choice_agree": 0.6481
+   },
+   "std": {
+    "char_cvT_select": 0.0086,
+    "cvT_select": 0.0093,
+    "cvT_choice_nll": 0.0119,
+    "char_cvT_choice_nll": 0.0132,
+    "char_choice_agree": 0.0105
+   },
+   "distill_cvT_gain": {
+    "diff": 0.0215,
+    "ci95": [
+     0.0125,
+     0.0304
+    ],
+    "p": 0.0
+   },
+   "distill_char_choice_gain": {
+    "diff": 0.0166,
+    "ci95": [
+     0.0017,
+     0.0315
+    ],
+    "p": 0.034
+   },
+   "choice_nll_minus_pairwise": {
+    "diff": -0.0106,
+    "ci95": [
+     -0.0313,
+     0.0102
+    ],
+    "p": 0.26
+   },
+   "char_choice_nll_minus_pairwise": {
+    "diff": -0.0062,
+    "ci95": [
+     -0.0251,
+     0.0126
+    ],
+    "p": 0.462
+   }
+  },
+  "all pooled (n=18)": {
+   "n": 18,
+   "mean": {
+    "char_cvT_select": 0.7761,
+    "cvT_select": 0.6892,
+    "cvT_choice_nll": 0.8586,
+    "char_cvT_choice_nll": 0.9656,
+    "char_choice_agree": 0.6489
+   },
+   "std": {
+    "char_cvT_select": 0.0097,
+    "cvT_select": 0.0106,
+    "cvT_choice_nll": 0.0141,
+    "char_cvT_choice_nll": 0.0159,
+    "char_choice_agree": 0.0104
+   },
+   "distill_cvT_gain": {
+    "diff": 0.0224,
+    "ci95": [
+     0.0141,
+     0.0307
+    ],
+    "p": 0.0
+   },
+   "distill_char_choice_gain": {
+    "diff": 0.0158,
+    "ci95": [
+     0.0011,
+     0.0305
+    ],
+    "p": 0.039
+   },
+   "choice_nll_minus_pairwise": {
+    "diff": -0.0065,
+    "ci95": [
+     -0.0271,
+     0.0141
+    ],
+    "p": 0.465
+   },
+   "char_choice_nll_minus_pairwise": {
+    "diff": -0.0009,
+    "ci95": [
+     -0.0195,
+     0.0177
+    ],
+    "p": 0.91
+   }
+  }
+ },
+ "step4_drop_50_to_100_against_all_18": {
+  "diff": 0.0423,
+  "ci95": [
+   0.0319,
+   0.0526
+  ]
+ }
+}

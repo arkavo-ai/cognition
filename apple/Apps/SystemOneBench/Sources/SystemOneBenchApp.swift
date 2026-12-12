@@ -97,7 +97,7 @@ enum Bench {
         return [
             "pack": name, "model": engine.modelID, "compute_units": engine.backendName, "load_ms": round2(loadMs),
             "decisions": requests.count, "whole_decision": summary(total),
-            // Far above any normal decision: another client was holding the Neural Engine.
+            // Far above any normal decision; probably another process using the Neural Engine.
             "stalls_over_50ms": total.filter { $0 > 50 }.count, "prompt_only": summary(prompt),
             "thermal_start": thermalStart, "thermal_end": thermal(), "memory_mib": round2(footprintMiB()),
         ]

@@ -13,12 +13,12 @@ at 95), and `acceptance.jsonl` was not touched. Thresholds are in the
 | 5 | Is single-pass as good as pairwise `H=256`? | Best arm: calibrated Choice NLL lower by `0.041` (5-role) and `0.032` (character), both CIs below zero | **Pass** for 3 of 4 arms |
 | 6 | Does the Swift port match, and is it fast enough? | Same output as Python on 1,459 of 1,459 questions; `98.7–99.0%` top-1 vs MLX INT8; A18 Pro p95 `8.8 ms` (`H=256`) | **Pass** |
 
-Two Week-4 conclusions change:
+Two things to know before using these numbers:
 
-- **Self-distillation on `H=256` no longer clears its Step 2 rule.** With 5 seeds it gains `0.017` `cvT_select` (needed
-  `0.02`) and `0.8 pp` character Choice (needed `1.0 pp`). The `cvT` gain is real (CI `0.006` to `0.028`) but below the
-  bar, so plain `sp_h256_t320_shuf` becomes the iPhone candidate.
-- **Week-4 shuffled runs cannot be reproduced from `main`.** See the last section.
+- **`H=256` self-distillation misses the Step 2 rule on five seeds, probably because the baseline drew well.** It shows a `0.017` `cvT_select` gain (needed `0.02`) and `+0.8 pp` character Choice (needed `1.0 pp`). Against all 18
+  plain `shuf` runs the gains are `0.022` and `+1.6 pp`, which clear both. That comparison was made after seeing the
+  miss, so `dev-2` should settle it. See [Shuffle-stream check](#shuffle-stream-check).
+- **Week-4 shuffled runs cannot be reproduced from `main`.** Same section.
 
 All accuracy numbers come from the validation split that also selected each checkpoint. `dev-2` is the independent test.
 
@@ -28,8 +28,8 @@ The cap is three packs. All are INT8 Core ML, fixed batch 5, `T=320`.
 
 | Pack | Source run | Size | Role |
 | --- | --- | :---: | --- |
-| `h256-shuf` | `sp_h256_t320_shuf-s3` | 12.40 MiB | iPhone candidate |
-| `h256-distill` | `sp_h256_t320_shuf_distill-s2` | 12.40 MiB | Exploratory: same size and speed, missed the Step 2 rule |
+| `h256-distill` | `sp_h256_t320_shuf_distill-s2` | 12.40 MiB | iPhone candidate; Step 2 rule missed on 5 seeds, cleared on 18 |
+| `h256-shuf` | `sp_h256_t320_shuf-s3` | 12.40 MiB | Same size and speed; tests whether distillation helps |
 | `minilm384-distill` | `sp_minilm384_t320_shuf_distill-s3` | 21.95 MiB | Mac and iPad candidate, no MNLI caveat |
 
 Each is the best of five seeds by `cv_char_select`, so its own validation score is optimistic. Use the arm means below.
@@ -62,7 +62,7 @@ Re-checks of earlier rules with 5 seeds:
 
 | Rule | Result |
 | --- | --- |
-| Step 2, `H=256` distillation | `cvT` gain `0.017` (CI `0.006` to `0.028`), character Choice `+0.8 pp` (CI `−0.7` to `+2.3`). **Misses** |
+| Step 2, `H=256` distillation | `cvT` gain `0.017` (CI `0.006` to `0.028`), character Choice `+0.8 pp` (CI `−0.7` to `+2.3`). **Misses**, but see the shuffle-stream check |
 | Step 2, MiniLM distillation | `cvT` gain `0.027` (CI `0.012` to `0.042`), character Choice `+1.0 pp` (CI `−0.5` to `+2.5`). Passes |
 | Step 3, MiniLM within `1σ` of `H=256` (both distilled) | `0.7508` vs `0.7558`. Passes |
 
@@ -80,7 +80,8 @@ character situations subsampled, role mix held fixed.
 | 50% | 5 draws × 2 seeds | `0.818` | `1.017` | `0.624` |
 | 100% | 5 seeds | `0.770` | `0.953` | `0.657` |
 
-Each doubling so far has bought about the same gain (`0.049`, then `0.048`), so there is no sign of a plateau yet. The
+The two doublings bought similar gains (`0.049`, then `0.048`, or `0.042` against all 18 full-data runs), so there is
+no clear plateau yet. The
 curve does not show that the next doubling will do the same. `dialogue_intent` (`0.41 → 0.45`), `trust_shift`
 (`0.56 → 0.59`) and `should_speak` (`0.70 → 0.76`) all improved from 50% to 100%.
 
@@ -91,7 +92,8 @@ Face on every Unicode 8 character except seven rare-script ones that were later 
 deliberate: a literal `[SEP]` or `[CLS]` inside input text stays plain text in Swift, while the Python tokenizer turns it
 into a control token.
 
-Parity on `stage2-heldout` (`parity_*.json`):
+Parity on `stage2-heldout`, measured on the Mac (`parity_*.json`). The iPhone and iPad runs below were timed, not
+compared answer by answer.
 
 | Pack | Prompts identical to Python | Swift vs Python, same pack | Swift vs MLX INT8 top-1 (gate `≥ 98%`) |
 | --- | :---: | :---: | :---: |
@@ -118,14 +120,42 @@ range over three launches ([iPhone](latency_iphone16promax.json), [iPad](latency
   had no stalls. The cause was not identified; another process using the Neural Engine is the likely one. The app needs a
   deadline and a fallback.
 
-## Week-4 reproducibility
+## Shuffle-stream check
+
+Source: [`shuffle_stream_check.json`](shuffle_stream_check.json). Post hoc, not in the addendum.
 
 `6d93b15`, the review commit in PR #19, moved option shuffling to its own random stream after the Week-4 runs were
 recorded. On `main`, seed 0 of `sp_h256_t320_shuf` gives character `cvT_select` `0.7668`; the record says `0.7862`.
 Reverting that one line reproduces the record at every checkpoint.
 
-- All shuffled arms were retrained here. Use these numbers instead of the Week-4 ones.
-- The Week-4 order-sensitivity and unshuffled results do not use that random stream and still stand.
+The arm mean also moved, from `0.7885` (3 seeds) to `0.7700` (5 seeds), with no overlap. Ten more runs tested whether the
+new stream itself causes that:
+
+| Plain `sp_h256_t320_shuf` | Runs | Char `cvT_select` | 5-role `cvT_select` | Char Choice acc. |
+| --- | :---: | :---: | :---: | :---: |
+| Week-4 code, shared stream | 8 | `0.7782 ± 0.0110` | `0.6903` | `0.650` |
+| `main`, `seed + 100003` | 5 | `0.7700 ± 0.0047` | `0.6839` | `0.657` |
+| Same code, `seed + 900001` | 5 | `0.7789 ± 0.0098` | `0.6926` | `0.640` |
+
+There is no sign of a defect: a different offset on current code lands where the Week-4 code does. The three groups do not
+differ significantly on the four loss measures (`p` from `0.11` to `0.42`); character Choice accuracy does (`p = 0.02`,
+not corrected for five tests). The likeliest reading is chance: Week 4 drew three poor runs and `main` drew five good ones.
+
+What this does to the conclusions, using all 18 plain runs as the baseline:
+
+| Conclusion | Five `main` runs | All 18 runs |
+| --- | --- | --- |
+| Step 2, `H=256` distillation | `0.017` / `+0.8 pp`, misses | `0.022` (CI `0.014` to `0.031`) / `+1.6 pp` (CI `0.1` to `3.1`), clears |
+| Step 5, plain `shuf` gate (upper bounds) | `+0.005` / `+0.007`, passes | `+0.014` / `+0.018`, passes narrowly |
+| Step 4, gain from 50% to 100% | `0.048`, passes | `0.042` (CI `0.032` to `0.053`), passes |
+
+- Plain `shuf` would miss the Step 5 gate on the 8 Week-4-code runs alone (`+0.026` character) or the 5 new-offset runs
+  alone (`+0.021`), so its pass is fragile.
+- Five seeds on one stream understate the real spread. The other arms were not re-run on other streams, so their CIs are
+  probably too narrow as well.
+- Use these numbers instead of the Week-4 ones.
+- The Week-4 audit of the unshuffled Week-3 models does not use that random stream and still stands. Every Week-4 row
+  for a `shuf` or `distill` arm is superseded.
 - `summary.json` now records a hash of the trainer, and the Step 4–5 runner refuses to mix trainer versions.
 
 ## Reproduce
