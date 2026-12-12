@@ -8,54 +8,67 @@ internal protocol SinglePassScoringBackend: Sendable {
 }
 
 /// Core ML backend for packs written by `system-one/export_coreml_single_pass.py --fixed-batch N`.
+///
+/// Input buffers are reused between calls, so one instance must not be used concurrently.
+/// ``CoreMLSinglePassEngine`` owns its instance privately and calls it only on the actor.
 internal final class CoreMLSinglePassBackend: SinglePassScoringBackend, @unchecked Sendable {
     private let model: MLModel
     private let batch: Int
     private let seqLen: Int
     private let padID: Int32
+    private let ids: MLMultiArray
+    private let types: MLMultiArray
+    private let mask: MLMultiArray
+    private let pool: MLMultiArray
+    private let inputs: MLDictionaryFeatureProvider
 
-    init(model: MLModel, batch: Int, seqLen: Int, padID: Int32) {
+    init(model: MLModel, batch: Int, seqLen: Int, padID: Int32) throws {
         self.model = model
         self.batch = batch
         self.seqLen = seqLen
         self.padID = padID
+        let shape = [batch, seqLen] as [NSNumber]
+        ids = try MLMultiArray(shape: shape, dataType: .int32)
+        types = try MLMultiArray(shape: shape, dataType: .int32)
+        mask = try MLMultiArray(shape: shape, dataType: .float32)
+        pool = try MLMultiArray(
+            shape: [batch, SinglePassPromptBuilder.maxOptions, seqLen] as [NSNumber], dataType: .float32)
+        inputs = try MLDictionaryFeatureProvider(dictionary: [
+            "input_ids": ids, "token_type_ids": types, "attention_mask": mask, "opt_pool": pool,
+        ])
     }
 
     func score(_ prompts: [SinglePassPrompt]) throws -> [(logits: [Double], pooled: [Double])] {
         precondition(prompts.count <= batch)
         let maxOptions = SinglePassPromptBuilder.maxOptions
-        let ids = MLShapedArray<Int32>(unsafeUninitializedShape: [batch, seqLen]) { buf, _ in
-            buf.initialize(repeating: padID)
+        let (batch, seqLen, padID) = (batch, seqLen, padID)
+        // Every buffer is fully rewritten, so nothing carries over from the previous decision. Arrays created with
+        // `MLMultiArray(shape:dataType:)` are contiguous, so strides can be ignored.
+        ids.withUnsafeMutableBufferPointer(ofType: Int32.self) { buf, _ in
+            buf.update(repeating: padID)
+            for (row, p) in prompts.enumerated() { _ = buf[(row * seqLen)...].update(fromContentsOf: p.inputIDs) }
+        }
+        types.withUnsafeMutableBufferPointer(ofType: Int32.self) { buf, _ in
+            buf.update(repeating: 0)
+            for (row, p) in prompts.enumerated() { _ = buf[(row * seqLen)...].update(fromContentsOf: p.tokenTypeIDs) }
+        }
+        mask.withUnsafeMutableBufferPointer(ofType: Float.self) { buf, _ in
+            buf.update(repeating: 0)
             for (row, p) in prompts.enumerated() {
-                for (i, id) in p.inputIDs.enumerated() { buf[row * seqLen + i] = id }
+                let start = row * seqLen
+                buf[start..<(start + p.inputIDs.count)].update(repeating: 1)
             }
         }
-        let types = MLShapedArray<Int32>(unsafeUninitializedShape: [batch, seqLen]) { buf, _ in
-            buf.initialize(repeating: 0)
-            for (row, p) in prompts.enumerated() {
-                for (i, t) in p.tokenTypeIDs.enumerated() { buf[row * seqLen + i] = t }
-            }
-        }
-        let mask = MLShapedArray<Float>(unsafeUninitializedShape: [batch, seqLen]) { buf, _ in
-            buf.initialize(repeating: 0)
-            for (row, p) in prompts.enumerated() {
-                for i in p.inputIDs.indices { buf[row * seqLen + i] = 1 }
-            }
-        }
-        let pool = MLShapedArray<Float>(unsafeUninitializedShape: [batch, maxOptions, seqLen]) { buf, _ in
-            buf.initialize(repeating: 0)
+        pool.withUnsafeMutableBufferPointer(ofType: Float.self) { buf, _ in
+            buf.update(repeating: 0)
             for (row, p) in prompts.enumerated() {
                 for (k, span) in p.optionSpans.enumerated() {
-                    for i in span { buf[(row * maxOptions + k) * seqLen + i] = 1 / Float(span.count) }
+                    let start = (row * maxOptions + k) * seqLen
+                    buf[(start + span.lowerBound)..<(start + span.upperBound)].update(repeating: 1 / Float(span.count))
                 }
             }
         }
-        let out = try model.prediction(from: MLDictionaryFeatureProvider(dictionary: [
-            "input_ids": MLFeatureValue(shapedArray: ids),
-            "token_type_ids": MLFeatureValue(shapedArray: types),
-            "attention_mask": MLFeatureValue(shapedArray: mask),
-            "opt_pool": MLFeatureValue(shapedArray: pool),
-        ]))
+        let out = try model.prediction(from: inputs)
         guard let logitArray = out.featureValue(for: "logits")?.multiArrayValue,
               let pooledArray = out.featureValue(for: "pooled")?.multiArrayValue else {
             throw CoreMLSystemOneError.missingModelOutputs

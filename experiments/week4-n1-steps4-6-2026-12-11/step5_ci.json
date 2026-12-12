@@ -1,0 +1,2687 @@
+{
+  "zero_dev_reads": true,
+  "std_ddof": 1,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "teacher_seeds": [
+    0,
+    1,
+    2
+  ],
+  "select_by": "cv_char_select",
+  "held_sha256": {
+    "stage2-heldout-ergo-dat.targets.jsonl": "43d1eb7056626a9894db7eed01dec596f6ad804a402c92804b60a8acd830a152",
+    "companion-heldout.targets.jsonl": "97bdb41c7eb7d20ecae553dbce0113143d064ba838ded859e432605cf3532d99",
+    "business-heldout.targets.jsonl": "e0e7fb229f67152bcda5d85edf3045033e55eb4108db0de312cd7c3ca3dbfbca",
+    "guardian-heldout.targets.jsonl": "a04e19c58a0ef725a75e27e8165e24005f86149456b1e5218a139e5b34170d80",
+    "guide-heldout.targets.jsonl": "68e10079b9591c218624c542594f04fe0f5e5619e749547953aadf7c1239a414"
+  },
+  "arms": {
+    "sp_h256_t320_shuf": {
+      "summary": {
+        "cvT_select": {
+          "n": 5,
+          "mean": 0.6839,
+          "std": 0.0082,
+          "ci95": [
+            0.6737,
+            0.6941
+          ]
+        },
+        "char_cvT_select": {
+          "n": 5,
+          "mean": 0.77,
+          "std": 0.0047,
+          "ci95": [
+            0.7642,
+            0.7758
+          ]
+        },
+        "cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.8483,
+          "std": 0.0104,
+          "ci95": [
+            0.8354,
+            0.8612
+          ]
+        },
+        "char_cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.9534,
+          "std": 0.0109,
+          "ci95": [
+            0.9398,
+            0.967
+          ]
+        },
+        "raw_select": {
+          "n": 5,
+          "mean": 0.7659,
+          "std": 0.0326,
+          "ci95": [
+            0.7254,
+            0.8064
+          ]
+        },
+        "choice_agree": {
+          "n": 5,
+          "mean": 0.6973,
+          "std": 0.0041,
+          "ci95": [
+            0.6922,
+            0.7024
+          ]
+        },
+        "noul_agree": {
+          "n": 5,
+          "mean": 0.9116,
+          "std": 0.005,
+          "ci95": [
+            0.9054,
+            0.9178
+          ]
+        },
+        "score_mae": {
+          "n": 5,
+          "mean": 0.4945,
+          "std": 0.019,
+          "ci95": [
+            0.471,
+            0.5181
+          ]
+        },
+        "char_nll": {
+          "n": 5,
+          "mean": 0.8358,
+          "std": 0.0306,
+          "ci95": [
+            0.7977,
+            0.8738
+          ]
+        },
+        "char_choice_agree": {
+          "n": 5,
+          "mean": 0.6566,
+          "std": 0.0045,
+          "ci95": [
+            0.6509,
+            0.6622
+          ]
+        },
+        "char_noul_agree": {
+          "n": 5,
+          "mean": 0.8854,
+          "std": 0.0095,
+          "ci95": [
+            0.8736,
+            0.8972
+          ]
+        },
+        "char_score_mae": {
+          "n": 5,
+          "mean": 0.5612,
+          "std": 0.0116,
+          "ci95": [
+            0.5468,
+            0.5756
+          ]
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "3c6fd32a668235061ca472353a806ebb14181c88f449a6c174e50e9e7c80d032",
+          "cv_temps": {
+            "noul": 1.623,
+            "choice": 1.36,
+            "score": 2.089
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.542,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4747,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.7649,
+            "next_step": 0.6667,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 0.9286,
+            "should_speak": 0.7446,
+            "should_update_goals": 1.0,
+            "threat_level": 0.9048,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5779,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6752,
+          "char_cvT_select": 0.7668,
+          "cvT_choice_nll": 0.8309,
+          "char_cvT_choice_nll": 0.9378,
+          "raw_select": 0.7561,
+          "choice_agree": 0.6992,
+          "noul_agree": 0.9065,
+          "score_mae": 0.4957,
+          "char_nll": 0.8364,
+          "char_choice_agree": 0.6617,
+          "char_noul_agree": 0.877,
+          "char_score_mae": 0.5703
+        },
+        {
+          "seed": 1,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "6c1eb2d510cd81732d69dc31960decdff62372dc8e44fa6a3d8a64fa6d346854",
+          "cv_temps": {
+            "noul": 1.214,
+            "choice": 1.237,
+            "score": 2.131
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.5115,
+            "attention": 1.0,
+            "commit_flag": 0.7778,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4596,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 0.5,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.753,
+            "next_step": 0.7222,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7446,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 0.9167,
+            "trust_shift": 0.5932,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.697,
+          "char_cvT_select": 0.7722,
+          "cvT_choice_nll": 0.8535,
+          "char_cvT_choice_nll": 0.9513,
+          "raw_select": 0.7588,
+          "choice_agree": 0.6908,
+          "noul_agree": 0.9099,
+          "score_mae": 0.5014,
+          "char_nll": 0.8093,
+          "char_choice_agree": 0.6507,
+          "char_noul_agree": 0.877,
+          "char_score_mae": 0.5627
+        },
+        {
+          "seed": 2,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "58b47d5d97cb8e81d724e64b616a2713f53da4fdcdfefaf56ea8146739fbabaa",
+          "cv_temps": {
+            "noul": 1.575,
+            "choice": 1.3,
+            "score": 1.898
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.6489,
+            "attention": 1.0,
+            "commit_flag": 0.746,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4141,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.5385,
+            "next_action": 0.761,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.9444,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9118,
+            "should_reach_out": 1.0,
+            "should_speak": 0.788,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 0.9167,
+            "trust_shift": 0.597,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6793,
+          "char_cvT_select": 0.7731,
+          "cvT_choice_nll": 0.8575,
+          "char_cvT_choice_nll": 0.9668,
+          "raw_select": 0.7382,
+          "choice_agree": 0.7013,
+          "noul_agree": 0.915,
+          "score_mae": 0.464,
+          "char_nll": 0.8371,
+          "char_choice_agree": 0.6581,
+          "char_noul_agree": 0.8979,
+          "char_score_mae": 0.5475
+        },
+        {
+          "seed": 3,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "24cef51df225add28b9a0cdbebd2e75aa77d9eb416aaa2d45b542cc845782ee5",
+          "cv_temps": {
+            "noul": 1.396,
+            "choice": 1.068,
+            "score": 2.143
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.542,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4495,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6154,
+            "next_action": 0.7729,
+            "next_step": 0.7778,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6154,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9412,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7554,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5894,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6853,
+          "char_cvT_select": 0.7634,
+          "cvT_choice_nll": 0.8471,
+          "char_cvT_choice_nll": 0.9509,
+          "raw_select": 0.754,
+          "choice_agree": 0.6992,
+          "noul_agree": 0.9082,
+          "score_mae": 0.5159,
+          "char_nll": 0.8109,
+          "char_choice_agree": 0.6593,
+          "char_noul_agree": 0.8822,
+          "char_score_mae": 0.5741
+        },
+        {
+          "seed": 4,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "73facf96b7a6dd38d92e45c23416673c78d9d397fb9f35c386a334b29dae4c90",
+          "cv_temps": {
+            "noul": 2.026,
+            "choice": 1.468,
+            "score": 2.529
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.5649,
+            "attention": 1.0,
+            "commit_flag": 0.7725,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.4596,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 0.5,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6154,
+            "next_action": 0.7371,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.7692,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 0.6667,
+            "response_mode": 1.0,
+            "should_interject": 1.0,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7772,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6046,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6827,
+          "char_cvT_select": 0.7744,
+          "cvT_choice_nll": 0.8525,
+          "char_cvT_choice_nll": 0.9601,
+          "raw_select": 0.8224,
+          "choice_agree": 0.696,
+          "noul_agree": 0.9184,
+          "score_mae": 0.4957,
+          "char_nll": 0.8851,
+          "char_choice_agree": 0.6531,
+          "char_noul_agree": 0.8927,
+          "char_score_mae": 0.5513
+        }
+      ]
+    },
+    "sp_h256_t320_shuf_distill": {
+      "summary": {
+        "cvT_select": {
+          "n": 5,
+          "mean": 0.6667,
+          "std": 0.0063,
+          "ci95": [
+            0.6589,
+            0.6746
+          ]
+        },
+        "char_cvT_select": {
+          "n": 5,
+          "mean": 0.7558,
+          "std": 0.0066,
+          "ci95": [
+            0.7476,
+            0.764
+          ]
+        },
+        "cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.8243,
+          "std": 0.0061,
+          "ci95": [
+            0.8168,
+            0.8319
+          ]
+        },
+        "char_cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.9341,
+          "std": 0.0084,
+          "ci95": [
+            0.9237,
+            0.9445
+          ]
+        },
+        "raw_select": {
+          "n": 5,
+          "mean": 0.6766,
+          "std": 0.0066,
+          "ci95": [
+            0.6685,
+            0.6847
+          ]
+        },
+        "choice_agree": {
+          "n": 5,
+          "mean": 0.7055,
+          "std": 0.0103,
+          "ci95": [
+            0.6926,
+            0.7183
+          ]
+        },
+        "noul_agree": {
+          "n": 5,
+          "mean": 0.9116,
+          "std": 0.0117,
+          "ci95": [
+            0.8971,
+            0.9261
+          ]
+        },
+        "score_mae": {
+          "n": 5,
+          "mean": 0.4905,
+          "std": 0.017,
+          "ci95": [
+            0.4694,
+            0.5116
+          ]
+        },
+        "char_nll": {
+          "n": 5,
+          "mean": 0.7973,
+          "std": 0.0072,
+          "ci95": [
+            0.7883,
+            0.8063
+          ]
+        },
+        "char_choice_agree": {
+          "n": 5,
+          "mean": 0.6647,
+          "std": 0.0121,
+          "ci95": [
+            0.6497,
+            0.6797
+          ]
+        },
+        "char_noul_agree": {
+          "n": 5,
+          "mean": 0.8827,
+          "std": 0.0167,
+          "ci95": [
+            0.862,
+            0.9034
+          ]
+        },
+        "char_score_mae": {
+          "n": 5,
+          "mean": 0.5574,
+          "std": 0.0249,
+          "ci95": [
+            0.5265,
+            0.5883
+          ]
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "2a504b95bf501bf8eb760057237d0f6af7979b49eee32d1a1b85ed3127c43850",
+          "cv_temps": {
+            "noul": 0.818,
+            "choice": 0.822,
+            "score": 1.188
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.6031,
+            "attention": 1.0,
+            "commit_flag": 0.7884,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4798,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 0.5,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.749,
+            "next_step": 0.8333,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7935,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.597,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.3333,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6626,
+          "char_cvT_select": 0.7498,
+          "cvT_choice_nll": 0.8303,
+          "char_cvT_choice_nll": 0.9401,
+          "raw_select": 0.6703,
+          "choice_agree": 0.7107,
+          "noul_agree": 0.9252,
+          "score_mae": 0.4726,
+          "char_nll": 0.7883,
+          "char_choice_agree": 0.6716,
+          "char_noul_agree": 0.9005,
+          "char_score_mae": 0.5323,
+          "order_eval": {
+            "rev_flip_all": 0.0661,
+            "rev_flip_choice": 0.0935,
+            "rev_flip_noul": 0.0079,
+            "rev_choice_agree": 0.674,
+            "rand3_flip_all": 0.0625,
+            "rand3_flip_choice": 0.0882,
+            "rand3_flip_noul": 0.0079,
+            "rand3_choice_agree": 0.672
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "86ca606bd7972f07680ad29283d48359cf7cd8c0fcc65cad9d531343c2c71275",
+          "cv_temps": {
+            "noul": 0.802,
+            "choice": 0.747,
+            "score": 1.124
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.542,
+            "attention": 1.0,
+            "commit_flag": 0.746,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4848,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 0.8889,
+            "needs_scrutiny": 0.6154,
+            "next_action": 0.749,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7446,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5856,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.678,
+          "char_cvT_select": 0.7654,
+          "cvT_choice_nll": 0.8299,
+          "char_cvT_choice_nll": 0.9456,
+          "raw_select": 0.6876,
+          "choice_agree": 0.6981,
+          "noul_agree": 0.9014,
+          "score_mae": 0.4813,
+          "char_nll": 0.8072,
+          "char_choice_agree": 0.6544,
+          "char_noul_agree": 0.877,
+          "char_score_mae": 0.5323,
+          "order_eval": {
+            "rev_flip_all": 0.0619,
+            "rev_flip_choice": 0.0849,
+            "rev_flip_noul": 0.0131,
+            "rev_choice_agree": 0.6654,
+            "rand3_flip_all": 0.0689,
+            "rand3_flip_choice": 0.0951,
+            "rand3_flip_noul": 0.0131,
+            "rand3_choice_agree": 0.6699
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "3f63c9a364523b90ed65b6cd6cdfa79c9c435ee879a79033a1b5fa7bd7b2131a",
+          "cv_temps": {
+            "noul": 0.774,
+            "choice": 0.762,
+            "score": 1.096
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.5725,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4495,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.6667,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 0.5,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6154,
+            "next_action": 0.761,
+            "next_step": 0.7778,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7935,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5894,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6643,
+          "char_cvT_select": 0.7497,
+          "cvT_choice_nll": 0.8248,
+          "char_cvT_choice_nll": 0.9295,
+          "raw_select": 0.6736,
+          "choice_agree": 0.6971,
+          "noul_agree": 0.9235,
+          "score_mae": 0.5072,
+          "char_nll": 0.7933,
+          "char_choice_agree": 0.6568,
+          "char_noul_agree": 0.9005,
+          "char_score_mae": 0.5779,
+          "order_eval": {
+            "rev_flip_all": 0.0661,
+            "rev_flip_choice": 0.0861,
+            "rev_flip_noul": 0.0236,
+            "rev_choice_agree": 0.6531,
+            "rand3_flip_all": 0.0664,
+            "rand3_flip_choice": 0.0865,
+            "rand3_flip_noul": 0.0236,
+            "rand3_choice_agree": 0.6556
+          }
+        },
+        {
+          "seed": 3,
+          "best_epoch": 5,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "9b124ff7bb68d6a72968bc7ad3e4ebc91e9693632b077a51b61cd1ac670d316c",
+          "cv_temps": {
+            "noul": 0.798,
+            "choice": 0.728,
+            "score": 1.107
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.6031,
+            "attention": 1.0,
+            "commit_flag": 0.7725,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.4242,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 0.5,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.757,
+            "next_step": 0.7778,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.9444,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7228,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6008,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6644,
+          "char_cvT_select": 0.7586,
+          "cvT_choice_nll": 0.816,
+          "char_cvT_choice_nll": 0.9258,
+          "raw_select": 0.6763,
+          "choice_agree": 0.7002,
+          "noul_agree": 0.9031,
+          "score_mae": 0.4813,
+          "char_nll": 0.8011,
+          "char_choice_agree": 0.6581,
+          "char_noul_agree": 0.8665,
+          "char_score_mae": 0.5589,
+          "order_eval": {
+            "rev_flip_all": 0.0728,
+            "rev_flip_choice": 0.0972,
+            "rev_flip_noul": 0.0209,
+            "rev_choice_agree": 0.6531,
+            "rand3_flip_all": 0.0767,
+            "rand3_flip_choice": 0.1029,
+            "rand3_flip_noul": 0.0209,
+            "rand3_choice_agree": 0.6572
+          }
+        },
+        {
+          "seed": 4,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "88abfc73ce2646c4523a91440183c98ddaa4ccae479a27c8faac9f85996be65c",
+          "cv_temps": {
+            "noul": 0.722,
+            "choice": 0.759,
+            "score": 1.135
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.6031,
+            "attention": 1.0,
+            "commit_flag": 0.7884,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.5051,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.8889,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.5,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.8462,
+            "next_action": 0.761,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.7692,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9412,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7283,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.597,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6644,
+          "char_cvT_select": 0.7556,
+          "cvT_choice_nll": 0.8207,
+          "char_cvT_choice_nll": 0.9295,
+          "raw_select": 0.6752,
+          "choice_agree": 0.7212,
+          "noul_agree": 0.9048,
+          "score_mae": 0.5101,
+          "char_nll": 0.7966,
+          "char_choice_agree": 0.6827,
+          "char_noul_agree": 0.8691,
+          "char_score_mae": 0.5856,
+          "order_eval": {
+            "rev_flip_all": 0.0653,
+            "rev_flip_choice": 0.0824,
+            "rev_flip_noul": 0.0288,
+            "rev_choice_agree": 0.679,
+            "rand3_flip_all": 0.065,
+            "rand3_flip_choice": 0.082,
+            "rand3_flip_noul": 0.0288,
+            "rand3_choice_agree": 0.6773
+          }
+        }
+      ]
+    },
+    "sp_minilm384_t320_shuf_lr1e4": {
+      "summary": {
+        "cvT_select": {
+          "n": 5,
+          "mean": 0.695,
+          "std": 0.0082,
+          "ci95": [
+            0.6849,
+            0.7052
+          ]
+        },
+        "char_cvT_select": {
+          "n": 5,
+          "mean": 0.7811,
+          "std": 0.0072,
+          "ci95": [
+            0.7721,
+            0.79
+          ]
+        },
+        "cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.8599,
+          "std": 0.0168,
+          "ci95": [
+            0.839,
+            0.8808
+          ]
+        },
+        "char_cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.9652,
+          "std": 0.0149,
+          "ci95": [
+            0.9467,
+            0.9838
+          ]
+        },
+        "raw_select": {
+          "n": 5,
+          "mean": 0.7796,
+          "std": 0.0206,
+          "ci95": [
+            0.754,
+            0.8052
+          ]
+        },
+        "choice_agree": {
+          "n": 5,
+          "mean": 0.6912,
+          "std": 0.0092,
+          "ci95": [
+            0.6798,
+            0.7026
+          ]
+        },
+        "noul_agree": {
+          "n": 5,
+          "mean": 0.8871,
+          "std": 0.0136,
+          "ci95": [
+            0.8703,
+            0.9039
+          ]
+        },
+        "score_mae": {
+          "n": 5,
+          "mean": 0.5026,
+          "std": 0.0303,
+          "ci95": [
+            0.465,
+            0.5402
+          ]
+        },
+        "char_nll": {
+          "n": 5,
+          "mean": 0.8593,
+          "std": 0.0246,
+          "ci95": [
+            0.8288,
+            0.8897
+          ]
+        },
+        "char_choice_agree": {
+          "n": 5,
+          "mean": 0.6511,
+          "std": 0.0093,
+          "ci95": [
+            0.6396,
+            0.6627
+          ]
+        },
+        "char_noul_agree": {
+          "n": 5,
+          "mean": 0.845,
+          "std": 0.0212,
+          "ci95": [
+            0.8187,
+            0.8713
+          ]
+        },
+        "char_score_mae": {
+          "n": 5,
+          "mean": 0.546,
+          "std": 0.0295,
+          "ci95": [
+            0.5093,
+            0.5826
+          ]
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "6caff8ffbb3e51d8e448f2d64b37d2e65cf4811a5adae5ab0d540c64567ea3f8",
+          "cv_temps": {
+            "noul": 1.555,
+            "choice": 1.375,
+            "score": 2.018
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.4656,
+            "attention": 1.0,
+            "commit_flag": 0.7619,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.5303,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 0.8333,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.757,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6154,
+            "platform_fit": 0.6111,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6957,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 0.9167,
+            "trust_shift": 0.6046,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.7026,
+          "char_cvT_select": 0.7776,
+          "cvT_choice_nll": 0.8498,
+          "char_cvT_choice_nll": 0.9558,
+          "raw_select": 0.7729,
+          "choice_agree": 0.6971,
+          "noul_agree": 0.8912,
+          "score_mae": 0.5187,
+          "char_nll": 0.8374,
+          "char_choice_agree": 0.6568,
+          "char_noul_agree": 0.8534,
+          "char_score_mae": 0.5475
+        },
+        {
+          "seed": 1,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "99a197498544dc6a684a9f5163e67eadf0dc77dec300a906e0e38713442c4731",
+          "cv_temps": {
+            "noul": 1.674,
+            "choice": 1.118,
+            "score": 1.734
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.5115,
+            "attention": 1.0,
+            "commit_flag": 0.7778,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.4697,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.3333,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.25,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.757,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6154,
+            "platform_fit": 0.7222,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 0.6667,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 0.9286,
+            "should_speak": 0.6304,
+            "should_update_goals": 0.9899,
+            "threat_level": 1.0,
+            "topic_to_raise": 0.9167,
+            "trust_shift": 0.5856,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.3333,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.7046,
+          "char_cvT_select": 0.7939,
+          "cvT_choice_nll": 0.8494,
+          "char_cvT_choice_nll": 0.9541,
+          "raw_select": 0.7478,
+          "choice_agree": 0.6908,
+          "noul_agree": 0.8673,
+          "score_mae": 0.5274,
+          "char_nll": 0.8345,
+          "char_choice_agree": 0.6507,
+          "char_noul_agree": 0.8168,
+          "char_score_mae": 0.5703
+        },
+        {
+          "seed": 2,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "4b46551266c191843556afe3548b850a549628eff868ee360b8c4676b461826f",
+          "cv_temps": {
+            "noul": 2.049,
+            "choice": 1.453,
+            "score": 2.22
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.5267,
+            "attention": 1.0,
+            "commit_flag": 0.7619,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.8421,
+            "dialogue_intent": 0.4495,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.6667,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.8008,
+            "next_step": 0.8333,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.5385,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9412,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7283,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6084,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6905,
+          "char_cvT_select": 0.7781,
+          "cvT_choice_nll": 0.8545,
+          "char_cvT_choice_nll": 0.9695,
+          "raw_select": 0.7988,
+          "choice_agree": 0.7013,
+          "noul_agree": 0.9031,
+          "score_mae": 0.4841,
+          "char_nll": 0.8764,
+          "char_choice_agree": 0.6617,
+          "char_noul_agree": 0.8691,
+          "char_score_mae": 0.5437
+        },
+        {
+          "seed": 3,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "a6e3412f92159bf3c649fc8a62a57e2fb8c61a1c60a3d0750c31941685ad10c9",
+          "cv_temps": {
+            "noul": 1.632,
+            "choice": 1.327,
+            "score": 2.131
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.4885,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.4545,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.7371,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.5385,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.7222,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9118,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7011,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5856,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.1667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6919,
+          "char_cvT_select": 0.7789,
+          "cvT_choice_nll": 0.8562,
+          "char_cvT_choice_nll": 0.9572,
+          "raw_select": 0.7823,
+          "choice_agree": 0.6771,
+          "noul_agree": 0.8929,
+          "score_mae": 0.5245,
+          "char_nll": 0.8568,
+          "char_choice_agree": 0.6371,
+          "char_noul_agree": 0.856,
+          "char_score_mae": 0.5703
+        },
+        {
+          "seed": 4,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "fb6dbd3f4107ab297daea738eb1733c79b28e6eca06e342e8f20c09ed117c955",
+          "cv_temps": {
+            "noul": 1.51,
+            "choice": 1.551,
+            "score": 2.241
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.4885,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.4798,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.5,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.757,
+            "next_step": 0.8333,
+            "notify_now": 1.0,
+            "offer_action": 0.7692,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.7778,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6467,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6274,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.1667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6856,
+          "char_cvT_select": 0.7769,
+          "cvT_choice_nll": 0.8895,
+          "char_cvT_choice_nll": 0.9896,
+          "raw_select": 0.7961,
+          "choice_agree": 0.6897,
+          "noul_agree": 0.881,
+          "score_mae": 0.4582,
+          "char_nll": 0.8912,
+          "char_choice_agree": 0.6494,
+          "char_noul_agree": 0.8298,
+          "char_score_mae": 0.4981
+        }
+      ]
+    },
+    "sp_minilm384_t320_shuf_distill": {
+      "summary": {
+        "cvT_select": {
+          "n": 5,
+          "mean": 0.6682,
+          "std": 0.0115,
+          "ci95": [
+            0.6539,
+            0.6825
+          ]
+        },
+        "char_cvT_select": {
+          "n": 5,
+          "mean": 0.7508,
+          "std": 0.0145,
+          "ci95": [
+            0.7328,
+            0.7688
+          ]
+        },
+        "cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.8374,
+          "std": 0.0157,
+          "ci95": [
+            0.8179,
+            0.8568
+          ]
+        },
+        "char_cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.9416,
+          "std": 0.02,
+          "ci95": [
+            0.9168,
+            0.9665
+          ]
+        },
+        "raw_select": {
+          "n": 5,
+          "mean": 0.6757,
+          "std": 0.0108,
+          "ci95": [
+            0.6624,
+            0.6891
+          ]
+        },
+        "choice_agree": {
+          "n": 5,
+          "mean": 0.7002,
+          "std": 0.0106,
+          "ci95": [
+            0.6871,
+            0.7133
+          ]
+        },
+        "noul_agree": {
+          "n": 5,
+          "mean": 0.8946,
+          "std": 0.0082,
+          "ci95": [
+            0.8844,
+            0.9048
+          ]
+        },
+        "score_mae": {
+          "n": 5,
+          "mean": 0.4663,
+          "std": 0.016,
+          "ci95": [
+            0.4464,
+            0.4861
+          ]
+        },
+        "char_nll": {
+          "n": 5,
+          "mean": 0.8009,
+          "std": 0.0128,
+          "ci95": [
+            0.785,
+            0.8168
+          ]
+        },
+        "char_choice_agree": {
+          "n": 5,
+          "mean": 0.6615,
+          "std": 0.0109,
+          "ci95": [
+            0.6479,
+            0.675
+          ]
+        },
+        "char_noul_agree": {
+          "n": 5,
+          "mean": 0.856,
+          "std": 0.0154,
+          "ci95": [
+            0.837,
+            0.8751
+          ]
+        },
+        "char_score_mae": {
+          "n": 5,
+          "mean": 0.5194,
+          "std": 0.0149,
+          "ci95": [
+            0.5009,
+            0.5378
+          ]
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "d8f302b041eaa01f71c475e4aa93e0f6f8a1c4d9ce84b871aa85577d579287cf",
+          "cv_temps": {
+            "noul": 0.91,
+            "choice": 0.798,
+            "score": 1.032
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.4504,
+            "attention": 1.0,
+            "commit_flag": 0.7725,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.8421,
+            "dialogue_intent": 0.5152,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.5,
+            "goal_status.lc_date": 0.6667,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 0.9167,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.749,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.6154,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7391,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.616,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.3333,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6677,
+          "char_cvT_select": 0.7493,
+          "cvT_choice_nll": 0.8418,
+          "char_cvT_choice_nll": 0.9477,
+          "raw_select": 0.671,
+          "choice_agree": 0.6929,
+          "noul_agree": 0.9065,
+          "score_mae": 0.4582,
+          "char_nll": 0.7951,
+          "char_choice_agree": 0.6531,
+          "char_noul_agree": 0.8743,
+          "char_score_mae": 0.5171,
+          "order_eval": {
+            "rev_flip_all": 0.0644,
+            "rev_flip_choice": 0.0824,
+            "rev_flip_noul": 0.0262,
+            "rev_choice_agree": 0.6445,
+            "rand3_flip_all": 0.0552,
+            "rand3_flip_choice": 0.0689,
+            "rand3_flip_noul": 0.0262,
+            "rand3_choice_agree": 0.6507
+          }
+        },
+        {
+          "seed": 1,
+          "best_epoch": 5,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "712dd1c66027b6bddec0cae0f8e6ed73c9f9be7964a7377b7b43862056b3045b",
+          "cv_temps": {
+            "noul": 0.852,
+            "choice": 0.782,
+            "score": 1.063
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.458,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.5101,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.6667,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 1.0,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 0.9167,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.757,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.6154,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.7222,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7011,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6274,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.1667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6853,
+          "char_cvT_select": 0.7665,
+          "cvT_choice_nll": 0.8619,
+          "char_cvT_choice_nll": 0.9706,
+          "raw_select": 0.6911,
+          "choice_agree": 0.6929,
+          "noul_agree": 0.8929,
+          "score_mae": 0.4697,
+          "char_nll": 0.8165,
+          "char_choice_agree": 0.6544,
+          "char_noul_agree": 0.856,
+          "char_score_mae": 0.5209,
+          "order_eval": {
+            "rev_flip_all": 0.1029,
+            "rev_flip_choice": 0.1316,
+            "rev_flip_noul": 0.0419,
+            "rev_choice_agree": 0.6433,
+            "rand3_flip_all": 0.0834,
+            "rand3_flip_choice": 0.1029,
+            "rand3_flip_noul": 0.0419,
+            "rand3_choice_agree": 0.6421
+          }
+        },
+        {
+          "seed": 2,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "0f131d127fb42c196dd2b5cde61c067bce652496571e89b66571a1c3422b9f01",
+          "cv_temps": {
+            "noul": 0.887,
+            "choice": 0.74,
+            "score": 1.006
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.5115,
+            "attention": 1.0,
+            "commit_flag": 0.7778,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.5303,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 0.9167,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.7729,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6154,
+            "platform_fit": 0.8333,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9412,
+            "should_reach_out": 1.0,
+            "should_speak": 0.7228,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6122,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.1667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6586,
+          "char_cvT_select": 0.7382,
+          "cvT_choice_nll": 0.8207,
+          "char_cvT_choice_nll": 0.9164,
+          "raw_select": 0.6674,
+          "choice_agree": 0.7128,
+          "noul_agree": 0.898,
+          "score_mae": 0.4553,
+          "char_nll": 0.7872,
+          "char_choice_agree": 0.674,
+          "char_noul_agree": 0.8665,
+          "char_score_mae": 0.5095,
+          "order_eval": {
+            "rev_flip_all": 0.077,
+            "rev_flip_choice": 0.1046,
+            "rev_flip_noul": 0.0183,
+            "rev_choice_agree": 0.6728,
+            "rand3_flip_all": 0.0616,
+            "rand3_flip_choice": 0.082,
+            "rand3_flip_noul": 0.0183,
+            "rand3_choice_agree": 0.6814
+          }
+        },
+        {
+          "seed": 3,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "f0999a027fce53a417009d12819a261ff8e2cec53aee8dabe3e1780d4b404c35",
+          "cv_temps": {
+            "noul": 0.81,
+            "choice": 0.74,
+            "score": 0.981
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.4733,
+            "attention": 1.0,
+            "commit_flag": 0.7672,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.7368,
+            "dialogue_intent": 0.5152,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.5,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.749,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.5385,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.7222,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9412,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6848,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.654,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.3333,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.657,
+          "char_cvT_select": 0.7354,
+          "cvT_choice_nll": 0.8327,
+          "char_cvT_choice_nll": 0.9413,
+          "raw_select": 0.6664,
+          "choice_agree": 0.6918,
+          "noul_agree": 0.8912,
+          "score_mae": 0.4553,
+          "char_nll": 0.7934,
+          "char_choice_agree": 0.6531,
+          "char_noul_agree": 0.8482,
+          "char_score_mae": 0.5057,
+          "order_eval": {
+            "rev_flip_all": 0.0703,
+            "rev_flip_choice": 0.0935,
+            "rev_flip_noul": 0.0209,
+            "rev_choice_agree": 0.6581,
+            "rand3_flip_all": 0.0692,
+            "rand3_flip_choice": 0.0918,
+            "rand3_flip_noul": 0.0209,
+            "rand3_choice_agree": 0.6515
+          }
+        },
+        {
+          "seed": 4,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "f0ce00909317f452a6ea011901f912a98f1127fe2521a0bbc93858250c74071a",
+          "weights_sha256": "6b3765929107050e124f51b0fe817d5b0246d7a005a813d56ba1d19969d51389",
+          "cv_temps": {
+            "noul": 0.831,
+            "choice": 0.725,
+            "score": 0.996
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.542,
+            "attention": 1.0,
+            "commit_flag": 0.7884,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.4949,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.5,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.7769,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.7692,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.9706,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6576,
+            "should_update_goals": 1.0,
+            "threat_level": 0.9048,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.6084,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.1667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6725,
+          "char_cvT_select": 0.7647,
+          "cvT_choice_nll": 0.8297,
+          "char_cvT_choice_nll": 0.9321,
+          "raw_select": 0.6827,
+          "choice_agree": 0.7107,
+          "noul_agree": 0.8844,
+          "score_mae": 0.4928,
+          "char_nll": 0.8125,
+          "char_choice_agree": 0.6728,
+          "char_noul_agree": 0.8351,
+          "char_score_mae": 0.5437,
+          "order_eval": {
+            "rev_flip_all": 0.0669,
+            "rev_flip_choice": 0.0849,
+            "rev_flip_noul": 0.0288,
+            "rev_choice_agree": 0.6691,
+            "rand3_flip_all": 0.0669,
+            "rand3_flip_choice": 0.0849,
+            "rand3_flip_noul": 0.0288,
+            "rand3_choice_agree": 0.6581
+          }
+        }
+      ]
+    },
+    "pw_h256_ergo_dat": {
+      "summary": {
+        "cvT_select": {
+          "n": 5,
+          "mean": 0.7162,
+          "std": 0.0209,
+          "ci95": [
+            0.6902,
+            0.7421
+          ]
+        },
+        "char_cvT_select": {
+          "n": 5,
+          "mean": 0.7946,
+          "std": 0.0143,
+          "ci95": [
+            0.7769,
+            0.8124
+          ]
+        },
+        "cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.8651,
+          "std": 0.017,
+          "ci95": [
+            0.844,
+            0.8862
+          ]
+        },
+        "char_cvT_choice_nll": {
+          "n": 5,
+          "mean": 0.9665,
+          "std": 0.0153,
+          "ci95": [
+            0.9476,
+            0.9855
+          ]
+        },
+        "raw_select": {
+          "n": 5,
+          "mean": 0.7577,
+          "std": 0.0157,
+          "ci95": [
+            0.7382,
+            0.7771
+          ]
+        },
+        "choice_agree": {
+          "n": 5,
+          "mean": 0.686,
+          "std": 0.0154,
+          "ci95": [
+            0.6669,
+            0.7051
+          ]
+        },
+        "noul_agree": {
+          "n": 5,
+          "mean": 0.8725,
+          "std": 0.0158,
+          "ci95": [
+            0.8529,
+            0.892
+          ]
+        },
+        "score_mae": {
+          "n": 5,
+          "mean": 0.5112,
+          "std": 0.0211,
+          "ci95": [
+            0.4851,
+            0.5374
+          ]
+        },
+        "char_nll": {
+          "n": 5,
+          "mean": 0.8448,
+          "std": 0.0116,
+          "ci95": [
+            0.8304,
+            0.8592
+          ]
+        },
+        "char_choice_agree": {
+          "n": 5,
+          "mean": 0.6448,
+          "std": 0.0155,
+          "ci95": [
+            0.6255,
+            0.6641
+          ]
+        },
+        "char_noul_agree": {
+          "n": 5,
+          "mean": 0.8393,
+          "std": 0.0342,
+          "ci95": [
+            0.7969,
+            0.8817
+          ]
+        },
+        "char_score_mae": {
+          "n": 5,
+          "mean": 0.5581,
+          "std": 0.0115,
+          "ci95": [
+            0.5438,
+            0.5725
+          ]
+        }
+      },
+      "seeds": [
+        {
+          "seed": 0,
+          "best_epoch": 3,
+          "train_rows": 9203,
+          "trainer_sha256": "854187559c5291eb334fe783c04adebafbc1cf9d1c57d66fab08894e6d779547",
+          "weights_sha256": "f02496e5144601e2383544689425bac77af21a38bc9d446cd167fdc76b449682",
+          "cv_temps": {
+            "noul": 1.323,
+            "choice": 1.36,
+            "score": 1.795
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.4962,
+            "attention": 0.9,
+            "commit_flag": 0.7513,
+            "counterparty_intent": 0.9375,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6316,
+            "dialogue_intent": 0.5,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.6667,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.6667,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.6667,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.7692,
+            "next_action": 0.7371,
+            "next_step": 0.9444,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.8333,
+            "remember": 0.5,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 0.9167,
+            "should_interject": 0.7941,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6957,
+            "should_update_goals": 1.0,
+            "threat_level": 0.9048,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5932,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.5,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.6975,
+          "char_cvT_select": 0.7889,
+          "cvT_choice_nll": 0.8486,
+          "char_cvT_choice_nll": 0.959,
+          "raw_select": 0.7566,
+          "choice_agree": 0.6908,
+          "noul_agree": 0.8844,
+          "score_mae": 0.487,
+          "char_nll": 0.8585,
+          "char_choice_agree": 0.647,
+          "char_noul_agree": 0.8534,
+          "char_score_mae": 0.5399
+        },
+        {
+          "seed": 1,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "854187559c5291eb334fe783c04adebafbc1cf9d1c57d66fab08894e6d779547",
+          "weights_sha256": "8b569a968b8a600f49c49f47c47b8b60160d597166f7ac6059e0d39aee10387d",
+          "cv_temps": {
+            "noul": 1.116,
+            "choice": 1.287,
+            "score": 1.512
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.5496,
+            "attention": 0.9,
+            "commit_flag": 0.7407,
+            "counterparty_intent": 0.9375,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6316,
+            "dialogue_intent": 0.404,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.5556,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.3333,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 0.9444,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.741,
+            "next_step": 0.5,
+            "notify_now": 1.0,
+            "offer_action": 0.9231,
+            "offer_relevance": 0.6154,
+            "platform_fit": 0.8333,
+            "remember": 0.6667,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 0.9167,
+            "should_interject": 0.8529,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6957,
+            "should_update_goals": 1.0,
+            "threat_level": 0.9048,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5856,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.7233,
+          "char_cvT_select": 0.7988,
+          "cvT_choice_nll": 0.8894,
+          "char_cvT_choice_nll": 0.9867,
+          "raw_select": 0.7488,
+          "choice_agree": 0.6688,
+          "noul_agree": 0.8827,
+          "score_mae": 0.513,
+          "char_nll": 0.8423,
+          "char_choice_agree": 0.6285,
+          "char_noul_agree": 0.8534,
+          "char_score_mae": 0.5703
+        },
+        {
+          "seed": 2,
+          "best_epoch": 5,
+          "train_rows": 9203,
+          "trainer_sha256": "854187559c5291eb334fe783c04adebafbc1cf9d1c57d66fab08894e6d779547",
+          "weights_sha256": "37bffa7bdd48a672b79258aba6179cef378cfb73073636c56584c68ee95c96e9",
+          "cv_temps": {
+            "noul": 1.376,
+            "choice": 1.255,
+            "score": 1.751
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.5191,
+            "attention": 1.0,
+            "commit_flag": 0.7831,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6316,
+            "dialogue_intent": 0.5,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.5,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.8333,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 0.8333,
+            "needs_permission": 0.9444,
+            "needs_scrutiny": 0.6923,
+            "next_action": 0.749,
+            "next_step": 0.9444,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6154,
+            "platform_fit": 0.7222,
+            "remember": 1.0,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 0.9167,
+            "should_interject": 0.6765,
+            "should_reach_out": 0.8571,
+            "should_speak": 0.7446,
+            "should_update_goals": 1.0,
+            "threat_level": 0.9048,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5703,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.6667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.7098,
+          "char_cvT_select": 0.7788,
+          "cvT_choice_nll": 0.8535,
+          "char_cvT_choice_nll": 0.9509,
+          "raw_select": 0.7577,
+          "choice_agree": 0.7055,
+          "noul_agree": 0.8827,
+          "score_mae": 0.5072,
+          "char_nll": 0.827,
+          "char_choice_agree": 0.6642,
+          "char_noul_agree": 0.877,
+          "char_score_mae": 0.5627
+        },
+        {
+          "seed": 3,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "854187559c5291eb334fe783c04adebafbc1cf9d1c57d66fab08894e6d779547",
+          "weights_sha256": "1bff270e05c0d918f503e03a1f77fa4e806e32b3e935ef3d38b4f321c27e6b29",
+          "cv_temps": {
+            "noul": 1.206,
+            "choice": 1.375,
+            "score": 1.632
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9762,
+            "ambient_topic": 0.4885,
+            "attention": 1.0,
+            "commit_flag": 0.7725,
+            "counterparty_intent": 0.9375,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6842,
+            "dialogue_intent": 0.4848,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 0.3333,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.7778,
+            "goal_status.lc_in": 0.9,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.8333,
+            "goal_status.sf_question_four": 1.0,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 1.0,
+            "needs_scrutiny": 0.8462,
+            "next_action": 0.761,
+            "next_step": 0.8889,
+            "notify_now": 1.0,
+            "offer_action": 0.8462,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.7222,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 0.9167,
+            "should_interject": 0.8529,
+            "should_reach_out": 1.0,
+            "should_speak": 0.5598,
+            "should_update_goals": 1.0,
+            "threat_level": 1.0,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5932,
+            "verdict": 1.0,
+            "walk_away": 1.0,
+            "which_highlight": 0.0,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.7012,
+          "char_cvT_select": 0.7898,
+          "cvT_choice_nll": 0.8582,
+          "char_cvT_choice_nll": 0.9576,
+          "raw_select": 0.7419,
+          "choice_agree": 0.6929,
+          "noul_agree": 0.8486,
+          "score_mae": 0.5043,
+          "char_nll": 0.8467,
+          "char_choice_agree": 0.6544,
+          "char_noul_agree": 0.788,
+          "char_score_mae": 0.5551
+        },
+        {
+          "seed": 4,
+          "best_epoch": 2,
+          "train_rows": 9203,
+          "trainer_sha256": "854187559c5291eb334fe783c04adebafbc1cf9d1c57d66fab08894e6d779547",
+          "weights_sha256": "3b6ed35144798650fa7030188a116ff40aff105fd6e78c25f05cfc3a98f3db9e",
+          "cv_temps": {
+            "noul": 1.337,
+            "choice": 1.243,
+            "score": 1.657
+          },
+          "key_agree": {
+            "action": 1.0,
+            "alert_user": 0.9524,
+            "ambient_topic": 0.4504,
+            "attention": 1.0,
+            "commit_flag": 0.7407,
+            "counterparty_intent": 1.0,
+            "defer_to_user": 1.0,
+            "detail_level": 0.6316,
+            "dialogue_intent": 0.4495,
+            "fits_limits": 1.0,
+            "goal_status.fl_awaken": 1.0,
+            "goal_status.fl_meet": 1.0,
+            "goal_status.fl_notice": 0.0,
+            "goal_status.lc_date": 0.6667,
+            "goal_status.lc_in": 1.0,
+            "goal_status.lc_talk": 0.75,
+            "goal_status.ml_board": 1.0,
+            "goal_status.ml_meet": 1.0,
+            "goal_status.sf_hear_pell": 0.3333,
+            "goal_status.sf_question_four": 0.6667,
+            "goal_status.sf_rule": 1.0,
+            "include_rest_reminder": 1.0,
+            "needs_permission": 0.8333,
+            "needs_scrutiny": 0.8462,
+            "next_action": 0.761,
+            "next_step": 0.8333,
+            "notify_now": 1.0,
+            "offer_action": 0.6923,
+            "offer_relevance": 0.6923,
+            "platform_fit": 0.5556,
+            "remember": 0.8333,
+            "remember_aside": 1.0,
+            "remember_plan": 1.0,
+            "response_mode": 1.0,
+            "should_interject": 0.8529,
+            "should_reach_out": 1.0,
+            "should_speak": 0.6359,
+            "should_update_goals": 1.0,
+            "threat_level": 0.9048,
+            "topic_to_raise": 1.0,
+            "trust_shift": 0.5665,
+            "verdict": 1.0,
+            "walk_away": 0.9375,
+            "which_highlight": 0.1667,
+            "which_tool": 1.0
+          },
+          "cvT_select": 0.7491,
+          "char_cvT_select": 0.8168,
+          "cvT_choice_nll": 0.8757,
+          "char_cvT_choice_nll": 0.9785,
+          "raw_select": 0.7833,
+          "choice_agree": 0.6719,
+          "noul_agree": 0.8639,
+          "score_mae": 0.5447,
+          "char_nll": 0.8496,
+          "char_choice_agree": 0.6298,
+          "char_noul_agree": 0.8246,
+          "char_score_mae": 0.5627
+        }
+      ]
+    }
+  },
+  "step5_gate": {
+    "sp_h256_t320_shuf": {
+      "cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0168,
+          "ci95": [
+            -0.0381,
+            0.0046
+          ],
+          "df": 6.63
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "char_cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0132,
+          "ci95": [
+            -0.0329,
+            0.0066
+          ],
+          "df": 7.25
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "pass": true
+    },
+    "sp_h256_t320_shuf_distill": {
+      "cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0407,
+          "ci95": [
+            -0.0615,
+            -0.02
+          ],
+          "df": 5.02
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "char_cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0324,
+          "ci95": [
+            -0.0513,
+            -0.0136
+          ],
+          "df": 6.2
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "pass": true
+    },
+    "sp_minilm384_t320_shuf_lr1e4": {
+      "cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0052,
+          "ci95": [
+            -0.0299,
+            0.0195
+          ],
+          "df": 8.0
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "char_cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0013,
+          "ci95": [
+            -0.0233,
+            0.0207
+          ],
+          "df": 8.0
+        },
+        "pass": false,
+        "literal_prereg_pass": true
+      },
+      "pass": false
+    },
+    "sp_minilm384_t320_shuf_distill": {
+      "cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0277,
+          "ci95": [
+            -0.0516,
+            -0.0039
+          ],
+          "df": 7.95
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "char_cvT_choice_nll": {
+        "welch_vs_pairwise": {
+          "diff": -0.0249,
+          "ci95": [
+            -0.0512,
+            0.0014
+          ],
+          "df": 7.47
+        },
+        "pass": true,
+        "literal_prereg_pass": true
+      },
+      "pass": true
+    }
+  },
+  "distillation_recheck": {
+    "sp_h256_t320_shuf_distill": {
+      "cvT_select": {
+        "diff": -0.0172,
+        "ci95": [
+          -0.028,
+          -0.0063
+        ],
+        "df": 7.51
+      },
+      "char_cvT_select": {
+        "diff": -0.0142,
+        "ci95": [
+          -0.0226,
+          -0.0057
+        ],
+        "df": 7.22
+      },
+      "char_choice_agree": {
+        "diff": 0.0081,
+        "ci95": [
+          -0.0066,
+          0.0229
+        ],
+        "df": 5.11
+      },
+      "step2_rule_pass": false
+    },
+    "sp_minilm384_t320_shuf_distill": {
+      "cvT_select": {
+        "diff": -0.0268,
+        "ci95": [
+          -0.0417,
+          -0.012
+        ],
+        "df": 7.23
+      },
+      "char_cvT_select": {
+        "diff": -0.0303,
+        "ci95": [
+          -0.048,
+          -0.0125
+        ],
+        "df": 5.87
+      },
+      "char_choice_agree": {
+        "diff": 0.0103,
+        "ci95": [
+          -0.0045,
+          0.0252
+        ],
+        "df": 7.8
+      },
+      "step2_rule_pass": true
+    }
+  },
+  "minilm_1sigma_recheck": {
+    "h256": {
+      "n": 5,
+      "mean": 0.7558,
+      "std": 0.0066,
+      "ci95": [
+        0.7476,
+        0.764
+      ]
+    },
+    "minilm384": {
+      "n": 5,
+      "mean": 0.7508,
+      "std": 0.0145,
+      "ci95": [
+        0.7328,
+        0.7688
+      ]
+    },
+    "sigma_used": 0.0145,
+    "diff": -0.005,
+    "pass": true
+  },
+  "pairwise_raw_select_bf16": [
+    {
+      "seed": 0,
+      "cvT_choice_nll": 0.8684,
+      "char_cvT_choice_nll": 0.9757
+    },
+    {
+      "seed": 1,
+      "cvT_choice_nll": 0.8892,
+      "char_cvT_choice_nll": 0.9858
+    },
+    {
+      "seed": 2,
+      "cvT_choice_nll": 0.8695,
+      "char_cvT_choice_nll": 0.9632
+    },
+    {
+      "seed": 3,
+      "cvT_choice_nll": 0.8606,
+      "char_cvT_choice_nll": 0.9601
+    },
+    {
+      "seed": 4,
+      "cvT_choice_nll": 0.8753,
+      "char_cvT_choice_nll": 0.9777
+    }
+  ]
+}

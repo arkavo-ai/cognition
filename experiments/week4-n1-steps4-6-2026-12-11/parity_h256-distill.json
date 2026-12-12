@@ -1,0 +1,23 @@
+{
+  "pack": "sp_l6_h256_b5_t320_int8.mlpackage",
+  "weights_sha256": "3f63c9a364523b90ed65b6cd6cdfa79c9c435ee879a79033a1b5fa7bd7b2131a",
+  "split": "stage2-heldout (zero dev reads)",
+  "questions": 1459,
+  "1_prompt_exact": {
+    "count": 1459,
+    "rate": 1.0
+  },
+  "2_swift_vs_python_same_coreml_package": {
+    "top1": 1.0,
+    "decoded_answer": 1.0,
+    "max_prob_diff_median": 0.0,
+    "max_prob_diff_max": 0.0
+  },
+  "3_swift_coreml_vs_mlx_int8": {
+    "questions": 1458,
+    "top1": 0.9877,
+    "python_coreml_top1": 0.9877,
+    "escalate_p_diff_median": 0.0079,
+    "gate_0_98_pass": true
+  }
+}
